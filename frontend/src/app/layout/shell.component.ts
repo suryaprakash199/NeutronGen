@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, in
 import { Router, RouterLink, RouterLinkActive, RouterOutlet, NavigationEnd } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { filter } from 'rxjs';
+import { Title } from '@angular/platform-browser';
+import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { NotificationCenter } from '../core/notification-center.service';
 import { AppNotification } from '../core/models';
@@ -21,12 +23,16 @@ export class ShellComponent implements OnInit, OnDestroy {
   protected auth = inject(AuthService);
   protected nc = inject(NotificationCenter);
   private router = inject(Router);
+  private api = inject(ApiService);
+  private title = inject(Title);
 
   protected sidebarOpen = signal(false);
   protected collapsed = signal(false);
   protected bellOpen = signal(false);
   protected userOpen = signal(false);
   protected search = '';
+  protected pageTitle = signal('Dashboard');
+  protected myOpen = signal(0);
 
   protected readonly nav: NavItem[] = [
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
@@ -37,11 +43,14 @@ export class ShellComponent implements OnInit, OnDestroy {
     { path: '/notifications', label: 'Notifications', icon: 'bell' },
     { path: '/reports', label: 'Reports', icon: 'report' },
     { path: '/employees', label: 'Employees', icon: 'settings', admin: true },
+    { path: '/help', label: 'Help & Workflow', icon: 'help' },
   ];
 
   ngOnInit() {
     this.nc.start();
+    this.refreshMeta();
     this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => {
+      this.refreshMeta();
       this.sidebarOpen.set(false);
       this.bellOpen.set(false);
       this.userOpen.set(false);
@@ -49,6 +58,12 @@ export class ShellComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() { this.nc.stop(); }
+
+  private refreshMeta() {
+    // Title strategy runs just after NavigationEnd, so read it on the next tick
+    setTimeout(() => this.pageTitle.set(this.title.getTitle().split(' · ')[0] || 'Dashboard'));
+    this.api.tasks({ mine: 1, due: 'open' }).subscribe({ next: t => this.myOpen.set(t.length), error: () => {} });
+  }
 
   protected doSearch() {
     const q = this.search.trim();

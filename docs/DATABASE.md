@@ -16,7 +16,7 @@ tasks     1───* reminders, notifications
 | `employees` | Staff & app users | `employee_id` PK, `email` UNIQUE, `role` (Admin/Manager/Staff), `password_hash`, `is_active` |
 | `auth_tokens` | Login sessions | `token_hash` UNIQUE, `expires_at`, FK → employees (cascade) |
 | `customers` | Customer register | `customer_id` PK, `phone_number` UNIQUE (stops duplicates), name/company/email/location/address, `created_at` |
-| `enquiries` | One row per call | `enquiry_code` UNIQUE (ENQ-YYYY-00001), FK customer (restrict), `category`, `reason_for_call`, `priority`, `status`, `assigned_employee_id`, `expected_completion_date`, `follow_up_date`, `work_performed`, `completion_notes`, `actual_completion_date`, `completion_confirmed`, `closed_at/closed_by` |
+| `enquiries` | One row per call | `enquiry_code` UNIQUE (ENQ-YYYY-00001), FK customer (restrict), `category`, `reason_for_call`, `priority`, `status`, `assigned_employee_id`, `expected_completion_date`, `follow_up_date`, `work_performed`, `completion_notes`, `actual_completion_date`, `completion_confirmed`, `closed_at/closed_by`, `customer_rating` (1-5, CHECK), `customer_feedback` |
 | `tasks` | Work items for an enquiry | FK enquiry (cascade), `assigned_employee_id`, `deadline`, `follow_up_at`, `status` (Pending/In Progress/Completed/Overdue/Cancelled), `progress` 0-100 (CHECK), `work_performed`, `completed_at`, `overdue_notified_at` |
 | `reminders` | Scheduled follow-ups / due reminders | `reminder_type`, `remind_at`, `status` (Scheduled/Sent/Dismissed), `sent_at` |
 | `notifications` | In-app (+email) alerts | `type`, `title`, `message`, `is_read`, `read_at`, `email_sent` |

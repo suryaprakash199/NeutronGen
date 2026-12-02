@@ -35,6 +35,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/notifications/notification-list.component').then(m => m.NotificationListComponent) },
       { path: 'reports', title: 'Reports · NeutronGen',
         loadComponent: () => import('./features/reports/reports.component').then(m => m.ReportsComponent) },
+      { path: 'help', title: 'Help · NeutronGen',
+        loadComponent: () => import('./features/help/help.component').then(m => m.HelpComponent) },
       { path: 'employees', title: 'Employees · NeutronGen', canActivate: [adminGuard],
         loadComponent: () => import('./features/employees/employee-list.component').then(m => m.EmployeeListComponent) },
     ],

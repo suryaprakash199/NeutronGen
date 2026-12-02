@@ -45,7 +45,9 @@ export class ApiService {
   completeEnquiry(id: number, body: { work_performed: string; completion_notes?: string; actual_completion_date?: string }) {
     return this.http.post<Enquiry>(`${this.base}/enquiries/${id}/complete`, body);
   }
-  closeEnquiry(id: number, notes = '') { return this.http.post<Enquiry>(`${this.base}/enquiries/${id}/close`, { confirm: true, notes }); }
+  closeEnquiry(id: number, notes = '', customer_rating: number | null = null, customer_feedback = '') {
+    return this.http.post<Enquiry>(`${this.base}/enquiries/${id}/close`, { confirm: true, notes, customer_rating, customer_feedback });
+  }
   reopenEnquiry(id: number, reason: string) { return this.http.post<Enquiry>(`${this.base}/enquiries/${id}/reopen`, { reason }); }
   enquiryHistory(id: number) { return this.http.get<HistoryEntry[]>(`${this.base}/enquiries/${id}/history`); }
 

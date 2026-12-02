@@ -89,6 +89,7 @@ export class TaskListComponent implements OnInit {
     const q = this.route.snapshot.queryParamMap;
     if (q.has('due')) this.f.due = q.get('due') ?? '';
     if (q.get('status')) { this.f.status = q.get('status')!; this.f.due = ''; }
+    if (q.get('mine')) this.f.mine = true;
     this.apply();
   }
 

@@ -19,7 +19,8 @@ A web application for a generator sales & service business: log every incoming c
 - **Reminder engine**: fires follow-up reminders, sends "due within 24 h" alerts, and flags tasks past their deadline as **Overdue**. Overdue tasks are **never closed automatically**; the assignee and the managers are notified instead.
 - **Completion & closure**: every task must be completed or cancelled, then the enquiry is marked *Completed* (work performed + completion date), then closed with an explicit confirmation checkbox. Admins and Managers can **reopen** a closed enquiry (a reason is required).
 - **Full history**: every create, assign, status change, task update, overdue flag, closure and reopen is written to `enquiry_history`.
-- **Dashboard**: 8 summary cards, recent enquiries, overdue tasks, my tasks, today's follow-ups, upcoming reminders, a 14-day trend, and status and category charts.
+- **Dashboard** (laid out like the reference design): 8 summary cards, some with a Today / This Week / This Month / Last Month / All Time selector; **Recent Activities** feed; **Tasks** checklist (tick to complete, priority flags, "+ Add New"); **Follow-ups** cards with a "⋯" menu; striped **Enquiry Trend** chart (last 6 months / 30 days, hover pill); **Customer Reviews** with average star rating.
+- **Customer ratings**: when closing an enquiry you can record a 1–5 star rating and the customer's feedback. They appear in Customer Reviews and on the enquiry.
 - **Notifications**: in-app bell with unread count, read/unread state, toast pop-ups for new alerts, full history page, and optional email.
 - **Search & reports**: search by name, phone or enquiry ID; filter by date, category, employee, priority and status; customer enquiry history; daily, weekly and monthly reports; **Excel export**.
 - **Roles**: `Admin` (everything + manage employees), `Manager` (reopen enquiries, delete tasks, run reminder check), `Staff`.
@@ -49,7 +50,8 @@ NeutronGen/
 │   │   └── Services/          # History, Notification, Reminder engine, Mail, XlsxWriter
 │   ├── database/
 │   │   ├── schema.sql         # creates the database and all tables
-│   │   └── seed.php           # demo data
+│   │   ├── seed.php           # demo data (6 months of history, ratings)
+│   │   └── migrations/        # upgrades for existing databases
 │   └── cron/
 │       └── process_reminders.php
 └── frontend/                  # Angular app
@@ -69,7 +71,8 @@ NeutronGen/
                 ├── reminders/     upcoming · today · history
                 ├── notifications/ notification centre
                 ├── reports/       daily / weekly / monthly + Excel export
-                └── employees/     admin user management
+                ├── employees/     admin user management
+                └── help/          in-app workflow guide
 ```
 
 ---
@@ -90,6 +93,9 @@ mysql -u root -p < backend/database/schema.sql
 mysql -u root -p -e "CREATE USER 'neutrongen'@'localhost' IDENTIFIED BY 'StrongPassword!'; \
   GRANT ALL ON neutrongen.* TO 'neutrongen'@'localhost'; FLUSH PRIVILEGES;"
 ```
+
+> **Upgrading an existing database** created before ratings were added? Run once:
+> `mysql -u root -p neutrongen < backend/database/migrations/002_customer_feedback.sql`
 
 ### 2. Backend API
 ```bash

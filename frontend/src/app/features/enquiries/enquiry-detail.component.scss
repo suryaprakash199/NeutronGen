@@ -35,3 +35,9 @@
   li { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
   p { margin: 4px 0; } }
 .range { width: 100%; accent-color: var(--green-700); }
+
+.stars { display: flex; align-items: center; gap: 4px;
+  button { border: 0; background: none; font-size: 26px; line-height: 1; color: #d9ded9; cursor: pointer; padding: 0 2px; transition: transform .1s, color .1s;
+    &:hover { transform: scale(1.12); } &.on { color: #f5b301; } }
+  span { margin-left: 8px; } }
+.rated { color: #f5b301; letter-spacing: 1px; i { color: #d9ded9; font-style: normal; } }

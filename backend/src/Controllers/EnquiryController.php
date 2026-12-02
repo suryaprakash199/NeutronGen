@@ -279,12 +279,18 @@ final class EnquiryController
         if ($req->input('confirm') !== true) {
             throw new HttpException(422, 'Please confirm that the work has been completed', ['confirm' => 'Completion confirmation is required']);
         }
+        $fb = Validator::validate($req->all(), [
+            'customer_rating'   => 'int|between:1,5',
+            'customer_feedback' => 'string|max:500',
+        ]);
         Database::exec(
-            "UPDATE enquiries SET status = 'Closed', completion_confirmed = 1, closed_at = NOW(), closed_by = ? WHERE enquiry_id = ?",
-            [$req->userId(), $id]
+            "UPDATE enquiries SET status = 'Closed', completion_confirmed = 1, closed_at = NOW(), closed_by = ?,
+                    customer_rating = ?, customer_feedback = ? WHERE enquiry_id = ?",
+            [$req->userId(), $fb['customer_rating'], $fb['customer_feedback'], $id]
         );
         $note = trim((string) $req->input('notes', ''));
-        HistoryService::log($id, 'Closed', 'Completion confirmed and enquiry closed' . ($note ? ": $note" : ''), $req->userId(), 'Completed', 'Closed');
+        $rating = $fb['customer_rating'] ? " Customer rating {$fb['customer_rating']}/5." : '';
+        HistoryService::log($id, 'Closed', 'Completion confirmed and enquiry closed.' . $rating . ($note ? " $note" : ''), $req->userId(), 'Completed', 'Closed');
         Response::json($this->find($id));
     }
 
@@ -299,7 +305,7 @@ final class EnquiryController
         $data = Validator::validate($req->all(), ['reason' => 'required|string|max:500']);
         $status = $e['assigned_employee_id'] ? 'Assigned' : 'New';
         Database::exec(
-            'UPDATE enquiries SET status = ?, completion_confirmed = 0, closed_at = NULL, closed_by = NULL, actual_completion_date = NULL WHERE enquiry_id = ?',
+            'UPDATE enquiries SET status = ?, completion_confirmed = 0, closed_at = NULL, closed_by = NULL, actual_completion_date = NULL, customer_rating = NULL, customer_feedback = NULL WHERE enquiry_id = ?',
             [$status, $id]
         );
         HistoryService::log($id, 'Reopened', 'Reason: ' . $data['reason'], $req->userId(), $e['status'], $status);

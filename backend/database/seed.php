@@ -11,7 +11,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/autoload.php';
 
 use App\Core\Database;
-use App\Services\{HistoryService, ReminderService};
+use App\Services\ReminderService;
 
 $pdo = Database::pdo();
 foreach (['notifications', 'reminders', 'enquiry_history', 'tasks', 'enquiries', 'customers', 'auth_tokens', 'employees'] as $t) {
@@ -112,12 +112,63 @@ foreach ($enquiries as $n => [$cust, $when, $cat, $reason, $prio, $emp, $status,
                 'created_at' => $at($deadline . ' +1 hour')]);
         }
     }
+    if ($done) {
+        Database::insert('enquiry_history', ['enquiry_id' => $id, 'action' => 'Completed', 'old_status' => 'In Progress', 'new_status' => 'Completed',
+            'details' => 'Work performed: Work carried out as requested and tested with the customer.', 'changed_by' => $emp, 'changed_at' => $at($expected . ' 15:00')]);
+    }
     if ($status === 'Closed') {
-        HistoryService::log($id, 'Closed', 'Completion confirmed and enquiry closed', 2, 'Completed', 'Closed');
+        Database::insert('enquiry_history', ['enquiry_id' => $id, 'action' => 'Closed', 'old_status' => 'Completed', 'new_status' => 'Closed',
+            'details' => 'Completion confirmed and enquiry closed', 'changed_by' => 2, 'changed_at' => $at($expected . ' 16:00')]);
     }
     if ($follow && !$done) {
         Database::insert('reminders', ['enquiry_id' => $id, 'employee_id' => $emp ?: 1, 'reminder_type' => 'Follow-up',
             'remind_at' => $at($follow), 'message' => "Follow up with customer on $code: $reason"]);
+    }
+}
+
+// Customer ratings for the closed demo enquiries
+Database::exec("UPDATE enquiries SET customer_rating = 5, customer_feedback = ? WHERE enquiry_id = 1",
+    ['Quotation was clear and the site visit was on time. Very professional team.']);
+Database::exec("UPDATE enquiries SET customer_rating = 4, customer_feedback = ? WHERE enquiry_id = 10",
+    ['Load bank test done quickly. Report could have come a day earlier.']);
+
+// ---- Six months of history so the trend chart and reports have shape ----------
+$reasons = [
+    ['Generator Sales', 'Quote for 30 kVA silent generator'], ['Maintenance', 'Scheduled 500-hour service'],
+    ['Repair', 'Low oil pressure alarm'], ['Spare Parts', 'Air and fuel filter set'],
+    ['Installation', 'ATS panel installation'], ['Technical Support', 'Controller showing fault code'],
+    ['Maintenance', 'Battery and coolant check'], ['Repair', 'Alternator not charging'],
+];
+$feedback = [
+    5 => ['Excellent service, technician explained everything.', 'Fast response and the generator runs perfectly now.', 'Great team, will use again for our other sites.'],
+    4 => ['Good work, arrived a little late but fixed the issue.', 'Happy with the service and fair pricing.'],
+    3 => ['Job done but took two visits to sort out.'],
+];
+mt_srand(42);
+$perMonth = [3, 5, 4, 6, 8];               // 5 months ago .. 1 month ago
+foreach ($perMonth as $i => $count) {
+    $monthsAgo = 5 - $i;
+    for ($k = 0; $k < $count; $k++) {
+        [$cat, $reason] = $reasons[mt_rand(0, count($reasons) - 1)];
+        $day = mt_rand(1, 26);
+        $when = date('Y-m-d H:i:s', strtotime(date('Y-m-01', strtotime("-$monthsAgo months")) . " +" . ($day - 1) . " days " . mt_rand(8, 16) . ':' . str_pad((string) mt_rand(0, 59), 2, '0', STR_PAD_LEFT)));
+        $doneAt = date('Y-m-d H:i:s', strtotime($when . ' +' . mt_rand(1, 4) . ' days'));
+        $rating = [5, 5, 4, 5, 4, 3][mt_rand(0, 5)];
+        $emp = mt_rand(3, 5);
+        $id = Database::insert('enquiries', [
+            'enquiry_code' => 'H' . $monthsAgo . '-' . $k, 'customer_id' => mt_rand(1, 8), 'call_datetime' => $when,
+            'category' => $cat, 'reason_for_call' => $reason, 'priority' => ['Low', 'Medium', 'Medium', 'High'][mt_rand(0, 3)],
+            'assigned_employee_id' => $emp, 'status' => 'Closed', 'expected_completion_date' => date('Y-m-d', strtotime($doneAt)),
+            'work_performed' => 'Work completed and tested with the customer.', 'actual_completion_date' => $doneAt,
+            'completion_confirmed' => 1, 'closed_at' => $doneAt, 'closed_by' => 2,
+            'customer_rating' => $rating, 'customer_feedback' => $feedback[$rating][mt_rand(0, count($feedback[$rating]) - 1)],
+            'created_by' => 1, 'created_at' => $when,
+        ]);
+        Database::exec('UPDATE enquiries SET enquiry_code = ? WHERE enquiry_id = ?', [sprintf('ENQ-%s-%05d', date('Y', strtotime($when)), $id), $id]);
+        Database::insert('enquiry_history', ['enquiry_id' => $id, 'action' => 'Created', 'new_status' => 'New',
+            'details' => 'Enquiry logged from incoming call', 'changed_by' => 1, 'changed_at' => $when]);
+        Database::insert('enquiry_history', ['enquiry_id' => $id, 'action' => 'Closed', 'old_status' => 'Completed', 'new_status' => 'Closed',
+            'details' => "Completion confirmed and enquiry closed. Customer rating $rating/5.", 'changed_by' => 2, 'changed_at' => $doneAt]);
     }
 }
 

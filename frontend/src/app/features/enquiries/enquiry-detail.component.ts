@@ -51,7 +51,7 @@ export class EnquiryDetailComponent implements OnInit {
   protected progressTask = signal<Task | null>(null);
   protected progressForm = { progress: 0, status: '', notes: '', work_performed: '', deadline: '' };
   protected completeForm = { work_performed: '', completion_notes: '', actual_completion_date: '' };
-  protected closeForm = { confirm: false, notes: '' };
+  protected closeForm = { confirm: false, notes: '', rating: 0, feedback: '' };
   protected reopenReason = '';
   protected reminderForm = { remind_at: '', message: '', employee_id: '' as string | number };
 
@@ -88,7 +88,7 @@ export class EnquiryDetailComponent implements OnInit {
         notes: task.notes ?? '', work_performed: task.work_performed ?? '', deadline: toLocalInput(task.deadline) };
     }
     if (kind === 'complete') this.completeForm = { work_performed: '', completion_notes: '', actual_completion_date: '' };
-    if (kind === 'close') this.closeForm = { confirm: false, notes: '' };
+    if (kind === 'close') this.closeForm = { confirm: false, notes: '', rating: 0, feedback: '' };
     if (kind === 'reopen') this.reopenReason = '';
     if (kind === 'reminder') this.reminderForm = { remind_at: '', message: `Follow up with ${e.customer_name} (${e.enquiry_code})`, employee_id: e.assigned_employee_id ?? '' };
     this.modal.set(kind);
@@ -161,7 +161,7 @@ export class EnquiryDetailComponent implements OnInit {
   saveClose() {
     if (!this.closeForm.confirm) { this.errors.set({ confirm: 'Please confirm the work is complete' }); return; }
     this.busy.set(true);
-    this.api.closeEnquiry(this.enq()!.enquiry_id, this.closeForm.notes).subscribe({ next: () => this.done('Enquiry closed'), error: e => this.fail(e) });
+    this.api.closeEnquiry(this.enq()!.enquiry_id, this.closeForm.notes, this.closeForm.rating || null, this.closeForm.feedback).subscribe({ next: () => this.done('Enquiry closed'), error: e => this.fail(e) });
   }
 
   saveReopen() {

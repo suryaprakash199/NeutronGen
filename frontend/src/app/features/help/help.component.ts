@@ -1,0 +1,64 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { IconComponent } from '../../shared/icon.component';
+
+/** In-app guide to the enquiry workflow and status rules. */
+@Component({
+  selector: 'app-help',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, IconComponent],
+  template: `
+    <div class="page-head"><div><h1>Help &amp; Workflow</h1><p>How an incoming call moves through NeutronGen.</p></div>
+      <a class="btn primary" routerLink="/enquiries/new"><app-icon name="phone" [size]="16" /> Log a call now</a></div>
+
+    <ol class="steps">
+      @for (s of steps; track s.t; let i = $index) {
+        <li class="card"><span class="n">{{ i + 1 }}</span><div><h3>{{ s.t }}</h3><p>{{ s.d }}</p></div></li>
+      }
+    </ol>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-head"><h3>Enquiry statuses</h3></div>
+        <ul class="kv">
+          <li><span class="badge s-new">New</span> Logged, nobody assigned yet</li>
+          <li><span class="badge s-assigned">Assigned</span> An employee owns it</li>
+          <li><span class="badge s-in-progress">In Progress</span> Tasks are being worked on</li>
+          <li><span class="badge s-waiting-for-customer">Waiting for Customer</span> Waiting on a reply, payment or access</li>
+          <li><span class="badge s-pending">Pending</span> On hold (parts, approval…)</li>
+          <li><span class="badge s-completed">Completed</span> Work done, waiting for confirmation</li>
+          <li><span class="badge s-closed">Closed</span> Confirmed and closed (managers can reopen)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Rules worth knowing</h3></div>
+        <ul class="rules">
+          <li><app-icon name="alert" [size]="16" /> Tasks that miss their deadline become <b>Overdue</b>. They are never closed automatically; the assignee and managers are notified.</li>
+          <li><app-icon name="tasks" [size]="16" /> An enquiry can only be completed after all its tasks are completed or cancelled.</li>
+          <li><app-icon name="lock" [size]="16" /> Closing needs an explicit completion confirmation. You can add the customer's rating and feedback.</li>
+          <li><app-icon name="users" [size]="16" /> Customers are matched by phone number (local or +254 format) so the same customer is never registered twice.</li>
+          <li><app-icon name="alarm" [size]="16" /> Follow-up reminders fire at the follow-up time; task reminders fire 2 hours before the deadline.</li>
+          <li><app-icon name="download" [size]="16" /> Enquiry lists and daily / weekly / monthly reports export to Excel.</li>
+        </ul>
+      </div>
+    </div>`,
+  styles: `
+    .steps { list-style: none; padding: 0; margin: 0 0 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px;
+      li { display: flex; gap: 12px; padding: 16px; } p { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; } }
+    .n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; font-weight: 700; font-size: 13px;
+      background: linear-gradient(135deg, var(--green-700), var(--green-900)); color: #c6f39a; }
+    .kv, .rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 13.5px; }
+    .kv li { display: flex; align-items: center; gap: 10px; color: var(--muted); } .kv .badge { min-width: 160px; }
+    .rules li { display: flex; gap: 10px; line-height: 1.5; app-icon { color: var(--green-600); margin-top: 2px; } }`,
+})
+export class HelpComponent {
+  protected steps = [
+    { t: 'Receive the call', d: 'Click "New Call / Enquiry". Search the caller by name or phone number.' },
+    { t: 'Register or select customer', d: 'Existing customers are reused. New callers are registered with a duplicate check on phone number.' },
+    { t: 'Record the enquiry', d: 'Reason for call, category (Sales, Maintenance, Repair, Spare Parts, Installation, Support, Other) and priority.' },
+    { t: 'Assign & schedule', d: 'Assign an employee, set the expected completion date and a follow-up time. The employee is notified.' },
+    { t: 'Create tasks', d: 'Break the work into tasks with deadlines. Employees update progress and record work performed.' },
+    { t: 'Track to completion', d: 'Dashboard, reminders and overdue alerts keep every enquiry moving until all tasks are done.' },
+    { t: 'Complete & close', d: 'Record work performed, confirm completion, capture the customer rating and close the enquiry.' },
+  ];
+}

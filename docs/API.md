@@ -12,7 +12,7 @@ Errors: `{ "message": "...", "errors": { "field": "..." } }` with status 401 / 4
 | POST | `/auth/logout` | revokes token |
 
 ## Dashboard
-| GET | `/dashboard` | summary counts, by_category, by_status, 14-day trend, recent enquiries, today's follow-ups, upcoming reminders, overdue tasks, my tasks |
+| GET | `/dashboard` | summary counts, `periods` (today/week/month/last_month/all counts), `activities`, `open_tasks`, `followups`, `trend` (30 days), `trend_monthly` (6 months), `reviews`, `rating`, by_category, by_status, upcoming reminders, overdue tasks |
 |-----|--------------|-----|
 
 ## Employees
@@ -41,7 +41,7 @@ Errors: `{ "message": "...", "errors": { "field": "..." } }` with status 401 / 4
 | POST | `/enquiries` | see example below |
 | PUT | `/enquiries/{id}` | partial update; `status` limited to New/Assigned/In Progress/Waiting for Customer/Pending |
 | POST | `/enquiries/{id}/complete` | `{ work_performed*, completion_notes, actual_completion_date }`. **409** if tasks are still open |
-| POST | `/enquiries/{id}/close` | `{ confirm: true, notes }`. Only from *Completed* |
+| POST | `/enquiries/{id}/close` | `{ confirm: true, notes, customer_rating (1-5, optional), customer_feedback }`. Only from *Completed* |
 | POST | `/enquiries/{id}/reopen` | **Admin/Manager**. `{ reason* }` |
 
 Create example (new customer + first task):

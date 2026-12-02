@@ -88,6 +88,8 @@ CREATE TABLE enquiries (
   completion_notes        TEXT          NULL,
   actual_completion_date  DATETIME      NULL,
   completion_confirmed    TINYINT(1)    NOT NULL DEFAULT 0,
+  customer_rating         TINYINT UNSIGNED NULL,
+  customer_feedback       VARCHAR(500)  NULL,
   closed_at               DATETIME      NULL,
   closed_by               INT UNSIGNED  NULL,
   created_by              INT UNSIGNED  NULL,
@@ -107,7 +109,9 @@ CREATE TABLE enquiries (
   INDEX ix_enq_priority (priority),
   INDEX ix_enq_call_dt (call_datetime),
   INDEX ix_enq_follow_up (follow_up_date),
-  INDEX ix_enq_assigned (assigned_employee_id)
+  INDEX ix_enq_assigned (assigned_employee_id),
+  INDEX ix_enq_closed (closed_at),
+  CONSTRAINT ck_enq_rating CHECK (customer_rating IS NULL OR customer_rating BETWEEN 1 AND 5)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------

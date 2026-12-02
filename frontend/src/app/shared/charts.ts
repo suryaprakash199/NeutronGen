@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { LabelValue } from '../core/models';
 
@@ -166,5 +166,92 @@ export class TrendChartComponent {
     const top = p.map((q, i) => `${i ? 'L' : 'M'}${q.x},${q.yr}`).join(' ');
     const bottom = [...p].reverse().map(q => `L${q.x},${q.yc}`).join(' ');
     return `${top} ${bottom} Z`;
+  }
+}
+
+/**
+ * Striped band chart (reference "Client Onboarding" style): the band runs between
+ * "completed" (lower line) and "received" (upper line). Hover shows a pill with the values.
+ */
+@Component({
+  selector: 'app-band-chart',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="wrap" (mouseleave)="hover.set(-1)">
+      <svg [attr.viewBox]="'0 0 ' + W + ' ' + H" preserveAspectRatio="none" class="band" role="img" aria-label="Enquiry trend chart">
+        <defs>
+          <pattern id="bandStripes" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="9" height="9" fill="#ffffff" /><rect width="4.5" height="9" fill="#3fae2a" />
+          </pattern>
+        </defs>
+        @for (g of grid(); track g.y) {
+          <text [attr.x]="10" [attr.y]="g.y + 4" class="ax">{{ g.v }}</text>
+        }
+        @for (p of pts(); track p.label; let i = $index) {
+          <line [attr.x1]="p.x" [attr.x2]="p.x" y1="8" [attr.y2]="H - 26" stroke="#e7ede6" />
+        }
+        <path [attr.d]="area()" fill="url(#bandStripes)" opacity=".9" />
+        <path [attr.d]="line('yTop')" fill="none" stroke="#2f8f1f" stroke-width="2" stroke-linejoin="round" />
+        <path [attr.d]="line('yBot')" fill="none" stroke="#123a1b" stroke-width="1.8" stroke-dasharray="5 4" stroke-linejoin="round" />
+        @for (p of pts(); track p.label; let i = $index) {
+          <circle [attr.cx]="p.x" [attr.cy]="p.yTop" r="3.2" fill="#2f8f1f" stroke="#fff" stroke-width="1.5" />
+          <circle [attr.cx]="p.x" [attr.cy]="p.yBot" r="2.6" fill="#123a1b" />
+          <text [attr.x]="p.x" [attr.y]="H - 8" text-anchor="middle" class="ax">{{ p.label }}</text>
+          <rect [attr.x]="p.x - step() / 2" y="0" [attr.width]="step()" [attr.height]="H" fill="transparent" (mouseenter)="hover.set(i)" />
+        }
+        @if (active(); as a) {
+          <line [attr.x1]="a.x" [attr.x2]="a.x" y1="8" [attr.y2]="H - 26" stroke="#1d4d2b" stroke-dasharray="3 3" />
+          <circle [attr.cx]="a.x" [attr.cy]="a.yTop" r="5" fill="#fff" stroke="#1d4d2b" stroke-width="2" />
+        }
+      </svg>
+      @if (active(); as a) {
+        <div class="pill" [style.left.%]="(a.x / W) * 100" [style.top.%]="((a.yTop - 26) / H) * 100">
+          <b>{{ a.rate }}%</b>
+          <span>{{ a.received }} in · {{ a.completed }} done</span>
+        </div>
+      }
+    </div>
+    <div class="key"><span><i class="g"></i>Enquiries received</span><span><i class="d"></i>Completed</span><span class="muted">Hover for details</span></div>`,
+  styles: `
+    .wrap { position: relative; }
+    .band { width: 100%; height: 200px; display: block; }
+    .ax { font-size: 10px; fill: #6b7a70; }
+    .pill { position: absolute; transform: translate(-50%, -50%); background: #123a1b; color: #fff; border-radius: 9px; padding: 4px 9px;
+      font-size: 11px; white-space: nowrap; pointer-events: none; display: flex; flex-direction: column; align-items: center; line-height: 1.25;
+      box-shadow: 0 6px 16px rgba(18,58,27,.35); border: 2px solid #fff; }
+    .pill b { font-size: 12px; } .pill span { font-size: 10px; color: #c6f39a; }
+    .key { display: flex; gap: 18px; font-size: 12px; color: var(--muted); margin-top: 4px; } .key .muted { margin-left: auto; }
+    .key i.d { background: none; border: 0; border-top: 2px dashed #123a1b; height: 0; border-radius: 0; }
+    .key i { display: inline-block; width: 18px; height: 8px; margin-right: 6px; vertical-align: middle; border-radius: 2px;
+      background: repeating-linear-gradient(45deg, #3fae2a 0 3px, #fff 3px 6px); border: 1px solid #3fae2a; }`,
+})
+export class BandChartComponent {
+  readonly data = input<{ label: string; received: number; completed: number }[]>([]);
+  readonly W = 560; readonly H = 200; private readonly L = 30; private readonly R = 18;
+  protected hover = signal(-1);
+  /** Round the axis max up to a multiple of 4 so the 4 grid steps are whole numbers. */
+  private max = computed(() => Math.ceil(Math.max(4, ...this.data().map(d => Number(d.received))) / 4) * 4);
+  protected step = computed(() => (this.W - this.L - this.R) / Math.max(1, this.data().length - 1));
+  private y(v: number) { return 12 + (this.H - 46) * (1 - v / this.max()); }
+  protected grid = computed(() => {
+    const m = this.max(); const n = 4;
+    return Array.from({ length: n + 1 }, (_, i) => ({ v: Math.round((m / n) * i), y: this.y((m / n) * i) }));
+  });
+  protected pts = computed(() => this.data().map((d, i) => {
+    const received = Number(d.received); const completed = Number(d.completed);
+    return { label: d.label, received, completed, x: this.L + i * this.step(), yTop: this.y(received), yBot: this.y(completed),
+      rate: received ? Math.round((completed / received) * 100) : 0 };
+  }));
+  protected active = computed(() => this.pts()[this.hover()] ?? null);
+  /** Striped area under the "received" line, down to the baseline. */
+  protected area() {
+    const p = this.pts();
+    if (!p.length) return '';
+    const base = this.y(0);
+    const top = p.map((q, i) => `${i ? 'L' : 'M'}${q.x},${q.yTop}`).join(' ');
+    return `${top} L${p[p.length - 1].x},${base} L${p[0].x},${base} Z`;
+  }
+  protected line(k: 'yTop' | 'yBot') {
+    return this.pts().map((q, i) => `${i ? 'L' : 'M'}${q.x},${q[k]}`).join(' ');
   }
 }

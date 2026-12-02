@@ -58,6 +58,8 @@ export interface Enquiry {
   completion_notes?: string | null;
   actual_completion_date?: string | null;
   completion_confirmed?: number;
+  customer_rating?: number | null;
+  customer_feedback?: string | null;
   closed_at?: string | null;
   customer_name: string;
   company_name?: string | null;
@@ -149,7 +151,42 @@ export interface Dashboard {
   todays_followups: Enquiry[];
   upcoming_reminders: Reminder[];
   overdue_tasks: Task[];
-  my_tasks: Task[];
+  periods: Record<PeriodKey, { received: number; new_customers: number; completed: number; closed: number }>;
+  trend_monthly: { month: string; received: number; completed: number }[];
+  activities: Activity[];
+  open_tasks: Task[];
+  followups: Enquiry[];
+  reviews: Review[];
+  rating: { average: number | null; count: number };
+}
+
+export type PeriodKey = 'today' | 'week' | 'month' | 'last_month' | 'all';
+export const PERIOD_LABELS: Record<PeriodKey, string> = {
+  today: 'Today', week: 'This Week', month: 'This Month', last_month: 'Last Month', all: 'All Time',
+};
+
+export interface Activity {
+  history_id: number;
+  action: string;
+  details?: string | null;
+  new_status?: string | null;
+  changed_at: string;
+  enquiry_id: number;
+  enquiry_code: string;
+  customer_name: string;
+  actor?: string | null;
+}
+
+export interface Review {
+  enquiry_id: number;
+  enquiry_code: string;
+  customer_rating: number;
+  customer_feedback?: string | null;
+  closed_at: string;
+  category: string;
+  customer_name: string;
+  company_name?: string | null;
+  assigned_employee?: string | null;
 }
 
 export interface Report {

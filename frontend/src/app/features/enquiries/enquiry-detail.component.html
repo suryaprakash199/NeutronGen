@@ -91,6 +91,10 @@
             <dt>Completion notes</dt><dd>{{ e.completion_notes || '—' }}</dd>
             <dt>Completed on</dt><dd>{{ e.actual_completion_date | dt }}</dd>
             <dt>Confirmed &amp; closed</dt><dd>{{ e.completion_confirmed ? (e.closed_at | dt) : 'Not yet' }}</dd>
+            @if (e.customer_rating) {
+              <dt>Customer rating</dt><dd><span class="rated">{{ '★★★★★'.slice(0, e.customer_rating) }}<i>{{ '★★★★★'.slice(e.customer_rating) }}</i></span> {{ e.customer_rating }}/5</dd>
+              <dt>Customer feedback</dt><dd>{{ e.customer_feedback || '—' }}</dd>
+            }
           </dl>
         </section>
       }
@@ -253,7 +257,17 @@
               <label class="check"><input type="checkbox" [(ngModel)]="closeForm.confirm" />
                 <span>I confirm the work has been completed to the customer's satisfaction.</span></label>
               @if (errors()['confirm']) { <span class="error small">{{ errors()['confirm'] }}</span> }
-              <div class="field"><label>Closing note</label><textarea class="input" rows="2" [(ngModel)]="closeForm.notes"></textarea></div>
+              <div class="field"><label>Customer rating <span class="hint">(optional, shown in Customer Reviews)</span></label>
+                <div class="stars" role="radiogroup" aria-label="Customer rating">
+                  @for (n of [1, 2, 3, 4, 5]; track n) {
+                    <button type="button" [class.on]="n <= closeForm.rating" (click)="closeForm.rating = closeForm.rating === n ? 0 : n"
+                      [attr.aria-label]="n + ' star'" [attr.aria-checked]="closeForm.rating === n" role="radio">★</button>
+                  }
+                  <span class="small muted">{{ closeForm.rating ? closeForm.rating + ' / 5' : 'Not rated' }}</span>
+                </div></div>
+              <div class="field"><label>Customer feedback</label>
+                <textarea class="input" rows="2" maxlength="500" [(ngModel)]="closeForm.feedback" placeholder="What did the customer say about the service?"></textarea></div>
+              <div class="field"><label>Closing note (internal)</label><textarea class="input" rows="2" [(ngModel)]="closeForm.notes"></textarea></div>
             </div>
             <div class="modal-foot"><button class="btn" (click)="close()">Cancel</button>
               <button class="btn primary" [disabled]="busy() || !closeForm.confirm" (click)="saveClose()"><app-icon name="lock" [size]="15" /> Close enquiry</button></div>
