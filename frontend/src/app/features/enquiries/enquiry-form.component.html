@@ -1,0 +1,176 @@
+<div class="page-head">
+  <div>
+    <a routerLink="/enquiries" class="back"><app-icon name="chevronLeft" [size]="14" /> Enquiries</a>
+    <h1>New Call / Enquiry</h1>
+    <p>Log the incoming call, assign it and set a follow-up.</p>
+  </div>
+</div>
+
+<form class="layout" (ngSubmit)="save()" novalidate>
+  <div class="col">
+    <!-- STEP 1: Customer -->
+    <section class="card">
+      <div class="card-head"><h2><span class="step">1</span> Customer</h2>
+        <div class="seg">
+          <button type="button" [class.on]="mode() === 'existing'" (click)="setMode('existing')">Existing customer</button>
+          <button type="button" [class.on]="mode() === 'new'" (click)="setMode('new')">New customer</button>
+        </div>
+      </div>
+
+      @if (mode() === 'existing') {
+        @if (selected(); as c) {
+          <div class="picked">
+            <span class="av"><app-icon name="user" /></span>
+            <div class="grow">
+              <b>{{ c.customer_name }}</b>
+              <div class="muted small">{{ c.phone_number }}{{ c.company_name ? ' · ' + c.company_name : '' }}{{ c.location ? ' · ' + c.location : '' }}</div>
+            </div>
+            <button type="button" class="btn sm" (click)="selected.set(null)">Change</button>
+          </div>
+        } @else {
+          <div class="field">
+            <label>Search by name or phone number <span class="req">*</span></label>
+            <div class="search">
+              <app-icon name="search" [size]="16" />
+              <input class="input" name="cs" [(ngModel)]="customerSearch" (ngModelChange)="onSearch($event)"
+                placeholder="e.g. Kariuki or 0712 345 601" autocomplete="off" [class.invalid]="errors()['customer_id']" />
+            </div>
+            @if (errors()['customer_id']) { <span class="error">{{ errors()['customer_id'] }}</span> }
+          </div>
+          @if (results().length) {
+            <ul class="results">
+              @for (c of results(); track c.customer_id) {
+                <li><button type="button" (click)="pick(c)">
+                  <b>{{ c.customer_name }}</b><span>{{ c.phone_number }}</span>
+                  <small>{{ c.company_name || '' }} {{ c.location ? '· ' + c.location : '' }} · {{ c.enquiry_count }} enquiries</small>
+                </button></li>
+              }
+            </ul>
+          } @else if (customerSearch.length >= 2) {
+            <div class="alert info"><app-icon name="user" [size]="16" />
+              <span>No match found. <a href="" (click)="$event.preventDefault(); setMode('new')">Register “{{ customerSearch }}” as a new customer</a>.</span></div>
+          }
+        }
+      } @else {
+        <div class="form-grid">
+          <div class="field">
+            <label>Customer name <span class="req">*</span></label>
+            <input class="input" name="cn" [(ngModel)]="customer.customer_name" (input)="clearError('customer_name')" [class.invalid]="errors()['customer_name']" />
+            @if (errors()['customer_name']) { <span class="error">{{ errors()['customer_name'] }}</span> }
+          </div>
+          <div class="field">
+            <label>Phone number <span class="req">*</span></label>
+            <input class="input" name="ph" [(ngModel)]="customer.phone_number" (ngModelChange)="onPhone($event); clearError('phone_number')"
+              placeholder="+254 7xx xxx xxx" [class.invalid]="errors()['phone_number']" />
+            @if (errors()['phone_number']) { <span class="error">{{ errors()['phone_number'] }}</span> }
+          </div>
+          @if (phoneMatch(); as m) {
+            <div class="alert warn full"><app-icon name="alert" [size]="16" />
+              <span><b>{{ m.customer_name }}</b> is already registered with this number.
+                <a href="" (click)="$event.preventDefault(); useMatch()">Use the existing customer</a> to avoid a duplicate.</span></div>
+          }
+          <div class="field"><label>Company name</label><input class="input" name="co" [(ngModel)]="customer.company_name" /></div>
+          <div class="field">
+            <label>Email</label>
+            <input class="input" type="email" name="em" [(ngModel)]="customer.email" (input)="clearError('email')" [class.invalid]="errors()['email']" />
+            @if (errors()['email']) { <span class="error">{{ errors()['email'] }}</span> }
+          </div>
+          <div class="field"><label>Location</label><input class="input" name="lo" [(ngModel)]="customer.location" placeholder="Town / area" /></div>
+          <div class="field"><label>Address</label><input class="input" name="ad" [(ngModel)]="customer.address" /></div>
+        </div>
+      }
+    </section>
+
+    <!-- STEP 2: Enquiry -->
+    <section class="card">
+      <div class="card-head"><h2><span class="step">2</span> Enquiry details</h2></div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Call date &amp; time</label>
+          <input class="input" type="datetime-local" name="cdt" [(ngModel)]="e.call_datetime" />
+        </div>
+        <div class="field">
+          <label>Category <span class="req">*</span></label>
+          <select class="input" name="cat" [(ngModel)]="e.category" (change)="clearError('category')" [class.invalid]="errors()['category']">
+            <option value="" disabled>Select category</option>
+            @for (c of categories; track c) { <option>{{ c }}</option> }
+          </select>
+          @if (errors()['category']) { <span class="error">{{ errors()['category'] }}</span> }
+        </div>
+        <div class="field full">
+          <label>Reason for call <span class="req">*</span></label>
+          <input class="input" name="rsn" [(ngModel)]="e.reason_for_call" (input)="clearError('reason_for_call')" maxlength="255"
+            placeholder="e.g. 100 kVA generator not starting after outage" [class.invalid]="errors()['reason_for_call']" />
+          @if (errors()['reason_for_call']) { <span class="error">{{ errors()['reason_for_call'] }}</span> }
+        </div>
+        <div class="field full">
+          <label>Description</label>
+          <textarea class="input" name="desc" [(ngModel)]="e.description" placeholder="Generator model, kVA, symptoms, site details…"></textarea>
+        </div>
+        <div class="field full">
+          <label>Priority</label>
+          <div class="prio">
+            @for (p of priorities; track p) {
+              <label class="prio-opt" [class]="'prio-opt p-' + p.toLowerCase()" [class.on]="e.priority === p">
+                <input type="radio" name="prio" [value]="p" [(ngModel)]="e.priority" /> {{ p }}
+              </label>
+            }
+          </div>
+        </div>
+        <div class="field full"><label>Notes</label><textarea class="input" name="notes" [(ngModel)]="e.notes" rows="2"></textarea></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="col side">
+    <!-- STEP 3: Assignment -->
+    <section class="card">
+      <div class="card-head"><h2><span class="step">3</span> Assign &amp; follow up</h2></div>
+      <div class="stack">
+        <div class="field">
+          <label>Assign to</label>
+          <select class="input" name="emp" [(ngModel)]="e.assigned_employee_id">
+            <option value="">— Unassigned —</option>
+            @for (emp of employees(); track emp.employee_id) {
+              <option [value]="emp.employee_id">{{ emp.full_name }} · {{ emp.department }} ({{ emp.open_tasks }} open)</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label>Expected completion date</label>
+          <input class="input" type="date" name="ecd" [(ngModel)]="e.expected_completion_date" />
+        </div>
+        <div class="field">
+          <label>Follow-up date &amp; time</label>
+          <input class="input" type="datetime-local" name="fu" [(ngModel)]="e.follow_up_date" (change)="clearError('follow_up_date')" [class.invalid]="errors()['follow_up_date']" />
+          <span class="hint">A reminder is sent to the assignee at this time.</span>
+          @if (errors()['follow_up_date']) { <span class="error">{{ errors()['follow_up_date'] }}</span> }
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2><span class="step">4</span> First task</h2>
+        <label class="check small"><input type="checkbox" [checked]="addTask()" (change)="addTask.set(!addTask())" /> Create task</label>
+      </div>
+      @if (addTask()) {
+        <div class="stack">
+          <div class="field"><label>Task title</label>
+            <input class="input" name="tt" [(ngModel)]="task.title" placeholder="e.g. Site visit to diagnose fault" /></div>
+          <div class="field"><label>Deadline</label>
+            <input class="input" type="datetime-local" name="td" [(ngModel)]="task.deadline" (change)="clearError('task_deadline')" [class.invalid]="errors()['task_deadline']" />
+            @if (errors()['task_deadline']) { <span class="error">{{ errors()['task_deadline'] }}</span> }</div>
+          <div class="field"><label>Task description</label><textarea class="input" name="tdesc" rows="2" [(ngModel)]="task.description"></textarea></div>
+        </div>
+      } @else { <p class="muted small">You can add tasks later from the enquiry page.</p> }
+    </section>
+
+    <div class="submit">
+      <a class="btn" routerLink="/enquiries">Cancel</a>
+      <button class="btn primary" type="submit" [disabled]="saving()">
+        <app-icon name="check" [size]="16" /> {{ saving() ? 'Saving…' : 'Save Enquiry' }}
+      </button>
+    </div>
+  </div>
+</form>

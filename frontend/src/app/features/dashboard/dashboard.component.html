@@ -1,0 +1,125 @@
+<div class="page-head">
+  <div>
+    <h1>{{ greeting() }}, {{ auth.user()?.full_name?.split(' ')?.[0] }}</h1>
+    <p>Here's what's happening with customer enquiries today.</p>
+  </div>
+  <div class="actions">
+    <button class="btn" (click)="load()"><app-icon name="refresh" [size]="16" /> Refresh</button>
+    <a class="btn primary" routerLink="/enquiries/new"><app-icon name="plus" [size]="16" /> New Enquiry</a>
+  </div>
+</div>
+
+@if (loading() && !data()) {
+  <div class="spinner"></div>
+} @else if (data(); as d) {
+  <!-- Summary cards -->
+  <section class="grid grid-4 cards">
+    @for (c of cards; track c.key) {
+      <a class="stat" [class]="'stat tone-' + c.tone" [routerLink]="c.link" [queryParams]="cardQuery(c)">
+        <div class="stat-top">
+          <span class="stat-ico"><app-icon [name]="c.icon" [size]="17" /></span>
+          <span class="stat-lbl">{{ c.label }}</span>
+        </div>
+        <div class="stat-num">{{ d.summary[c.key] }}</div>
+        @if (c.key === 'overdue_tasks' && d.summary.overdue_tasks > 0) {
+          <span class="chip danger">Needs attention</span>
+        } @else if (c.key === 'total_enquiries') {
+          <span class="chip">{{ d.summary.total_customers }} customers</span>
+        } @else {
+          <span class="chip">View <app-icon name="chevronRight" [size]="12" /></span>
+        }
+      </a>
+    }
+  </section>
+
+  <!-- Row: recent / tasks / follow-ups -->
+  <section class="grid grid-3 row">
+    <div class="card">
+      <div class="card-head"><h3><app-icon name="inbox" [size]="17" /> Recent Enquiries</h3><a routerLink="/enquiries">See all</a></div>
+      <ul class="feed">
+        @for (e of d.recent_enquiries; track e.enquiry_id) {
+          <li>
+            <a [routerLink]="['/enquiries', e.enquiry_id]" class="feed-item">
+              <span class="f-ico"><app-icon name="phone" [size]="15" /></span>
+              <span class="f-body">
+                <b>{{ e.customer_name }}</b> <span class="muted">— {{ e.reason_for_call }}</span>
+                <small>{{ e.enquiry_code }} · {{ e.call_datetime | ago }}</small>
+              </span>
+              <app-badge [value]="e.status" />
+            </a>
+          </li>
+        } @empty { <li class="empty">No enquiries yet.</li> }
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3><app-icon name="alert" [size]="17" /> Overdue Tasks</h3><a routerLink="/tasks" [queryParams]="{ due: 'overdue' }">See all</a></div>
+      <ul class="tasklist">
+        @for (t of d.overdue_tasks; track t.task_id) {
+          <li>
+            <a [routerLink]="['/enquiries', t.enquiry_id]">
+              <span class="flag"></span>
+              <span class="f-body">
+                <b>{{ t.title }}</b>
+                <small>{{ t.enquiry_code }} · {{ t.customer_name }} · {{ t.assigned_employee ?? 'Unassigned' }}</small>
+              </span>
+              <span class="late">{{ lateLabel(t.hours_overdue) }} late</span>
+            </a>
+          </li>
+        } @empty {
+          <li class="empty"><app-icon name="checkCircle" [size]="28" />No overdue tasks. Nice work!</li>
+        }
+      </ul>
+      @if (d.my_tasks.length) {
+        <div class="sub-head">My open tasks</div>
+        <ul class="tasklist mine">
+          @for (t of d.my_tasks; track t.task_id) {
+            <li><a [routerLink]="['/enquiries', t.enquiry_id]">
+              <span class="box" [class.late]="t.status === 'Overdue'"></span>
+              <span class="f-body"><b>{{ t.title }}</b><small>Due {{ t.deadline | dt }}</small></span>
+              <app-badge kind="priority" [value]="t.priority" />
+            </a></li>
+          }
+        </ul>
+      }
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3><app-icon name="calendar" [size]="17" /> Today's Follow-ups</h3><a routerLink="/reminders">See all</a></div>
+      <ul class="appts">
+        @for (f of d.todays_followups; track f.enquiry_id) {
+          <li><a [routerLink]="['/enquiries', f.enquiry_id]">
+            <b>{{ f.customer_name }}</b>
+            <span class="muted small">{{ f.reason_for_call }}</span>
+            <span class="time"><app-icon name="clock" [size]="13" /> {{ f.follow_up_date | dt:'time' }} · {{ f.phone_number }}</span>
+          </a></li>
+        } @empty { <li class="empty">No follow-ups scheduled for today.</li> }
+      </ul>
+      <div class="sub-head">Upcoming reminders</div>
+      <ul class="appts compact">
+        @for (r of d.upcoming_reminders; track r.reminder_id) {
+          <li>
+            <span class="small">{{ r.message }}</span>
+            <span class="time"><app-icon name="alarm" [size]="13" /> {{ r.remind_at | dt }} · {{ r.employee_name }}</span>
+          </li>
+        } @empty { <li class="empty small">Nothing scheduled.</li> }
+      </ul>
+    </div>
+  </section>
+
+  <!-- Row: charts -->
+  <section class="grid charts row">
+    <div class="card">
+      <div class="card-head"><h3><app-icon name="chart" [size]="17" /> Enquiries — last 14 days</h3></div>
+      <app-trend [data]="d.trend" />
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>By Status</h3></div>
+      <app-donut [data]="d.by_status" caption="Enquiries" [useStatusColors]="true" />
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>By Category</h3></div>
+      <app-hbars [data]="d.by_category" />
+    </div>
+  </section>
+}

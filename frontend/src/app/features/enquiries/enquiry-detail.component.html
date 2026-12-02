@@ -1,0 +1,293 @@
+@if (loading()) {
+  <div class="spinner"></div>
+} @else if (enq(); as e) {
+  <div class="page-head">
+    <div>
+      <a routerLink="/enquiries" class="back"><app-icon name="chevronLeft" [size]="14" /> Enquiries</a>
+      <div class="title-row">
+        <h1>{{ e.enquiry_code }}</h1>
+        <app-badge [value]="e.status" />
+        <app-badge kind="priority" [value]="e.priority" />
+      </div>
+      <p>{{ e.category }} · {{ e.reason_for_call }}</p>
+    </div>
+    <div class="actions">
+      @if (!isLocked()) {
+        <button class="btn" (click)="openModal('edit')"><app-icon name="edit" [size]="16" /> Edit</button>
+        <button class="btn" (click)="openModal('reminder')"><app-icon name="alarm" [size]="16" /> Reminder</button>
+        <button class="btn primary" (click)="openModal('complete')" [disabled]="openTasks() > 0"
+          [title]="openTasks() > 0 ? 'Complete or cancel all open tasks first' : 'Record completion'">
+          <app-icon name="checkCircle" [size]="16" /> Mark Completed</button>
+      }
+      @if (e.status === 'Completed') {
+        <button class="btn primary" (click)="openModal('close')"><app-icon name="lock" [size]="16" /> Confirm &amp; Close</button>
+      }
+      @if (isLocked() && auth.isManager()) {
+        <button class="btn" (click)="openModal('reopen')"><app-icon name="unlock" [size]="16" /> Reopen</button>
+      }
+    </div>
+  </div>
+
+  @if (+(e.tasks_overdue ?? 0) > 0) {
+    <div class="alert danger mb"><app-icon name="alert" [size]="16" />
+      <span><b>{{ e.tasks_overdue }} task(s) overdue.</b> Overdue tasks are never closed automatically. Update their progress or move the deadline.</span></div>
+  }
+  @if (!isLocked() && openTasks() > 0) {
+    <div class="alert info mb"><app-icon name="tasks" [size]="16" />
+      <span>{{ openTasks() }} open task(s). All tasks must be completed or cancelled before this enquiry can be completed and closed.</span></div>
+  }
+  @if (e.status === 'Completed') {
+    <div class="alert success mb"><app-icon name="checkCircle" [size]="16" /><span>Work completed. Waiting for completion confirmation before closure.</span></div>
+  }
+
+  <div class="layout">
+    <div class="col">
+      <!-- Tasks -->
+      <section class="card">
+        <div class="card-head">
+          <h2><app-icon name="tasks" [size]="18" /> Tasks <span class="muted small">({{ e.tasks_completed }}/{{ e.task_count }} done)</span></h2>
+          @if (!isLocked()) { <button class="btn sm" (click)="openModal('task')"><app-icon name="plus" [size]="14" /> Add task</button> }
+        </div>
+        @if (e.tasks?.length) {
+          <div class="overall"><span>Overall progress</span><div class="progress"><span [style.width.%]="progressPct()"></span></div><b>{{ progressPct() }}%</b></div>
+        }
+        <ul class="tasks">
+          @for (t of e.tasks; track t.task_id) {
+            <li [class.over]="t.status === 'Overdue'" [class.done]="t.status === 'Completed' || t.status === 'Cancelled'">
+              <div class="t-main">
+                <div class="t-title"><b>{{ t.title }}</b> <app-badge [value]="t.status" /></div>
+                @if (t.description) { <p class="muted small">{{ t.description }}</p> }
+                <div class="t-meta">
+                  <span><app-icon name="user" [size]="13" /> {{ t.assigned_employee ?? 'Unassigned' }}</span>
+                  <span [class.red]="t.status === 'Overdue'"><app-icon name="clock" [size]="13" /> Due {{ t.deadline | dt }} ({{ t.deadline | ago }})</span>
+                  @if (t.completed_at) { <span><app-icon name="check" [size]="13" /> Done {{ t.completed_at | dt }}</span> }
+                </div>
+                @if (t.work_performed) { <p class="work"><b>Work performed:</b> {{ t.work_performed }}</p> }
+                @if (t.notes) { <p class="muted small"><b>Notes:</b> {{ t.notes }}</p> }
+              </div>
+              <div class="t-side">
+                <div class="progress"><span [style.width.%]="t.progress"></span></div>
+                <span class="small mono">{{ t.progress }}%</span>
+                @if (!isLocked() && t.status !== 'Completed' && t.status !== 'Cancelled') {
+                  <button class="btn sm" (click)="openModal('progress', t)">Update</button>
+                }
+                @if (auth.isManager() && !isLocked()) {
+                  <button class="btn ghost sm icon" (click)="deleteTask(t)" title="Delete task"><app-icon name="trash" [size]="14" /></button>
+                }
+              </div>
+            </li>
+          } @empty {
+            <li class="empty"><app-icon name="tasks" [size]="28" />No tasks yet. Add one to start tracking the work.</li>
+          }
+        </ul>
+      </section>
+
+      <!-- Completion record -->
+      @if (e.work_performed) {
+        <section class="card">
+          <div class="card-head"><h2><app-icon name="checkCircle" [size]="18" /> Completion</h2></div>
+          <dl class="dl">
+            <dt>Work performed</dt><dd>{{ e.work_performed }}</dd>
+            <dt>Completion notes</dt><dd>{{ e.completion_notes || '—' }}</dd>
+            <dt>Completed on</dt><dd>{{ e.actual_completion_date | dt }}</dd>
+            <dt>Confirmed &amp; closed</dt><dd>{{ e.completion_confirmed ? (e.closed_at | dt) : 'Not yet' }}</dd>
+          </dl>
+        </section>
+      }
+
+      <!-- History -->
+      <section class="card">
+        <div class="card-head"><h2><app-icon name="history" [size]="18" /> Enquiry history</h2></div>
+        <ol class="timeline">
+          @for (h of e.history; track h.history_id) {
+            <li>
+              <span class="dot"><app-icon [name]="historyIcon(h.action)" [size]="13" /></span>
+              <div>
+                <b>{{ h.action }}</b>
+                @if (h.new_status && h.old_status) { <span class="muted small"> · {{ h.old_status }} → {{ h.new_status }}</span> }
+                <p>{{ h.details }}</p>
+                <small>{{ h.changed_at | dt }} · {{ h.changed_by_name ?? 'System' }}</small>
+              </div>
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card">
+        <div class="card-head"><h2><app-icon name="user" [size]="18" /> Customer</h2>
+          <a [routerLink]="['/customers', e.customer_id]">History</a></div>
+        <div class="cust">
+          <b>{{ e.customer_name }}</b>
+          @if (e.company_name) { <span><app-icon name="building" [size]="14" /> {{ e.company_name }}</span> }
+          <a [href]="'tel:' + e.phone_number"><app-icon name="phone" [size]="14" /> {{ e.phone_number }}</a>
+          @if (e.customer_email) { <a [href]="'mailto:' + e.customer_email"><app-icon name="mail" [size]="14" /> {{ e.customer_email }}</a> }
+          @if (e.location) { <span><app-icon name="mapPin" [size]="14" /> {{ e.location }}</span> }
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Details</h2></div>
+        <dl class="dl compact">
+          <dt>Call received</dt><dd>{{ e.call_datetime | dt }}</dd>
+          <dt>Category</dt><dd>{{ e.category }}</dd>
+          <dt>Assigned to</dt><dd>{{ e.assigned_employee ?? 'Unassigned' }}</dd>
+          <dt>Expected by</dt><dd>{{ e.expected_completion_date | dt:'date' }}</dd>
+          <dt>Follow-up</dt><dd>{{ e.follow_up_date | dt }}</dd>
+        </dl>
+        @if (e.description) { <h4 class="sub">Description</h4><p class="pre">{{ e.description }}</p> }
+        @if (e.notes) { <h4 class="sub">Notes</h4><p class="pre">{{ e.notes }}</p> }
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2><app-icon name="alarm" [size]="18" /> Reminders</h2></div>
+        <ul class="rems">
+          @for (r of e.reminders; track r.reminder_id) {
+            <li>
+              <div><b class="small">{{ r.reminder_type }}</b> <app-badge [value]="r.status" />
+                <p class="small">{{ r.message }}</p>
+                <small class="muted">{{ r.remind_at | dt }} · {{ r.employee_name }}</small></div>
+              @if (r.status === 'Scheduled') {
+                <button class="btn ghost sm icon" title="Dismiss" (click)="dismissReminder(r.reminder_id)"><app-icon name="close" [size]="14" /></button>
+              }
+            </li>
+          } @empty { <li class="muted small">No reminders.</li> }
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <!-- ================= Modals ================= -->
+  @if (modal()) {
+    <div class="modal-backdrop" (click)="close()">
+      <div class="modal" [class.wide]="modal() === 'edit'" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        @switch (modal()) {
+          @case ('edit') {
+            <div class="modal-head"><h3>Edit enquiry</h3><button class="btn ghost icon" (click)="close()"><app-icon name="close" /></button></div>
+            <div class="modal-body">
+              <div class="form-grid">
+                <div class="field"><label>Category</label><select class="input" [(ngModel)]="edit['category']">
+                  @for (c of categories; track c) { <option>{{ c }}</option> }</select></div>
+                <div class="field"><label>Status</label><select class="input" [(ngModel)]="edit['status']">
+                  @for (s of statuses; track s) { <option>{{ s }}</option> }</select></div>
+                <div class="field full"><label>Reason for call <span class="req">*</span></label>
+                  <input class="input" [(ngModel)]="edit['reason_for_call']" [class.invalid]="errors()['reason_for_call']" />
+                  @if (errors()['reason_for_call']) { <span class="error">{{ errors()['reason_for_call'] }}</span> }</div>
+                <div class="field full"><label>Description</label><textarea class="input" [(ngModel)]="edit['description']"></textarea></div>
+                <div class="field"><label>Priority</label><select class="input" [(ngModel)]="edit['priority']">
+                  @for (p of priorities; track p) { <option>{{ p }}</option> }</select></div>
+                <div class="field"><label>Assigned to</label><select class="input" [(ngModel)]="edit['assigned_employee_id']">
+                  <option value="">— Unassigned —</option>
+                  @for (emp of employees(); track emp.employee_id) { <option [value]="emp.employee_id">{{ emp.full_name }}</option> }</select></div>
+                <div class="field"><label>Expected completion</label><input class="input" type="date" [(ngModel)]="edit['expected_completion_date']" /></div>
+                <div class="field"><label>Follow-up</label><input class="input" type="datetime-local" [(ngModel)]="edit['follow_up_date']" /></div>
+                <div class="field full"><label>Notes</label><textarea class="input" rows="2" [(ngModel)]="edit['notes']"></textarea></div>
+              </div>
+            </div>
+            <div class="modal-foot"><button class="btn" (click)="close()">Cancel</button>
+              <button class="btn primary" [disabled]="busy()" (click)="saveEdit()">Save changes</button></div>
+          }
+          @case ('task') {
+            <div class="modal-head"><h3>Add task</h3><button class="btn ghost icon" (click)="close()"><app-icon name="close" /></button></div>
+            <div class="modal-body">
+              <div class="field"><label>Title <span class="req">*</span></label>
+                <input class="input" [(ngModel)]="taskForm.title" [class.invalid]="errors()['title']" placeholder="e.g. Replace AVR" />
+                @if (errors()['title']) { <span class="error">{{ errors()['title'] }}</span> }</div>
+              <div class="field"><label>Description</label><textarea class="input" rows="2" [(ngModel)]="taskForm.description"></textarea></div>
+              <div class="form-grid">
+                <div class="field"><label>Assign to</label><select class="input" [(ngModel)]="taskForm.assigned_employee_id">
+                  <option value="">— Unassigned —</option>
+                  @for (emp of employees(); track emp.employee_id) { <option [value]="emp.employee_id">{{ emp.full_name }}</option> }</select></div>
+                <div class="field"><label>Priority</label><select class="input" [(ngModel)]="taskForm.priority">
+                  @for (p of priorities; track p) { <option>{{ p }}</option> }</select></div>
+                <div class="field"><label>Deadline <span class="req">*</span></label>
+                  <input class="input" type="datetime-local" [(ngModel)]="taskForm.deadline" [class.invalid]="errors()['deadline']" />
+                  @if (errors()['deadline']) { <span class="error">{{ errors()['deadline'] }}</span> }</div>
+                <div class="field"><label>Follow-up reminder</label><input class="input" type="datetime-local" [(ngModel)]="taskForm.follow_up_at" /></div>
+              </div>
+              <p class="hint small muted">The assignee is notified now and reminded 2 hours before the deadline.</p>
+            </div>
+            <div class="modal-foot"><button class="btn" (click)="close()">Cancel</button>
+              <button class="btn primary" [disabled]="busy()" (click)="saveTask()">Create task</button></div>
+          }
+          @case ('progress') {
+            <div class="modal-head"><h3>Update task · {{ progressTask()?.title }}</h3><button class="btn ghost icon" (click)="close()"><app-icon name="close" /></button></div>
+            <div class="modal-body">
+              @if (progressTask()?.status === 'Overdue') {
+                <div class="alert danger"><app-icon name="alert" [size]="16" />This task is overdue. It stays overdue until it's completed or the deadline is moved.</div>
+              }
+              <div class="field"><label>Progress: <b>{{ progressForm.progress }}%</b></label>
+                <input type="range" min="0" max="100" step="5" [(ngModel)]="progressForm.progress" class="range" /></div>
+              <div class="form-grid">
+                <div class="field"><label>Status</label><select class="input" [(ngModel)]="progressForm.status">
+                  <option>Pending</option><option>In Progress</option><option>Completed</option><option>Cancelled</option></select></div>
+                <div class="field"><label>Deadline</label><input class="input" type="datetime-local" [(ngModel)]="progressForm.deadline" /></div>
+              </div>
+              <div class="field"><label>Work performed @if (progressForm.status === 'Completed') { <span class="req">*</span> }</label>
+                <textarea class="input" rows="3" [(ngModel)]="progressForm.work_performed" [class.invalid]="errors()['work_performed']"
+                  placeholder="What was done on site / with the customer"></textarea>
+                @if (errors()['work_performed']) { <span class="error">{{ errors()['work_performed'] }}</span> }</div>
+              <div class="field"><label>Notes</label><textarea class="input" rows="2" [(ngModel)]="progressForm.notes"></textarea></div>
+            </div>
+            <div class="modal-foot"><button class="btn" (click)="close()">Cancel</button>
+              <button class="btn primary" [disabled]="busy()" (click)="saveProgress()">Save progress</button></div>
+          }
+          @case ('complete') {
+            <div class="modal-head"><h3>Mark enquiry as completed</h3><button class="btn ghost icon" (click)="close()"><app-icon name="close" /></button></div>
+            <div class="modal-body">
+              <div class="field"><label>Work performed <span class="req">*</span></label>
+                <textarea class="input" rows="3" [(ngModel)]="completeForm.work_performed" [class.invalid]="errors()['work_performed']"></textarea>
+                @if (errors()['work_performed']) { <span class="error">{{ errors()['work_performed'] }}</span> }</div>
+              <div class="field"><label>Completion notes</label><textarea class="input" rows="2" [(ngModel)]="completeForm.completion_notes"></textarea></div>
+              <div class="field"><label>Actual completion date</label><input class="input" type="datetime-local" [(ngModel)]="completeForm.actual_completion_date" />
+                <span class="hint">Leave empty to use now.</span></div>
+            </div>
+            <div class="modal-foot"><button class="btn" (click)="close()">Cancel</button>
+              <button class="btn primary" [disabled]="busy()" (click)="saveComplete()">Mark completed</button></div>
+          }
+          @case ('close') {
+            <div class="modal-head"><h3>Confirm completion &amp; close</h3><button class="btn ghost icon" (click)="close()"><app-icon name="close" /></button></div>
+            <div class="modal-body">
+              <dl class="dl"><dt>Work performed</dt><dd>{{ e.work_performed }}</dd><dt>Completed on</dt><dd>{{ e.actual_completion_date | dt }}</dd></dl>
+              <label class="check"><input type="checkbox" [(ngModel)]="closeForm.confirm" />
+                <span>I confirm the work has been completed to the customer's satisfaction.</span></label>
+              @if (errors()['confirm']) { <span class="error small">{{ errors()['confirm'] }}</span> }
+              <div class="field"><label>Closing note</label><textarea class="input" rows="2" [(ngModel)]="closeForm.notes"></textarea></div>
+            </div>
+            <div class="modal-foot"><button class="btn" (click)="close()">Cancel</button>
+              <button class="btn primary" [disabled]="busy() || !closeForm.confirm" (click)="saveClose()"><app-icon name="lock" [size]="15" /> Close enquiry</button></div>
+          }
+          @case ('reopen') {
+            <div class="modal-head"><h3>Reopen enquiry</h3><button class="btn ghost icon" (click)="close()"><app-icon name="close" /></button></div>
+            <div class="modal-body">
+              <div class="field"><label>Reason for reopening <span class="req">*</span></label>
+                <textarea class="input" rows="3" [(ngModel)]="reopenReason" [class.invalid]="errors()['reason']"></textarea>
+                @if (errors()['reason']) { <span class="error">{{ errors()['reason'] }}</span> }</div>
+            </div>
+            <div class="modal-foot"><button class="btn" (click)="close()">Cancel</button>
+              <button class="btn primary" [disabled]="busy()" (click)="saveReopen()">Reopen</button></div>
+          }
+          @case ('reminder') {
+            <div class="modal-head"><h3>Schedule follow-up reminder</h3><button class="btn ghost icon" (click)="close()"><app-icon name="close" /></button></div>
+            <div class="modal-body">
+              <div class="form-grid">
+                <div class="field"><label>Remind at <span class="req">*</span></label>
+                  <input class="input" type="datetime-local" [(ngModel)]="reminderForm.remind_at" [class.invalid]="errors()['remind_at']" />
+                  @if (errors()['remind_at']) { <span class="error">{{ errors()['remind_at'] }}</span> }</div>
+                <div class="field"><label>Remind</label><select class="input" [(ngModel)]="reminderForm.employee_id">
+                  <option value="">Me</option>
+                  @for (emp of employees(); track emp.employee_id) { <option [value]="emp.employee_id">{{ emp.full_name }}</option> }</select></div>
+              </div>
+              <div class="field"><label>Message <span class="req">*</span></label>
+                <input class="input" [(ngModel)]="reminderForm.message" [class.invalid]="errors()['message']" />
+                @if (errors()['message']) { <span class="error">{{ errors()['message'] }}</span> }</div>
+            </div>
+            <div class="modal-foot"><button class="btn" (click)="close()">Cancel</button>
+              <button class="btn primary" [disabled]="busy()" (click)="saveReminder()">Schedule</button></div>
+          }
+        }
+      </div>
+    </div>
+  }
+}

@@ -1,0 +1,66 @@
+<?php
+declare(strict_types=1);
+
+use App\Controllers\{AuthController, CustomerController, DashboardController, EmployeeController, EnquiryController,
+    NotificationController, ReminderController, ReportController, TaskController};
+use App\Core\Router;
+
+$managers = ['roles' => ['Admin', 'Manager']];
+$admins   = ['roles' => ['Admin']];
+
+$r = new Router();
+
+// Auth
+$r->post('/api/auth/login',  [AuthController::class, 'login'], ['auth' => false]);
+$r->post('/api/auth/logout', [AuthController::class, 'logout']);
+$r->get('/api/auth/me',      [AuthController::class, 'me']);
+
+// Dashboard
+$r->get('/api/dashboard', [DashboardController::class, 'index']);
+
+// Employees
+$r->get('/api/employees',       [EmployeeController::class, 'index']);
+$r->post('/api/employees',      [EmployeeController::class, 'store'], $admins);
+$r->put('/api/employees/{id}',  [EmployeeController::class, 'update'], $admins);
+
+// Customers
+$r->get('/api/customers',         [CustomerController::class, 'index']);
+$r->get('/api/customers/lookup',  [CustomerController::class, 'lookup']);
+$r->get('/api/customers/{id}',    [CustomerController::class, 'show']);
+$r->post('/api/customers',        [CustomerController::class, 'store']);
+$r->put('/api/customers/{id}',    [CustomerController::class, 'update']);
+
+// Enquiries
+$r->get('/api/enquiries',                [EnquiryController::class, 'index']);
+$r->get('/api/enquiries/export',         [EnquiryController::class, 'export']);
+$r->get('/api/enquiries/{id}',           [EnquiryController::class, 'show']);
+$r->get('/api/enquiries/{id}/history',   [EnquiryController::class, 'history']);
+$r->post('/api/enquiries',               [EnquiryController::class, 'store']);
+$r->put('/api/enquiries/{id}',           [EnquiryController::class, 'update']);
+$r->post('/api/enquiries/{id}/complete', [EnquiryController::class, 'complete']);
+$r->post('/api/enquiries/{id}/close',    [EnquiryController::class, 'close']);
+$r->post('/api/enquiries/{id}/reopen',   [EnquiryController::class, 'reopen'], $managers);
+
+// Tasks
+$r->get('/api/tasks',                 [TaskController::class, 'index']);
+$r->post('/api/tasks',                [TaskController::class, 'store']);
+$r->put('/api/tasks/{id}',            [TaskController::class, 'update']);
+$r->patch('/api/tasks/{id}/progress', [TaskController::class, 'progress']);
+$r->delete('/api/tasks/{id}',         [TaskController::class, 'destroy'], $managers);
+
+// Reminders
+$r->get('/api/reminders',                [ReminderController::class, 'index']);
+$r->post('/api/reminders',               [ReminderController::class, 'store']);
+$r->patch('/api/reminders/{id}/dismiss', [ReminderController::class, 'dismiss']);
+
+// Notifications
+$r->get('/api/notifications',            [NotificationController::class, 'index']);
+$r->patch('/api/notifications/read-all', [NotificationController::class, 'markAllRead']);
+$r->patch('/api/notifications/{id}/read',[NotificationController::class, 'markRead']);
+$r->post('/api/notifications/process',   [NotificationController::class, 'process'], $managers);
+
+// Reports
+$r->get('/api/reports',        [ReportController::class, 'show']);
+$r->get('/api/reports/export', [ReportController::class, 'export']);
+
+return $r;

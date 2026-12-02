@@ -1,0 +1,359 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\{Database, HttpException, Request, Response, Validator};
+use App\Services\{HistoryService, NotificationService, XlsxWriter};
+
+final class EnquiryController
+{
+    public const CATEGORIES = 'Generator Sales,Maintenance,Repair,Spare Parts,Installation,Technical Support,Other';
+    public const PRIORITIES = 'Low,Medium,High,Urgent';
+    /** Statuses that may be set through a normal update. Completed/Closed have dedicated endpoints. */
+    private const EDITABLE_STATUSES = 'New,Assigned,In Progress,Waiting for Customer,Pending';
+
+    private const RULES = [
+        'customer_id'              => 'int',
+        'call_datetime'            => 'date',
+        'category'                 => 'required|in:' . self::CATEGORIES,
+        'reason_for_call'          => 'required|string|max:255',
+        'description'              => 'string',
+        'priority'                 => 'required|in:' . self::PRIORITIES,
+        'assigned_employee_id'     => 'int',
+        'status'                   => 'in:' . self::EDITABLE_STATUSES,
+        'expected_completion_date' => 'date|dateonly',
+        'follow_up_date'           => 'date',
+        'notes'                    => 'string',
+    ];
+
+    private const SELECT = "SELECT e.*, c.customer_name, c.company_name, c.phone_number, c.email AS customer_email, c.location,
+               emp.full_name AS assigned_employee,
+               (SELECT COUNT(*) FROM tasks t WHERE t.enquiry_id = e.enquiry_id) AS task_count,
+               (SELECT COUNT(*) FROM tasks t WHERE t.enquiry_id = e.enquiry_id AND t.status = 'Completed') AS tasks_completed,
+               (SELECT COUNT(*) FROM tasks t WHERE t.enquiry_id = e.enquiry_id AND t.status = 'Overdue') AS tasks_overdue
+          FROM enquiries e
+          JOIN customers c ON c.customer_id = e.customer_id
+          LEFT JOIN employees emp ON emp.employee_id = e.assigned_employee_id";
+
+    /** Shared filter builder for list, export and reports. */
+    public static function filters(Request $req): array
+    {
+        $w = [];
+        $p = [];
+        if ($s = $req->query('search')) {
+            $w[] = '(c.customer_name LIKE :s1 OR c.phone_number LIKE :s2 OR e.enquiry_code LIKE :s3 OR e.reason_for_call LIKE :s4)';
+            $p += ['s1' => "%$s%", 's2' => CustomerController::phoneLike($s), 's3' => "%$s%", 's4' => "%$s%"];
+        }
+        foreach (['category' => 'e.category', 'status' => 'e.status', 'priority' => 'e.priority'] as $key => $col) {
+            if ($v = $req->query($key)) {
+                $w[] = "$col = :$key";
+                $p[$key] = $v;
+            }
+        }
+        if ($v = $req->query('employee_id')) {
+            $w[] = 'e.assigned_employee_id = :emp';
+            $p['emp'] = (int) $v;
+        }
+        if ($v = $req->query('customer_id')) {
+            $w[] = 'e.customer_id = :cust';
+            $p['cust'] = (int) $v;
+        }
+        if ($v = $req->query('from')) {
+            $w[] = 'e.call_datetime >= :from';
+            $p['from'] = date('Y-m-d 00:00:00', strtotime($v));
+        }
+        if ($v = $req->query('to')) {
+            $w[] = 'e.call_datetime <= :to';
+            $p['to'] = date('Y-m-d 23:59:59', strtotime($v));
+        }
+        if ($req->query('open')) {
+            $w[] = "e.status NOT IN ('Completed','Closed')";
+        }
+        return [$w ? 'WHERE ' . implode(' AND ', $w) : '', $p];
+    }
+
+    /** GET /api/enquiries?search=&category=&status=&priority=&employee_id=&from=&to=&page=&page_size= */
+    public function index(Request $req): void
+    {
+        [$where, $params] = self::filters($req);
+        $page = max(1, (int) $req->query('page', 1));
+        $size = min(100, max(5, (int) $req->query('page_size', 15)));
+        $total = (int) Database::scalar("SELECT COUNT(*) FROM enquiries e JOIN customers c ON c.customer_id = e.customer_id $where", $params);
+        $rows = Database::all(self::SELECT . " $where ORDER BY e.call_datetime DESC LIMIT $size OFFSET " . (($page - 1) * $size), $params);
+        Response::json(['data' => $rows, 'total' => $total, 'page' => $page, 'page_size' => $size]);
+    }
+
+    /** GET /api/enquiries/export -> .xlsx of the filtered list */
+    public function export(Request $req): void
+    {
+        [$where, $params] = self::filters($req);
+        $rows = Database::all(self::SELECT . " $where ORDER BY e.call_datetime DESC", $params);
+        XlsxWriter::download('enquiries-' . date('Ymd-His') . '.xlsx', 'Enquiries', self::exportHeaders(), array_map([self::class, 'exportRow'], $rows));
+    }
+
+    public static function exportHeaders(): array
+    {
+        return ['Enquiry ID', 'Call Date/Time', 'Customer', 'Company', 'Phone', 'Category', 'Reason for Call', 'Priority',
+                'Status', 'Assigned To', 'Expected Completion', 'Follow-up', 'Tasks Done', 'Completed On'];
+    }
+
+    public static function exportRow(array $r): array
+    {
+        return [$r['enquiry_code'], $r['call_datetime'], $r['customer_name'], $r['company_name'] ?? '', $r['phone_number'],
+                $r['category'], $r['reason_for_call'], $r['priority'], $r['status'], $r['assigned_employee'] ?? 'Unassigned',
+                $r['expected_completion_date'] ?? '', $r['follow_up_date'] ?? '',
+                $r['tasks_completed'] . '/' . $r['task_count'], $r['actual_completion_date'] ?? ''];
+    }
+
+    /** GET /api/enquiries/{id} -> enquiry + tasks + reminders + history */
+    public function show(Request $req): void
+    {
+        $e = $this->find($req->param('id'));
+        $id = $e['enquiry_id'];
+        $e['tasks'] = Database::all(
+            'SELECT t.*, emp.full_name AS assigned_employee FROM tasks t
+               LEFT JOIN employees emp ON emp.employee_id = t.assigned_employee_id
+              WHERE t.enquiry_id = ? ORDER BY t.deadline', [$id]);
+        $e['reminders'] = Database::all(
+            'SELECT r.*, emp.full_name AS employee_name FROM reminders r
+               JOIN employees emp ON emp.employee_id = r.employee_id
+              WHERE r.enquiry_id = ? ORDER BY r.remind_at DESC', [$id]);
+        $e['history'] = Database::all(
+            'SELECT h.*, emp.full_name AS changed_by_name FROM enquiry_history h
+               LEFT JOIN employees emp ON emp.employee_id = h.changed_by
+              WHERE h.enquiry_id = ? ORDER BY h.changed_at DESC, h.history_id DESC', [$id]);
+        Response::json($e);
+    }
+
+    /**
+     * POST /api/enquiries
+     * Body: enquiry fields + either customer_id (existing) or customer{...} (new; reused if phone exists).
+     * Optional: create_task {title, description, deadline}
+     */
+    public function store(Request $req): void
+    {
+        $data = Validator::validate($req->all(), self::RULES);
+        $newCustomer = $req->input('customer');
+        if (empty($data['customer_id']) && !is_array($newCustomer)) {
+            throw new HttpException(422, 'Please select an existing customer or register a new one', ['customer_id' => 'Customer is required']);
+        }
+        $taskInput = $req->input('create_task');
+        $task = null;
+        if (is_array($taskInput) && !empty($taskInput['title'])) {
+            $task = Validator::validate($taskInput, [
+                'title' => 'required|string|max:150', 'description' => 'string', 'deadline' => 'required|date',
+            ]);
+        }
+
+        $id = Database::transaction(function () use ($data, $newCustomer, $task, $req) {
+            $customerNote = '';
+            if (empty($data['customer_id'])) {
+                $c = CustomerController::validated($newCustomer);
+                $existing = CustomerController::findByPhone($c['phone_number']);
+                if ($existing) {
+                    $data['customer_id'] = (int) $existing['customer_id'];
+                    $customerNote = ' (existing customer reused by phone number)';
+                } else {
+                    $data['customer_id'] = Database::insert('customers', $c);
+                    $customerNote = ' (new customer registered)';
+                }
+            } elseif (!Database::scalar('SELECT COUNT(*) FROM customers WHERE customer_id = ?', [$data['customer_id']])) {
+                throw new HttpException(422, 'Selected customer does not exist', ['customer_id' => 'Customer not found']);
+            }
+            $this->assertEmployee($data['assigned_employee_id'] ?? null);
+
+            $data['call_datetime'] ??= date('Y-m-d H:i:s');
+            $data['status'] = !empty($data['assigned_employee_id']) && in_array($data['status'] ?? 'New', ['New', null], true)
+                ? 'Assigned' : ($data['status'] ?? 'New');
+            $data['enquiry_code'] = 'TMP-' . bin2hex(random_bytes(4));
+            $data['created_by'] = $req->userId();
+
+            $id = Database::insert('enquiries', $data);
+            $code = sprintf('ENQ-%s-%05d', date('Y'), $id);
+            Database::exec('UPDATE enquiries SET enquiry_code = ? WHERE enquiry_id = ?', [$code, $id]);
+            HistoryService::log($id, 'Created', "Enquiry logged from incoming call$customerNote", $req->userId(), null, $data['status']);
+
+            if (!empty($data['assigned_employee_id'])) {
+                $this->onAssigned($id, $code, (int) $data['assigned_employee_id'], $data['reason_for_call'], $req->userId());
+            }
+            if (!empty($data['follow_up_date'])) {
+                $this->scheduleFollowUp($id, $code, $data['follow_up_date'], (int) ($data['assigned_employee_id'] ?: $req->userId()), $data['reason_for_call']);
+            }
+            if ($task) {
+                TaskController::createTask($id, $task + [
+                    'assigned_employee_id' => $data['assigned_employee_id'] ?? null,
+                    'priority' => $data['priority'],
+                ], $req->userId());
+            }
+            return $id;
+        });
+        Response::created($this->find($id));
+    }
+
+    /** PUT /api/enquiries/{id} */
+    public function update(Request $req): void
+    {
+        $id = $req->param('id');
+        $old = $this->find($id);
+        if ($old['status'] === 'Closed') {
+            throw new HttpException(409, 'This enquiry is closed. A manager must reopen it before it can be edited');
+        }
+        $rules = self::RULES;
+        unset($rules['customer_id']);
+        $data = Validator::validate($req->all(), $rules, true);
+        if (array_key_exists('assigned_employee_id', $data)) {
+            $this->assertEmployee($data['assigned_employee_id']);
+        }
+
+        Database::transaction(function () use ($id, $old, $data, $req) {
+            $newEmp = $data['assigned_employee_id'] ?? null;
+            $reassigned = array_key_exists('assigned_employee_id', $data) && (int) $newEmp !== (int) $old['assigned_employee_id'];
+            if ($reassigned && $newEmp && $old['status'] === 'New' && !isset($data['status'])) {
+                $data['status'] = 'Assigned';
+            }
+            Database::update('enquiries', $data, 'enquiry_id', $id);
+
+            $changes = [];
+            foreach ($data as $k => $v) {
+                if ((string) ($old[$k] ?? '') !== (string) ($v ?? '') && !in_array($k, ['status', 'assigned_employee_id'], true)) {
+                    $changes[] = str_replace('_', ' ', $k);
+                }
+            }
+            if (isset($data['status']) && $data['status'] !== $old['status']) {
+                HistoryService::log($id, 'Status Changed', "Status changed to {$data['status']}", $req->userId(), $old['status'], $data['status']);
+            }
+            if ($reassigned) {
+                $name = $newEmp ? Database::scalar('SELECT full_name FROM employees WHERE employee_id = ?', [$newEmp]) : 'nobody';
+                HistoryService::log($id, 'Reassigned', "Assigned to $name", $req->userId());
+                if ($newEmp) {
+                    $this->onAssigned($id, $old['enquiry_code'], (int) $newEmp, $data['reason_for_call'] ?? $old['reason_for_call'], $req->userId(), false);
+                }
+            }
+            if (array_key_exists('follow_up_date', $data) && $data['follow_up_date'] && $data['follow_up_date'] !== $old['follow_up_date']) {
+                $this->scheduleFollowUp($id, $old['enquiry_code'], $data['follow_up_date'],
+                    (int) (($newEmp ?? $old['assigned_employee_id']) ?: $req->userId()), $data['reason_for_call'] ?? $old['reason_for_call']);
+            }
+            if ($changes) {
+                HistoryService::log($id, 'Updated', 'Updated: ' . implode(', ', $changes), $req->userId());
+            }
+        });
+        Response::json($this->find($id));
+    }
+
+    /** POST /api/enquiries/{id}/complete  { work_performed, completion_notes, actual_completion_date } */
+    public function complete(Request $req): void
+    {
+        $id = $req->param('id');
+        $e = $this->find($id);
+        if (in_array($e['status'], ['Completed', 'Closed'], true)) {
+            throw new HttpException(409, "Enquiry is already {$e['status']}");
+        }
+        $data = Validator::validate($req->all(), [
+            'work_performed'         => 'required|string',
+            'completion_notes'       => 'string',
+            'actual_completion_date' => 'date',
+        ]);
+        $open = (int) Database::scalar("SELECT COUNT(*) FROM tasks WHERE enquiry_id = ? AND status IN ('Pending','In Progress','Overdue')", [$id]);
+        if ($open > 0) {
+            throw new HttpException(409, "$open task(s) are still open. Complete or cancel them before completing the enquiry");
+        }
+        $data['actual_completion_date'] ??= date('Y-m-d H:i:s');
+        $data['status'] = 'Completed';
+        Database::update('enquiries', $data, 'enquiry_id', $id);
+        Database::exec("UPDATE reminders SET status = 'Dismissed' WHERE enquiry_id = ? AND status = 'Scheduled'", [$id]);
+        HistoryService::log($id, 'Completed', 'Work performed: ' . $data['work_performed'], $req->userId(), $e['status'], 'Completed');
+        NotificationService::notifyManagers('Status', 'Enquiry completed · ' . $e['enquiry_code'],
+            "{$e['enquiry_code']} for {$e['customer_name']} is completed and awaiting closure confirmation.", $id, $req->userId());
+        Response::json($this->find($id));
+    }
+
+    /** POST /api/enquiries/{id}/close  { confirm: true, notes? } — only after completion */
+    public function close(Request $req): void
+    {
+        $id = $req->param('id');
+        $e = $this->find($id);
+        if ($e['status'] !== 'Completed') {
+            throw new HttpException(409, 'Only completed enquiries can be closed. Record the completion first');
+        }
+        if ($req->input('confirm') !== true) {
+            throw new HttpException(422, 'Please confirm that the work has been completed', ['confirm' => 'Completion confirmation is required']);
+        }
+        Database::exec(
+            "UPDATE enquiries SET status = 'Closed', completion_confirmed = 1, closed_at = NOW(), closed_by = ? WHERE enquiry_id = ?",
+            [$req->userId(), $id]
+        );
+        $note = trim((string) $req->input('notes', ''));
+        HistoryService::log($id, 'Closed', 'Completion confirmed and enquiry closed' . ($note ? ": $note" : ''), $req->userId(), 'Completed', 'Closed');
+        Response::json($this->find($id));
+    }
+
+    /** POST /api/enquiries/{id}/reopen  { reason }  (Admin/Manager only) */
+    public function reopen(Request $req): void
+    {
+        $id = $req->param('id');
+        $e = $this->find($id);
+        if (!in_array($e['status'], ['Closed', 'Completed'], true)) {
+            throw new HttpException(409, 'Only completed or closed enquiries can be reopened');
+        }
+        $data = Validator::validate($req->all(), ['reason' => 'required|string|max:500']);
+        $status = $e['assigned_employee_id'] ? 'Assigned' : 'New';
+        Database::exec(
+            'UPDATE enquiries SET status = ?, completion_confirmed = 0, closed_at = NULL, closed_by = NULL, actual_completion_date = NULL WHERE enquiry_id = ?',
+            [$status, $id]
+        );
+        HistoryService::log($id, 'Reopened', 'Reason: ' . $data['reason'], $req->userId(), $e['status'], $status);
+        if ($e['assigned_employee_id']) {
+            NotificationService::notify((int) $e['assigned_employee_id'], 'Status', 'Enquiry reopened · ' . $e['enquiry_code'],
+                "{$req->user['full_name']} reopened {$e['enquiry_code']}: {$data['reason']}", $id);
+        }
+        Response::json($this->find($id));
+    }
+
+    /** GET /api/enquiries/{id}/history */
+    public function history(Request $req): void
+    {
+        $this->find($req->param('id'));
+        Response::json(Database::all(
+            'SELECT h.*, emp.full_name AS changed_by_name FROM enquiry_history h
+               LEFT JOIN employees emp ON emp.employee_id = h.changed_by
+              WHERE h.enquiry_id = ? ORDER BY h.changed_at DESC, h.history_id DESC', [$req->param('id')]));
+    }
+
+    // ------------------------------------------------------------------
+
+    private function onAssigned(int $id, string $code, int $employeeId, string $reason, int $by, bool $log = true): void
+    {
+        if ($log) {
+            $name = Database::scalar('SELECT full_name FROM employees WHERE employee_id = ?', [$employeeId]);
+            HistoryService::log($id, 'Assigned', "Assigned to $name", $by);
+        }
+        if ($employeeId !== $by) {
+            NotificationService::notify($employeeId, 'Assignment', "New enquiry assigned · $code", $reason, $id);
+        }
+    }
+
+    private function scheduleFollowUp(int $id, string $code, string $at, int $employeeId, string $reason): void
+    {
+        Database::exec("UPDATE reminders SET status = 'Dismissed' WHERE enquiry_id = ? AND reminder_type = 'Follow-up' AND status = 'Scheduled'", [$id]);
+        Database::insert('reminders', [
+            'enquiry_id'    => $id,
+            'employee_id'   => $employeeId,
+            'reminder_type' => 'Follow-up',
+            'remind_at'     => $at,
+            'message'       => "Follow up with customer on $code: $reason",
+        ]);
+    }
+
+    private function assertEmployee(?int $id): void
+    {
+        if ($id && !Database::scalar('SELECT COUNT(*) FROM employees WHERE employee_id = ? AND is_active = 1', [$id])) {
+            throw new HttpException(422, 'Selected employee is not active', ['assigned_employee_id' => 'Employee not found']);
+        }
+    }
+
+    private function find(int $id): array
+    {
+        return Database::one(self::SELECT . ' WHERE e.enquiry_id = ?', [$id]) ?? throw HttpException::notFound('Enquiry');
+    }
+}

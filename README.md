@@ -1,0 +1,166 @@
+# NeutronGen — Generator Customer Enquiry & Follow-up Management
+
+A web application for a generator sales & service business: log every incoming customer call, assign it to an employee, set follow-up reminders, track tasks until the work is done, and close the enquiry only after completion is confirmed.
+
+| Layer    | Technology |
+|----------|------------|
+| Frontend | Angular 22 (standalone components, signals), TypeScript, SCSS |
+| Backend  | PHP 8.1+ REST API (no framework, PDO, PSR-4 autoload) |
+| Database | MySQL 8 / MariaDB 10.6+ |
+| Exports  | Native `.xlsx` writer (PHP `ext-zip`) |
+
+---
+
+## Features
+
+- **Incoming-call workflow**: search an existing customer by name/phone or register a new one. Duplicates are blocked by phone number, and `0712 345 601` and `+254712345601` are treated as the same number.
+- **Enquiries**: category, reason, priority, assignee, status, expected completion date, follow-up date, notes.
+- **Tasks**: assignee, deadline, progress %, work performed, notes. A reminder fires 2 hours before each deadline.
+- **Reminder engine**: fires follow-up reminders, sends "due within 24 h" alerts, and flags tasks past their deadline as **Overdue**. Overdue tasks are **never closed automatically**; the assignee and the managers are notified instead.
+- **Completion & closure**: every task must be completed or cancelled, then the enquiry is marked *Completed* (work performed + completion date), then closed with an explicit confirmation checkbox. Admins and Managers can **reopen** a closed enquiry (a reason is required).
+- **Full history**: every create, assign, status change, task update, overdue flag, closure and reopen is written to `enquiry_history`.
+- **Dashboard**: 8 summary cards, recent enquiries, overdue tasks, my tasks, today's follow-ups, upcoming reminders, a 14-day trend, and status and category charts.
+- **Notifications**: in-app bell with unread count, read/unread state, toast pop-ups for new alerts, full history page, and optional email.
+- **Search & reports**: search by name, phone or enquiry ID; filter by date, category, employee, priority and status; customer enquiry history; daily, weekly and monthly reports; **Excel export**.
+- **Roles**: `Admin` (everything + manage employees), `Manager` (reopen enquiries, delete tasks, run reminder check), `Staff`.
+- Responsive layout (desktop sidebar, mobile drawer), status colours, validation errors and confirmation messages.
+
+---
+
+## Folder structure
+
+```
+NeutronGen/
+├── README.md
+├── docs/
+│   ├── ARCHITECTURE.md        # layers, workflow, status rules
+│   ├── DATABASE.md            # tables, keys, relationships
+│   └── API.md                 # every endpoint with examples
+├── backend/                   # PHP REST API
+│   ├── .env.example           # copy to .env
+│   ├── routes.php             # all routes + role restrictions
+│   ├── public/
+│   │   ├── index.php          # front controller (CORS, errors, dispatch)
+│   │   └── .htaccess          # Apache rewrite
+│   ├── src/
+│   │   ├── autoload.php
+│   │   ├── Core/              # Env, Database, Router, Request, Response, Auth, Validator, HttpException
+│   │   ├── Controllers/       # Auth, Employee, Customer, Enquiry, Task, Reminder, Notification, Dashboard, Report
+│   │   └── Services/          # History, Notification, Reminder engine, Mail, XlsxWriter
+│   ├── database/
+│   │   ├── schema.sql         # creates the database and all tables
+│   │   └── seed.php           # demo data
+│   └── cron/
+│       └── process_reminders.php
+└── frontend/                  # Angular app
+    └── src/
+        ├── environments/      # apiUrl for dev / prod
+        ├── styles.scss        # design system (colours, cards, tables, forms, badges, modals)
+        └── app/
+            ├── core/          # models, ApiService, AuthService, interceptor, guards, toasts, notification polling
+            ├── shared/        # icon, badge, charts (donut / bars / trend), date pipes
+            ├── layout/        # shell: left sidebar + top bar + notification dropdown
+            └── features/
+                ├── auth/          login
+                ├── dashboard/     dashboard
+                ├── enquiries/     list · new-call form · detail (tasks, completion, closure, history)
+                ├── customers/     list · detail (enquiry history) · form
+                ├── tasks/         task list (open / today / week / overdue)
+                ├── reminders/     upcoming · today · history
+                ├── notifications/ notification centre
+                ├── reports/       daily / weekly / monthly + Excel export
+                └── employees/     admin user management
+```
+
+---
+
+## Setup (local development)
+
+### Requirements
+- PHP **8.1+** with extensions `pdo_mysql`, `zip`, `mbstring`
+- MySQL 8 or MariaDB 10.6+
+- Node.js **20.19+ / 22+** and npm
+
+### 1. Database
+```bash
+# from the project root
+mysql -u root -p < backend/database/schema.sql
+
+# create an app user (recommended)
+mysql -u root -p -e "CREATE USER 'neutrongen'@'localhost' IDENTIFIED BY 'StrongPassword!'; \
+  GRANT ALL ON neutrongen.* TO 'neutrongen'@'localhost'; FLUSH PRIVILEGES;"
+```
+
+### 2. Backend API
+```bash
+cd backend
+cp .env.example .env          # Windows: copy .env.example .env
+# edit .env -> DB_USER / DB_PASS (and APP_TIMEZONE)
+
+php database/seed.php         # optional: demo data + demo logins
+php -S localhost:8000 -t public public/index.php
+```
+Check it: open <http://localhost:8000/api/health>; you should see `{"status":"ok"}`.
+
+### 3. Frontend
+```bash
+cd frontend
+npm install
+npm start                     # = ng serve -> http://localhost:4200
+```
+
+### 4. Sign in (demo data)
+| Email | Role | Password |
+|-------|------|----------|
+| admin@neutrongen.com   | Admin   | Password@123 |
+| manager@neutrongen.com | Manager | Password@123 |
+| brian@neutrongen.com   | Staff   | Password@123 |
+
+Change these passwords (Employees page) before going live.
+
+### 5. Reminder engine (cron)
+The app runs the reminder check automatically when users load the dashboard or notifications (at most once per minute). For reliable reminders when nobody is signed in, schedule it:
+```bash
+# Linux crontab -e
+*/5 * * * * php /var/www/NeutronGen/backend/cron/process_reminders.php >> /var/log/neutrongen-cron.log 2>&1
+```
+Windows: Task Scheduler → every 5 minutes → `php.exe C:\path\NeutronGen\backend\cron\process_reminders.php`.
+
+### 6. Optional email notifications
+Set `MAIL_ENABLED=true` and `MAIL_FROM=...` in `backend/.env`. Emails go out through PHP `mail()`, so the server needs sendmail or an SMTP relay configured.
+
+---
+
+## Deployment (single server, Apache)
+
+1. Build the frontend: `cd frontend && npm run build` → output in `frontend/dist/frontend/browser/`.
+2. Copy that folder's contents to your web root, e.g. `/var/www/html/`.
+3. Put `backend/` outside the web root, e.g. `/var/www/neutrongen-api/`, and point an Apache alias at its `public/` folder:
+   ```apache
+   Alias /api /var/www/neutrongen-api/public
+   <Directory /var/www/neutrongen-api/public>
+       AllowOverride All
+       Require all granted
+   </Directory>
+   ```
+4. In the web root add an `.htaccess` that sends Angular routes to `index.html`:
+   ```apache
+   RewriteEngine On
+   RewriteCond %{REQUEST_URI} !^/api
+   RewriteCond %{REQUEST_FILENAME} !-f
+   RewriteRule ^ index.html [L]
+   ```
+5. Production `environment.prod.ts` already uses `apiUrl: '/api'`. Set `APP_DEBUG=false` and `CORS_ORIGINS=https://your-domain` in `.env`.
+
+---
+
+## Useful commands
+| Task | Command |
+|------|---------|
+| Run API | `cd backend && php -S localhost:8000 -t public public/index.php` |
+| Reset demo data | `mysql -u root -p < backend/database/schema.sql && php backend/database/seed.php` |
+| Run reminder check now | `php backend/cron/process_reminders.php` |
+| Run frontend | `cd frontend && npm start` |
+| Production build | `cd frontend && npm run build` |
+
+See **docs/API.md** for every endpoint.

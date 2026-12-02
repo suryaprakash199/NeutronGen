@@ -1,0 +1,95 @@
+<div class="layout" [class.collapsed]="collapsed()">
+  <!-- ============ Left sidebar ============ -->
+  <aside class="sidebar" [class.open]="sidebarOpen()">
+    <div class="brand">
+      <span class="logo"><app-icon name="zap" [size]="18" [stroke]="2.4" /></span>
+      <span class="brand-name">neutron<b>gen</b></span>
+    </div>
+
+    <a class="btn primary new-call" routerLink="/enquiries/new">
+      <app-icon name="phone" [size]="16" /> <span>New Call / Enquiry</span>
+    </a>
+
+    <nav>
+      @for (item of nav; track item.path) {
+        @if (!item.admin || auth.isAdmin()) {
+          <a [routerLink]="item.path" routerLinkActive="active" class="nav-item" [title]="item.label">
+            <app-icon [name]="item.icon" />
+            <span>{{ item.label }}</span>
+            @if (item.path === '/notifications' && nc.unread() > 0) {
+              <em class="count">{{ nc.unread() }}</em>
+            }
+          </a>
+        }
+      }
+    </nav>
+
+    <div class="side-foot">
+      <div class="help-card">
+        <app-icon name="generator" [size]="22" />
+        <p><b>Service desk</b><br /><span>Log every call, assign it, follow it to closure.</span></p>
+      </div>
+    </div>
+  </aside>
+  @if (sidebarOpen()) { <div class="scrim" (click)="sidebarOpen.set(false)"></div> }
+
+  <!-- ============ Main column ============ -->
+  <div class="main">
+    <header class="topbar">
+      <button class="btn ghost icon mobile-only" (click)="sidebarOpen.set(true)" aria-label="Open menu"><app-icon name="menu" /></button>
+      <button class="btn ghost icon desktop-only" (click)="collapsed.set(!collapsed())" aria-label="Toggle sidebar"><app-icon name="menu" /></button>
+
+      <form class="search top-search" (ngSubmit)="doSearch()">
+        <app-icon name="search" [size]="16" />
+        <input class="input" name="q" [(ngModel)]="search" placeholder="Search customer name, phone or enquiry ID…" />
+      </form>
+
+      <div class="top-actions">
+        <!-- Notifications -->
+        <div class="menu-anchor">
+          <button class="btn ghost icon bell" (click)="bellOpen.set(!bellOpen()); userOpen.set(false)" aria-label="Notifications">
+            <app-icon name="bell" />
+            @if (nc.unread() > 0) { <span class="dot">{{ nc.unread() > 9 ? '9+' : nc.unread() }}</span> }
+          </button>
+          @if (bellOpen()) {
+            <div class="dropdown notif-pop">
+              <div class="pop-head">
+                <b>Notifications</b>
+                <button class="btn ghost sm" (click)="nc.markAllRead()" [disabled]="!nc.unread()">Mark all read</button>
+              </div>
+              <div class="pop-list">
+                @for (n of nc.items().slice(0, 8); track n.notification_id) {
+                  <button class="notif" [class.unread]="!n.is_read" (click)="openNotification(n)">
+                    <span class="n-ico" [class]="'n-ico t-' + n.type.toLowerCase()">
+                      <app-icon [name]="n.type === 'Overdue' ? 'alert' : n.type === 'Assignment' ? 'inbox' : n.type === 'System' ? 'zap' : 'clock'" [size]="15" />
+                    </span>
+                    <span class="n-body"><b>{{ n.title }}</b><span>{{ n.message }}</span><small>{{ n.created_at | ago }}</small></span>
+                  </button>
+                } @empty { <p class="muted small pad">You're all caught up.</p> }
+              </div>
+              <a class="pop-foot" routerLink="/notifications">View all notifications</a>
+            </div>
+          }
+        </div>
+
+        <!-- User -->
+        <div class="menu-anchor">
+          <button class="user-btn" (click)="userOpen.set(!userOpen()); bellOpen.set(false)">
+            <span class="avatar">{{ auth.user()?.full_name | initials }}</span>
+            <span class="who desktop-only"><b>{{ auth.user()?.full_name }}</b><small>{{ auth.user()?.role }}</small></span>
+          </button>
+          @if (userOpen()) {
+            <div class="dropdown user-pop">
+              <div class="pad"><b>{{ auth.user()?.full_name }}</b><br /><span class="muted small">{{ auth.user()?.email }}</span></div>
+              <button class="menu-item" (click)="auth.logout()"><app-icon name="logout" [size]="16" /> Sign out</button>
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

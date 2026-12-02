@@ -1,0 +1,28 @@
+.back { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; margin-bottom: 6px; color: var(--muted); }
+.layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
+.col { display: flex; flex-direction: column; gap: 16px; }
+.side { position: sticky; top: 82px; }
+@media (max-width: 1000px) { .side { position: static; } }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+.step { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; font-weight: 700;
+  background: var(--green-800); color: #fff; }
+.seg { display: inline-flex; padding: 3px; background: var(--gray-bg); border-radius: 10px;
+  button { border: 0; background: transparent; padding: 6px 12px; border-radius: 8px; font: 500 13px var(--font); cursor: pointer; color: var(--muted); }
+  button.on { background: #fff; color: var(--green-800); box-shadow: 0 1px 3px rgba(0,0,0,.1); } }
+.picked { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #cfe5c9; background: var(--green-50); border-radius: 12px; }
+.av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--green-100); color: var(--green-700); }
+.grow { flex: 1; min-width: 0; }
+.results { list-style: none; padding: 0; margin: 8px 0 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+  button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 14px; border: 0; border-top: 1px solid var(--border);
+    background: #fff; text-align: left; font: inherit; cursor: pointer; &:hover { background: var(--green-50); } }
+  li:first-child button { border-top: 0; }
+  small { grid-column: 1 / -1; color: var(--muted); }
+  span { color: var(--muted); font-variant-numeric: tabular-nums; } }
+.alert a { font-weight: 600; }
+.prio { display: flex; gap: 8px; flex-wrap: wrap; }
+.prio-opt { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 99px; border: 1.5px solid transparent; cursor: pointer;
+  font-size: 13px; font-weight: 600; opacity: .55; transition: opacity .12s;
+  input { display: none; }
+  &.on { opacity: 1; border-color: currentColor; } }
+.submit { display: flex; justify-content: flex-end; gap: 8px; }
