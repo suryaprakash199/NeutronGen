@@ -7,11 +7,15 @@ import { BadgeComponent } from '../../shared/badge.component';
 import { IconComponent } from '../../shared/icon.component';
 import { DtPipe } from '../../shared/pipes';
 import { CustomerFormComponent } from './customer-form.component';
+import { GeneratorFormComponent } from '../generators/generator-form.component';
+import { GeneratorViewComponent } from '../generators/generator-view.component';
+import { Generator } from '../../core/models';
+import { AuthService } from '../../core/auth.service';
 
 @Component({
   selector: 'app-customer-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, IconComponent, BadgeComponent, DtPipe, CustomerFormComponent],
+  imports: [RouterLink, IconComponent, BadgeComponent, DtPipe, CustomerFormComponent, GeneratorFormComponent, GeneratorViewComponent],
   template: `
     @if (c(); as c) {
       <div class="page-head">
@@ -43,6 +47,25 @@ import { CustomerFormComponent } from './customer-form.component';
         </div>
       </div>
 
+      <div class="card gens">
+        <div class="card-head"><h2><app-icon name="generator" [size]="18" /> Generators ({{ c.generators?.length ?? 0 }})</h2>
+          <button class="btn sm" (click)="editGen.set(null); genForm.set(true)"><app-icon name="plus" [size]="14" /> Add generator</button></div>
+        <div class="gen-grid">
+          @for (g of c.generators; track g.generator_id) {
+            <button class="gen" (click)="viewGen.set(withCustomer(g, c))">
+              <div class="gen-top"><b>{{ g.generator_name }}</b><span class="badge" [class]="'badge g-' + g.status.toLowerCase().replace(' ', '-')">{{ g.status }}</span></div>
+              <span class="muted small">{{ g.brand }} {{ g.model }}{{ g.kva_rating ? ' · ' + (+g.kva_rating) + ' kVA' : '' }}</span>
+              <div class="pns">
+                <span>Air <b>{{ g.air_filter_part_no || '—' }}</b></span>
+                <span>Oil <b>{{ g.oil_filter_part_no || '—' }}</b></span>
+                <span>Fuel <b>{{ g.fuel_filter_part_no || '—' }}</b></span>
+              </div>
+              <span class="small muted">Oil {{ g.oil_capacity_litres ? +g.oil_capacity_litres + ' L' : '—' }} · Coolant {{ g.coolant_capacity_litres ? +g.coolant_capacity_litres + ' L' : '—' }} · Next service {{ g.next_service_date | dt:'date' }}</span>
+            </button>
+          } @empty { <p class="muted small" style="margin:0">No generators registered for this customer yet.</p> }
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-head"><h2><app-icon name="history" [size]="18" /> Enquiry history</h2></div>
         <div class="table-wrap">
@@ -64,11 +87,24 @@ import { CustomerFormComponent } from './customer-form.component';
         </div>
       </div>
       @if (editing()) { <app-customer-form [customer]="c" (saved)="editing.set(false); load()" (cancelled)="editing.set(false)" /> }
+      @if (viewGen(); as v) {
+        <app-generator-view [generator]="v" (closed)="viewGen.set(null)" (editClicked)="editGen.set(v); viewGen.set(null); genForm.set(true)" (deleteClicked)="deleteGen(v)" />
+      }
+      @if (genForm()) {
+        <app-generator-form [generator]="editGen()" [customer]="editGen() ? null : c" (saved)="genForm.set(false); load()" (cancelled)="genForm.set(false)" />
+      }
     } @else { <div class="spinner"></div> }`,
   styles: `
     .back { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; margin-bottom: 6px; color: var(--muted); }
     .top { grid-template-columns: 1.4fr 1fr; margin-bottom: 16px; }
     @media (max-width: 860px) { .top { grid-template-columns: 1fr; } }
+    .gens { margin-bottom: 16px; }
+    .gen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+    .gen { text-align: left; font-family: var(--font); background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; cursor: pointer;
+      display: flex; flex-direction: column; gap: 6px; &:hover { border-color: var(--green-300); background: var(--green-50); } }
+    .gen-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; b { font-size: 14.5px; } }
+    .pns { display: flex; flex-wrap: wrap; gap: 6px; span { font-size: 11.5px; color: var(--muted); background: var(--green-50); border: 1px solid #d6ead0; border-radius: 7px; padding: 2px 7px; }
+      b { font-family: ui-monospace, Consolas, monospace; color: var(--green-900); font-weight: 600; } }
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; align-items: center;
       b { display: block; font-size: 30px; font-weight: 600; color: var(--green-800); } span { font-size: 12px; color: var(--muted); } }`,
 })
@@ -81,6 +117,23 @@ export class CustomerDetailComponent implements OnInit {
   protected editing = signal(false);
   protected openCount = computed(() => (this.c()?.enquiries ?? []).filter(e => !['Completed', 'Closed'].includes(e.status)).length);
 
+  protected auth = inject(AuthService);
+  protected viewGen = signal<Generator | null>(null);
+  protected editGen = signal<Generator | null>(null);
+  protected genForm = signal(false);
+
   ngOnInit() { this.load(); }
+
+  protected withCustomer(g: Generator, c: Customer): Generator {
+    return { ...g, customer_name: c.customer_name, phone_number: c.phone_number, company_name: c.company_name };
+  }
+
+  protected deleteGen(g: Generator) {
+    if (!confirm(`Delete generator "${g.generator_name}"? This can't be undone.`)) return;
+    this.api.deleteGenerator(g.generator_id).subscribe({
+      next: r => { this.toast.success(r.message); this.viewGen.set(null); this.load(); },
+      error: e => this.toast.fromError(e),
+    });
+  }
   load() { this.api.customer(Number(this.id())).subscribe({ next: c => this.c.set(c), error: e => this.toast.fromError(e) }); }
 }

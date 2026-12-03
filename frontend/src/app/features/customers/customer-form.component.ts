@@ -24,8 +24,8 @@ import { IconComponent } from '../../shared/icon.component';
           <div class="form-grid">
             @for (f of fields; track f.key) {
               <div class="field" [class.full]="f.key === 'address'">
-                <label>{{ f.label }} @if (f.required) { <span class="req">*</span> }</label>
-                <input class="input" [name]="f.key" [type]="f.type ?? 'text'" [(ngModel)]="model[f.key]" [class.invalid]="errors()[f.key]"
+                <label [for]="'c-' + f.key">{{ f.label }} @if (f.required) { <span class="req">*</span> }</label>
+                <input class="input" [id]="'c-' + f.key" [name]="f.key" [attr.name]="f.key" [type]="f.type ?? 'text'" [(ngModel)]="model[f.key]" [class.invalid]="errors()[f.key]"
                   (input)="clear(f.key)" [placeholder]="f.placeholder ?? ''" />
                 @if (errors()[f.key]) { <span class="error">{{ errors()[f.key] }}</span> }
               </div>

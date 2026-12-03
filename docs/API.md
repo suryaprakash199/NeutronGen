@@ -31,6 +31,18 @@ Errors: `{ "message": "...", "errors": { "field": "..." } }` with status 401 / 4
 | POST | `/customers` | `{ customer_name*, phone_number*, company_name, email, location, address }`. **409** + `existing` if the phone is already registered |
 | PUT | `/customers/{id}` | same fields |
 
+## Generators (customer equipment register)
+| Method | Path | Notes |
+|--------|------|-------|
+| GET | `/generators` | `search` (name, customer, serial or any filter P/N), `customer_id`, `status`, `brand`, `service=overdue|due30`, `page`, `page_size`. Returns `{ data, total, stats, brands }` |
+| GET | `/generators/export` | same filters → `.xlsx` |
+| GET | `/generators/{id}` | one generator with customer details |
+| POST | `/generators` | `{ customer_id*, generator_name*, brand, model, kva_rating, serial_number, engine_model, air_filter_part_no, oil_filter_part_no, fuel_filter_part_no, fuel_water_separator_part_no, oil_capacity_litres, coolant_capacity_litres, fuel_tank_capacity_litres, battery_spec, site_location, installation_date, running_hours, last_service_date, next_service_date, warranty_expiry, status (Active/Standby/Under Repair/Decommissioned), notes }`. **409** if the serial number already exists. Part numbers and serials are saved in capitals |
+| PUT | `/generators/{id}` | same fields |
+| DELETE | `/generators/{id}` | **Admin/Manager** |
+
+`GET /customers/{id}` also returns `generators[]`.
+
 ## Enquiries
 | Method | Path | Notes |
 |--------|------|-------|

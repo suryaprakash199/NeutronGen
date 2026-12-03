@@ -23,6 +23,7 @@ A web application for a generator sales & service business: log every incoming c
 - **Customer ratings**: when closing an enquiry you can record a 1–5 star rating and the customer's feedback. They appear in Customer Reviews and on the enquiry.
 - **Notifications**: in-app bell with unread count, read/unread state, toast pop-ups for new alerts, full history page, and optional email.
 - **Search & reports**: search by name, phone or enquiry ID; filter by date, category, employee, priority and status; customer enquiry history; daily, weekly and monthly reports; **Excel export**.
+- **Generators module** (left panel → Generators): register each customer's generators with brand/model/kVA/serial, **air, oil, fuel and fuel/water separator filter part numbers**, **oil, coolant and fuel tank capacities**, battery, site, running hours, last/next service, warranty and notes. You can search by any part number, filter by brand, status or service due/overdue, and export to Excel. Each customer's page lists their generators too. Serial numbers can't be duplicated.
 - **Delete enquiry** (Admin/Manager): from the enquiry page or the trash icon in the list. You must type the enquiry ID to confirm. It removes the enquiry with its tasks, reminders and history, and keeps the customer.
 - **Roles**: `Admin` (everything + manage employees), `Manager` (reopen or delete enquiries, delete tasks, run reminder check), `Staff`.
 - Responsive layout (desktop sidebar, mobile drawer), status colours, validation errors and confirmation messages.
@@ -67,7 +68,8 @@ NeutronGen/
                 ├── auth/          login
                 ├── dashboard/     dashboard
                 ├── enquiries/     list · new-call form · detail (tasks, completion, closure, history)
-                ├── customers/     list · detail (enquiry history) · form
+                ├── customers/     list · detail (generators + enquiry history) · form
+                ├── generators/    generator register: list · view · add/edit form
                 ├── tasks/         task list (open / today / week / overdue)
                 ├── reminders/     upcoming · today · history
                 ├── notifications/ notification centre
@@ -95,8 +97,10 @@ mysql -u root -p -e "CREATE USER 'neutrongen'@'localhost' IDENTIFIED BY 'StrongP
   GRANT ALL ON neutrongen.* TO 'neutrongen'@'localhost'; FLUSH PRIVILEGES;"
 ```
 
-> **Upgrading an existing database** created before ratings were added? Run once:
-> `mysql -u root -p neutrongen < backend/database/migrations/002_customer_feedback.sql`
+> **Upgrading an existing database?** Run the migrations you don't have yet, once each, in order
+> (phpMyAdmin → select `neutrongen` → Import, or `mysql -u root -p neutrongen < file`):
+> - `backend/database/migrations/002_customer_feedback.sql` (customer ratings)
+> - `backend/database/migrations/003_customer_generators.sql` (Generators module)
 
 ### 2. Backend API
 ```bash

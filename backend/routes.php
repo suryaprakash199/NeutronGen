@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use App\Controllers\{AuthController, CustomerController, DashboardController, EmployeeController, EnquiryController,
+use App\Controllers\{AuthController, CustomerController, DashboardController, EmployeeController, EnquiryController, GeneratorController,
     NotificationController, ReminderController, ReportController, TaskController};
 use App\Core\Router;
 
@@ -29,6 +29,14 @@ $r->get('/api/customers/lookup',  [CustomerController::class, 'lookup']);
 $r->get('/api/customers/{id}',    [CustomerController::class, 'show']);
 $r->post('/api/customers',        [CustomerController::class, 'store']);
 $r->put('/api/customers/{id}',    [CustomerController::class, 'update']);
+
+// Customer generators (equipment register)
+$r->get('/api/generators',         [GeneratorController::class, 'index']);
+$r->get('/api/generators/export',  [GeneratorController::class, 'export']);
+$r->get('/api/generators/{id}',    [GeneratorController::class, 'show']);
+$r->post('/api/generators',        [GeneratorController::class, 'store']);
+$r->put('/api/generators/{id}',    [GeneratorController::class, 'update']);
+$r->delete('/api/generators/{id}', [GeneratorController::class, 'destroy'], $managers);
 
 // Enquiries
 $r->get('/api/enquiries',                [EnquiryController::class, 'index']);

@@ -57,6 +57,8 @@ final class CustomerController
               WHERE e.customer_id = ? ORDER BY e.call_datetime DESC',
             [$c['customer_id']]
         );
+        $c['generators'] = Database::all(
+            'SELECT * FROM customer_generators WHERE customer_id = ? ORDER BY generator_name', [$c['customer_id']]);
         Response::json($c);
     }
 

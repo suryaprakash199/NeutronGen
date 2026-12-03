@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  AppNotification, Customer, Dashboard, Employee, Enquiry, HistoryEntry, Paged, Reminder, Report, Task,
+  AppNotification, Customer, Dashboard, Employee, Enquiry, Generator, GeneratorPage, HistoryEntry, Paged, Reminder, Report, Task,
 } from './models';
 
 type Query = Record<string, string | number | boolean | null | undefined>;
@@ -36,6 +36,13 @@ export class ApiService {
   lookupCustomer(phone: string) { return this.http.get<Customer | null>(`${this.base}/customers/lookup`, { params: this.params({ phone }) }); }
   createCustomer(body: Partial<Customer>) { return this.http.post<Customer>(`${this.base}/customers`, body); }
   updateCustomer(id: number, body: Partial<Customer>) { return this.http.put<Customer>(`${this.base}/customers/${id}`, body); }
+
+  // Customer generators
+  generators(q: Query) { return this.http.get<GeneratorPage>(`${this.base}/generators`, { params: this.params(q) }); }
+  generator(id: number) { return this.http.get<Generator>(`${this.base}/generators/${id}`); }
+  createGenerator(body: Partial<Generator>) { return this.http.post<Generator>(`${this.base}/generators`, body); }
+  updateGenerator(id: number, body: Partial<Generator>) { return this.http.put<Generator>(`${this.base}/generators/${id}`, body); }
+  deleteGenerator(id: number) { return this.http.delete<{ message: string }>(`${this.base}/generators/${id}`); }
 
   // Enquiries
   enquiries(q: Query) { return this.http.get<Paged<Enquiry>>(`${this.base}/enquiries`, { params: this.params(q) }); }
@@ -80,7 +87,7 @@ export class ApiService {
   report(q: Query) { return this.http.get<Report>(`${this.base}/reports`, { params: this.params(q) }); }
 
   /** Downloads an .xlsx from an export endpoint (auth header added by interceptor). */
-  download(path: 'reports/export' | 'enquiries/export', q: Query, fallbackName: string) {
+  download(path: 'reports/export' | 'enquiries/export' | 'generators/export', q: Query, fallbackName: string) {
     return this.http.get(`${this.base}/${path}`, { params: this.params(q), responseType: 'blob', observe: 'response' });
   }
 }

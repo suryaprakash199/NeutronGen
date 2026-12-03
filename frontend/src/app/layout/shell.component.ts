@@ -38,6 +38,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
     { path: '/enquiries', label: 'Enquiries', icon: 'inbox' },
     { path: '/customers', label: 'Customers', icon: 'users' },
+    { path: '/generators', label: 'Generators', icon: 'generator' },
     { path: '/tasks', label: 'Tasks', icon: 'tasks' },
     { path: '/reminders', label: 'Reminders', icon: 'alarm' },
     { path: '/notifications', label: 'Notifications', icon: 'bell' },

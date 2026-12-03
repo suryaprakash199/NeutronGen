@@ -211,3 +211,9 @@ table.table {
 .dl { display: grid; grid-template-columns: 150px 1fr; gap: 10px 12px; margin: 0;
   dt { color: var(--muted); font-size: 13px; } dd { margin: 0; font-weight: 500; }
   @media (max-width: 600px) { grid-template-columns: 1fr; dt { margin-top: 6px; } } }
+
+/* generator statuses */
+.g-active         { color: var(--green-700); background: var(--green-100); }
+.g-standby        { color: var(--blue);      background: var(--blue-bg); }
+.g-under-repair   { color: var(--amber);     background: var(--amber-bg); }
+.g-decommissioned { color: var(--gray);      background: var(--gray-bg); }

@@ -1,0 +1,78 @@
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth.service';
+import { Generator } from '../../core/models';
+import { IconComponent } from '../../shared/icon.component';
+import { DtPipe } from '../../shared/pipes';
+
+/** Read-only spec sheet for one generator (modal). */
+@Component({
+  selector: 'app-generator-view',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, IconComponent, DtPipe],
+  template: `
+    @let g = generator();
+    <div class="modal-backdrop" (click)="closed.emit()">
+      <div class="modal wide" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <div class="modal-head">
+          <div>
+            <h3>{{ g.generator_name }} <span class="badge" [class]="'badge g-' + g.status.toLowerCase().replace(' ', '-')">{{ g.status }}</span></h3>
+            <span class="muted small">{{ g.brand }} {{ g.model }}{{ g.kva_rating ? ' · ' + (+g.kva_rating) + ' kVA' : '' }}{{ g.serial_number ? ' · S/N ' + g.serial_number : '' }}</span>
+          </div>
+          <button class="btn ghost icon" (click)="closed.emit()" aria-label="Close"><app-icon name="close" /></button>
+        </div>
+        <div class="modal-body">
+          @if (+(g.service_overdue ?? 0)) { <div class="alert danger"><app-icon name="alert" [size]="16" />Service overdue since {{ g.next_service_date | dt:'date' }}.</div> }
+          @else if (+(g.service_due_soon ?? 0)) { <div class="alert warn"><app-icon name="clock" [size]="16" />Service due on {{ g.next_service_date | dt:'date' }}.</div> }
+
+          <div class="parts">
+            <div><span>Air filter</span><b>{{ g.air_filter_part_no || '—' }}</b></div>
+            <div><span>Oil filter</span><b>{{ g.oil_filter_part_no || '—' }}</b></div>
+            <div><span>Fuel filter</span><b>{{ g.fuel_filter_part_no || '—' }}</b></div>
+            <div><span>Fuel/water sep.</span><b>{{ g.fuel_water_separator_part_no || '—' }}</b></div>
+          </div>
+          <div class="caps">
+            <div><app-icon name="zap" [size]="16" /><span>Oil</span><b>{{ lit(g.oil_capacity_litres) }}</b></div>
+            <div><app-icon name="refresh" [size]="16" /><span>Coolant</span><b>{{ lit(g.coolant_capacity_litres) }}</b></div>
+            <div><app-icon name="inbox" [size]="16" /><span>Fuel tank</span><b>{{ lit(g.fuel_tank_capacity_litres) }}</b></div>
+            <div><app-icon name="generator" [size]="16" /><span>Battery</span><b>{{ g.battery_spec || '—' }}</b></div>
+          </div>
+          <dl class="dl">
+            <dt>Customer</dt><dd><a [routerLink]="['/customers', g.customer_id]" (click)="closed.emit()">{{ g.customer_name }}</a>
+              <span class="muted small"> · {{ g.phone_number }}{{ g.company_name ? ' · ' + g.company_name : '' }}</span></dd>
+            <dt>Engine</dt><dd>{{ g.engine_model || '—' }}</dd>
+            <dt>Site</dt><dd>{{ g.site_location || '—' }}</dd>
+            <dt>Installed</dt><dd>{{ g.installation_date | dt:'date' }}</dd>
+            <dt>Running hours</dt><dd>{{ g.running_hours ?? '—' }}</dd>
+            <dt>Last service</dt><dd>{{ g.last_service_date | dt:'date' }}</dd>
+            <dt>Next service</dt><dd>{{ g.next_service_date | dt:'date' }}</dd>
+            <dt>Warranty expiry</dt><dd>{{ g.warranty_expiry | dt:'date' }}</dd>
+            <dt>Other details</dt><dd class="pre">{{ g.notes || '—' }}</dd>
+          </dl>
+        </div>
+        <div class="modal-foot">
+          @if (auth.isManager()) { <button class="btn danger" (click)="deleteClicked.emit()"><app-icon name="trash" [size]="15" /> Delete</button> }
+          <span class="spacer"></span>
+          <a class="btn" routerLink="/enquiries/new" [queryParams]="{ customer: g.customer_id }" (click)="closed.emit()"><app-icon name="phone" [size]="15" /> New enquiry</a>
+          <button class="btn primary" (click)="editClicked.emit()"><app-icon name="edit" [size]="15" /> Edit</button>
+        </div>
+      </div>
+    </div>`,
+  styles: `
+    .modal.wide { max-width: 760px; } h3 { display: flex; align-items: center; gap: 10px; }
+    .parts, .caps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 640px) { .parts, .caps { grid-template-columns: 1fr 1fr; } }
+    .parts div { padding: 10px 12px; border-radius: 11px; background: var(--green-50); border: 1px solid #d6ead0; display: flex; flex-direction: column; gap: 3px;
+      span { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; } b { font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: 14px; color: var(--green-900); } }
+    .caps div { padding: 10px 12px; border-radius: 11px; border: 1px solid var(--border); display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center;
+      app-icon { color: var(--green-600); grid-row: span 2; } span { font-size: 12px; color: var(--muted); } b { font-size: 15px; } }
+    .pre { white-space: pre-wrap; } .spacer { flex: 1; }`,
+})
+export class GeneratorViewComponent {
+  readonly generator = input.required<Generator>();
+  readonly closed = output<void>();
+  readonly editClicked = output<void>();
+  readonly deleteClicked = output<void>();
+  protected auth = inject(AuthService);
+  protected lit(v?: number | string | null) { return v === null || v === undefined || v === '' ? '—' : `${+v} L`; }
+}

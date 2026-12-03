@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 /**
- * Rule string per field, e.g. 'required|string|max:120', 'email', 'in:Low,High', 'date', 'int'.
+ * Rule string per field, e.g. 'required|string|max:120', 'email', 'in:Low,High', 'date', 'int', 'num' (decimal >= 0).
  * Throws HttpException(422) with field errors on failure. Returns only the validated fields.
  */
 final class Validator
@@ -43,6 +43,7 @@ final class Validator
                     'email'   => filter_var($value, FILTER_VALIDATE_EMAIL) ? null : 'must be a valid email address',
                     'phone'   => preg_match('/^\+?[0-9\s\-()]{7,20}$/', (string) $value) ? null : 'must be a valid phone number',
                     'int'     => filter_var($value, FILTER_VALIDATE_INT) !== false ? null : 'must be a whole number',
+                    'num'     => is_numeric($value) && (float) $value >= 0 ? null : 'must be a number (0 or more)',
                     'between' => (function () use ($value, $arg) {
                         [$lo, $hi] = explode(',', $arg);
                         return ($value < $lo || $value > $hi) ? "must be between $lo and $hi" : null;
@@ -60,6 +61,8 @@ final class Validator
             if (!isset($errors[$field])) {
                 if (in_array('int', $list, true)) {
                     $value = (int) $value;
+                } elseif (in_array('num', $list, true)) {
+                    $value = round((float) $value, 2);
                 } elseif (in_array('bool', $list, true)) {
                     $value = filter_var($value, FILTER_VALIDATE_BOOLEAN) ? 1 : 0;
                 } elseif (in_array('date', $list, true)) {

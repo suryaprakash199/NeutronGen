@@ -27,6 +27,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/customers/customer-list.component').then(m => m.CustomerListComponent) },
       { path: 'customers/:id', title: 'Customer · NeutronGen',
         loadComponent: () => import('./features/customers/customer-detail.component').then(m => m.CustomerDetailComponent) },
+      { path: 'generators', title: 'Generators · NeutronGen',
+        loadComponent: () => import('./features/generators/generator-list.component').then(m => m.GeneratorListComponent) },
       { path: 'tasks', title: 'Tasks · NeutronGen',
         loadComponent: () => import('./features/tasks/task-list.component').then(m => m.TaskListComponent) },
       { path: 'reminders', title: 'Reminders · NeutronGen',

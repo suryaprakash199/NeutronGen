@@ -14,7 +14,7 @@ use App\Core\Database;
 use App\Services\ReminderService;
 
 $pdo = Database::pdo();
-foreach (['notifications', 'reminders', 'enquiry_history', 'tasks', 'enquiries', 'customers', 'auth_tokens', 'employees'] as $t) {
+foreach (['customer_generators', 'notifications', 'reminders', 'enquiry_history', 'tasks', 'enquiries', 'customers', 'auth_tokens', 'employees'] as $t) {
     $pdo->exec("DELETE FROM $t");
     $pdo->exec("ALTER TABLE $t AUTO_INCREMENT = 1");
 }
@@ -170,6 +170,30 @@ foreach ($perMonth as $i => $count) {
         Database::insert('enquiry_history', ['enquiry_id' => $id, 'action' => 'Closed', 'old_status' => 'Completed', 'new_status' => 'Closed',
             'details' => "Completion confirmed and enquiry closed. Customer rating $rating/5.", 'changed_by' => 2, 'changed_at' => $doneAt]);
     }
+}
+
+// ---- Customer generators -------------------------------------------------------
+$d = fn(string $rel) => date('Y-m-d', strtotime($rel));
+$gens = [
+    // customer, name, brand, model, kVA, serial, engine, air, oil, fuel, sep, oilL, coolL, tankL, battery, site, installed, hrs, last, next, warranty, status
+    [1, 'Main standby unit', 'Perkins', 'P110-3', 100, 'PK110-23-0412', 'Perkins 1104C-44TAG2', 'CH11217', '2654407', '26560201', '130306380', 13.6, 21, 230, '12V 100Ah', 'Moi Avenue warehouse', '-3 years', 6120, '-2 months', '+1 month', '-2 months', 'Active'],
+    [2, 'Hospital standby A', 'Cummins', 'C250 D5', 250, 'CM250-21-7781', 'Cummins 6CTAA8.3-G2', 'AH1135', 'LF9009', 'FF5052', 'FS1280', 27.6, 39, 500, '24V 2x120Ah', 'Main theatre block', '-5 years', 11840, '-20 days', '+70 days', '-1 year', 'Active'],
+    [2, 'Hospital standby B', 'Cummins', 'C150 D5', 150, 'CM150-22-1032', 'Cummins 6BTAA5.9-G2', 'AH1141', 'LF3349', 'FF5488', 'FS1280', 16.4, 25, 350, '24V 2x100Ah', 'Outpatient wing', '-4 years', 8030, '-4 months', '-1 week', '-2 years', 'Active'],
+    [3, 'Hotel prime power', 'FG Wilson', 'P200-3', 200, 'FGW200-20-5590', 'Perkins 1106A-70TAG3', 'CH11558', '2654408', '4461492', '130306380', 18, 30, 400, '24V 2x100Ah', 'Back of house plant room', '-6 years', 15200, '-10 days', '+80 days', '-3 years', 'Under Repair'],
+    [4, 'Cold room backup', 'Caterpillar', 'DE110E2', 110, 'CAT110-19-3307', 'C4.4', '2463685', '1R-0739', '360-8960', '326-1641', 11.5, 19, 260, '12V 120Ah', 'Cold room 2', '-7 years', 17650, '-1 month', '+2 months', '-4 years', 'Active'],
+    [5, 'Mill line generator', 'Perkins', 'P500-5', 500, 'PK500-24-0091', 'Perkins 2506A-E15TAG2', 'CH10930', '2654403', '26560145', '4461376', 63, 79, 900, '24V 2x200Ah', 'Mill floor substation', '-1 week', 0, null, '+3 months', '+2 years', 'Standby'],
+    [6, 'Home generator', 'Honda', 'EP6500', 6.5, 'HON65-22-4410', 'GX390', '17210-ZE3-505', '15400-PLM-A02', '16900-ZE2-W02', null, 1.1, null, 27, null, 'Home, Milimani', '-2 years', 780, '-6 months', '-3 weeks', '-1 month', 'Active'],
+    [7, 'Site power unit', 'Atlas Copco', 'QAS 60', 60, 'AC60-21-8820', 'Kubota V3800DI-T', 'R7-1206', 'HH164-32430', '1G311-43560', null, 13.2, 14, 165, '12V 100Ah', 'Mlolongo site yard', '-3 years', 9040, '-3 months', '+10 days', '-1 year', 'Active'],
+];
+foreach ($gens as [$cu, $nm, $br, $mo, $kva, $sn, $en, $af, $of, $ff, $ws, $oil, $cool, $tank, $bat, $site, $inst, $hrs, $last, $next, $war, $st]) {
+    Database::insert('customer_generators', [
+        'customer_id' => $cu, 'generator_name' => $nm, 'brand' => $br, 'model' => $mo, 'kva_rating' => $kva, 'serial_number' => $sn,
+        'engine_model' => $en, 'air_filter_part_no' => $af, 'oil_filter_part_no' => $of, 'fuel_filter_part_no' => $ff,
+        'fuel_water_separator_part_no' => $ws, 'oil_capacity_litres' => $oil, 'coolant_capacity_litres' => $cool,
+        'fuel_tank_capacity_litres' => $tank, 'battery_spec' => $bat, 'site_location' => $site, 'installation_date' => $d($inst),
+        'running_hours' => $hrs, 'last_service_date' => $last ? $d($last) : null, 'next_service_date' => $d($next),
+        'warranty_expiry' => $d($war), 'status' => $st, 'created_by' => 1,
+    ]);
 }
 
 // A couple of already-sent reminders for history, and welcome notifications

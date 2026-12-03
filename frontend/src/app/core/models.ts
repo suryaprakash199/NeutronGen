@@ -37,6 +37,7 @@ export interface Customer {
   enquiry_count?: number;
   last_enquiry_at?: string | null;
   enquiries?: Enquiry[];
+  generators?: Generator[];
 }
 
 export interface Enquiry {
@@ -200,4 +201,45 @@ export interface Report {
   by_priority: LabelValue[];
   by_employee: { label: string; assigned: number; completed: number; open_count: number }[];
   enquiries: Enquiry[];
+}
+
+export type GeneratorStatus = 'Active' | 'Standby' | 'Under Repair' | 'Decommissioned';
+export const GENERATOR_STATUSES: GeneratorStatus[] = ['Active', 'Standby', 'Under Repair', 'Decommissioned'];
+
+export interface Generator {
+  generator_id: number;
+  customer_id: number;
+  generator_name: string;
+  brand?: string | null;
+  model?: string | null;
+  kva_rating?: number | string | null;
+  serial_number?: string | null;
+  engine_model?: string | null;
+  air_filter_part_no?: string | null;
+  oil_filter_part_no?: string | null;
+  fuel_filter_part_no?: string | null;
+  fuel_water_separator_part_no?: string | null;
+  oil_capacity_litres?: number | string | null;
+  coolant_capacity_litres?: number | string | null;
+  fuel_tank_capacity_litres?: number | string | null;
+  battery_spec?: string | null;
+  site_location?: string | null;
+  installation_date?: string | null;
+  running_hours?: number | null;
+  last_service_date?: string | null;
+  next_service_date?: string | null;
+  warranty_expiry?: string | null;
+  status: GeneratorStatus;
+  notes?: string | null;
+  created_at?: string;
+  customer_name?: string;
+  company_name?: string | null;
+  phone_number?: string;
+  service_overdue?: number;
+  service_due_soon?: number;
+}
+
+export interface GeneratorPage extends Paged<Generator> {
+  stats: { total: number; active: number; under_repair: number; service_overdue: number; service_due_30: number };
+  brands: string[];
 }
