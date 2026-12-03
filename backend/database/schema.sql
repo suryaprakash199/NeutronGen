@@ -9,6 +9,7 @@ CREATE DATABASE IF NOT EXISTS neutrongen
 USE neutrongen;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS schema_migrations;
 DROP TABLE IF EXISTS customer_generators;
 DROP TABLE IF EXISTS notifications;
 DROP TABLE IF EXISTS reminders;
@@ -261,3 +262,16 @@ CREATE TABLE enquiry_history (
     REFERENCES employees(employee_id) ON DELETE SET NULL,
   INDEX ix_hist_enquiry (enquiry_id, changed_at)
 ) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Migration log (see database/migrate.php). Everything below is already
+-- part of this schema, so a fresh install has no pending migrations.
+-- When adding a migration: add the file AND its change above AND a row here.
+-- ---------------------------------------------------------------------
+CREATE TABLE schema_migrations (
+  filename   VARCHAR(190) NOT NULL PRIMARY KEY,
+  applied_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+INSERT INTO schema_migrations (filename) VALUES
+  ('002_customer_feedback.sql'),
+  ('003_customer_generators.sql');

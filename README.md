@@ -36,6 +36,7 @@ A web application for a generator sales & service business: log every incoming c
 NeutronGen/
 ├── README.md
 ├── docs/
+│   ├── DEPLOYMENT.md          # go-live, updates, backups, maintenance
 │   ├── ARCHITECTURE.md        # layers, workflow, status rules
 │   ├── DATABASE.md            # tables, keys, relationships
 │   └── API.md                 # every endpoint with examples
@@ -56,6 +57,7 @@ NeutronGen/
 │   │   └── migrations/        # upgrades for existing databases
 │   └── cron/
 │       └── process_reminders.php
+├── deploy/                    # server scripts: update, backup, restore, Apache config
 └── frontend/                  # Angular app
     └── src/
         ├── environments/      # apiUrl for dev / prod
@@ -97,10 +99,9 @@ mysql -u root -p -e "CREATE USER 'neutrongen'@'localhost' IDENTIFIED BY 'StrongP
   GRANT ALL ON neutrongen.* TO 'neutrongen'@'localhost'; FLUSH PRIVILEGES;"
 ```
 
-> **Upgrading an existing database?** Run the migrations you don't have yet, once each, in order
-> (phpMyAdmin → select `neutrongen` → Import, or `mysql -u root -p neutrongen < file`):
-> - `backend/database/migrations/002_customer_feedback.sql` (customer ratings)
-> - `backend/database/migrations/003_customer_generators.sql` (Generators module)
+> **Already have a database and just pulled new code?** Bring it up to date with one command
+> (it applies only what's missing, and skips anything you already imported by hand):
+> `php database/migrate.php`  (Windows/XAMPP: `C:\xampp\php\php.exe database\migrate.php`, run inside `backend`)
 
 ### 2. Backend API
 ```bash
@@ -142,7 +143,20 @@ Set `MAIL_ENABLED=true` and `MAIL_FROM=...` in `backend/.env`. Emails go out thr
 
 ---
 
-## Deployment (single server, Apache)
+## Deployment
+
+**Full step-by-step guide: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**, covering server setup, HTTPS, one-command updates, automatic backups, restore and a maintenance checklist.
+
+| Script | Purpose |
+|--------|---------|
+| `deploy/update.sh` | Back up the database, pull the code, apply migrations, rebuild the site with no downtime |
+| `deploy/backup.sh` | Compressed, verified database backup (keeps 14 days) |
+| `deploy/restore.sh` | Restore a backup (asks for confirmation and backs up the current data first) |
+| `deploy/apache-neutrongen.conf` | Apache site config |
+| `backend/database/migrate.php` | Apply new database migrations (`--status` to list them) |
+| `backend/database/create_admin.php` | Create the first Admin on a live server, or reset a password |
+
+### Quick reference (single server, Apache)
 
 1. Build the frontend: `cd frontend && npm run build` → output in `frontend/dist/frontend/browser/`.
 2. Copy that folder's contents to your web root, e.g. `/var/www/html/`.

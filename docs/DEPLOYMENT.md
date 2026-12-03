@@ -1,0 +1,313 @@
+# Going live: deploy, update, back up and maintain NeutronGen
+
+This guide takes you from "running on my PC" to "running on a server my team uses every day".
+Every command here was tested on Ubuntu with Apache 2.4 and PHP 8.3, the same setup you'll rent.
+
+**The big picture**
+
+```
+ Your PC (XAMPP)                 GitHub                        Server (Ubuntu)
+ ───────────────                 ──────                        ───────────────
+ change & test code  ──git push──▶  NeutronGen repo  ──git pull──▶  ./deploy/update.sh
+                                                                   • backs up database
+                                                                   • applies DB migrations
+                                                                   • rebuilds the site
+                                                                   Daily: ./deploy/backup.sh
+```
+
+| Part | What | How often |
+|------|------|-----------|
+| A | First-time server setup | Once (about 1–2 hours) |
+| B | Updating the live app | Every time you release changes (2 minutes) |
+| C | Backups & restore | Automatic daily; test a restore monthly |
+| D | Maintenance checklist | Weekly / monthly |
+
+---
+
+## What you need
+
+1. **A server (VPS)** running **Ubuntu 24.04 LTS**, with **2 GB RAM**, 1–2 CPU and 25 GB or more of disk. Any provider is fine:
+   DigitalOcean, Hetzner, Vultr, Linode/Akamai, AWS Lightsail, Contabo, or a Kenyan provider offering Ubuntu VPS.
+   A *VPS* gives you full control. Shared cPanel hosting can work (see the end of this guide), but cron jobs, Node builds and backups are harder there.
+2. **A domain or sub-domain**, for example `crm.yourcompany.co.ke`. You can start with the server's IP address and add the domain later.
+3. **Access to the GitHub repo** `suryaprakash199/NeutronGen`.
+
+In the commands below, replace:
+- `crm.yourcompany.co.ke` with your domain
+- `SERVER_IP` with your server's IP address
+- `STRONG_DB_PASSWORD` with a long random password (save it in a password manager)
+
+---
+
+## Part A: First-time server setup
+
+### A1. Connect to the server
+From Windows (PowerShell or Command Prompt) or Mac/Linux:
+```bash
+ssh root@SERVER_IP
+```
+Create your own admin user instead of working as root:
+```bash
+adduser deploy
+usermod -aG sudo deploy
+exit
+ssh deploy@SERVER_IP
+```
+
+### A2. Install the software
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y apache2 libapache2-mod-php php-cli php-mysql php-zip php-mbstring php-xml \
+                    mysql-server git curl unzip
+# Node.js 22 (needed to build the Angular frontend)
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+# Check versions
+php -v && node -v && mysql --version && apache2 -v
+```
+You need PHP **8.1 or newer** (Ubuntu 24.04 gives 8.3) and Node **22.12 or newer**.
+
+### A3. Firewall
+```bash
+sudo ufw allow OpenSSH
+sudo ufw allow 'Apache Full'
+sudo ufw enable
+```
+MySQL stays private: it only listens on the server itself. Never open port 3306.
+
+### A4. Database and its own user
+```bash
+sudo mysql_secure_installation        # answer Y to the security questions
+sudo mysql
+```
+In the MySQL prompt:
+```sql
+CREATE DATABASE neutrongen CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'ngapp'@'localhost' IDENTIFIED BY 'STRONG_DB_PASSWORD';
+GRANT ALL PRIVILEGES ON neutrongen.* TO 'ngapp'@'localhost';
+FLUSH PRIVILEGES;
+EXIT;
+```
+The app uses `ngapp`, never `root`. Keep the database name **`neutrongen`**, because `schema.sql` uses it.
+
+### A5. Get the code
+```bash
+sudo mkdir -p /var/www/neutrongen
+sudo chown deploy:deploy /var/www/neutrongen
+git clone https://github.com/suryaprakash199/NeutronGen.git /var/www/neutrongen
+cd /var/www/neutrongen
+```
+**If the repo is private**, GitHub asks for a username and password. Use your GitHub username, and as the password a **personal access token** with *read-only* access to this repo (GitHub → Settings → Developer settings → Fine-grained tokens). Then save it so `update.sh` can pull without asking:
+```bash
+git config credential.helper store   # stores the token in ~/.git-credentials (readable only by you)
+```
+
+### A6. Configure the backend
+```bash
+cd /var/www/neutrongen/backend
+cp .env.example .env
+nano .env
+```
+Set these values (`Ctrl+O` to save, `Ctrl+X` to exit):
+```ini
+APP_ENV=production
+APP_DEBUG=false
+APP_TIMEZONE=Africa/Nairobi
+APP_URL=https://crm.yourcompany.co.ke
+
+DB_HOST=127.0.0.1
+DB_NAME=neutrongen
+DB_USER=ngapp
+DB_PASS=STRONG_DB_PASSWORD
+
+CORS_ORIGINS=https://crm.yourcompany.co.ke
+```
+Protect the file: Apache can read it, other users can't.
+```bash
+sudo chgrp www-data .env && chmod 640 .env
+```
+
+### A7. Create the tables and your Admin account
+```bash
+cd /var/www/neutrongen
+sudo mysql neutrongen < backend/database/schema.sql
+php backend/database/migrate.php --status          # every line should say [applied]
+php backend/database/create_admin.php              # asks for your name, email and password
+```
+⚠️ **Run `schema.sql` only this once.** It drops and recreates every table, so running it again on a live server deletes all data. Future database changes come as migrations (Part B).
+⚠️ **Don't run `seed.php` on the server.** It deletes everything and loads demo data, and with `APP_ENV=production` it refuses to run anyway.
+Sign in with the admin account you just created, then add your real employees on the **Employees** page.
+
+### A8. Build the frontend
+```bash
+cd /var/www/neutrongen/frontend
+npm ci
+npm run build          # output: frontend/dist/frontend/browser
+```
+
+### A9. Apache
+```bash
+cd /var/www/neutrongen
+sudo cp deploy/apache-neutrongen.conf /etc/apache2/sites-available/neutrongen.conf
+sudo nano /etc/apache2/sites-available/neutrongen.conf     # change ServerName to your domain (or the IP)
+sudo a2enmod rewrite headers
+sudo a2dissite 000-default
+sudo a2ensite neutrongen
+sudo apache2ctl configtest          # must print "Syntax OK"
+sudo systemctl reload apache2
+```
+Open `http://SERVER_IP` (or your domain): you should see the login page.
+
+What the config does: it serves the built Angular app, maps `/api` to `backend/public`, makes deep links like `/enquiries/12` work after a refresh, and passes the login token to PHP. Only `backend/public` is reachable from the web; `.env`, source code and `.git` are not.
+
+### A10. Domain + HTTPS
+1. At your domain registrar (DNS settings), add an **A record**: `crm` → `SERVER_IP`. Wait 5–30 minutes for it to take effect.
+2. Install a free certificate (it renews itself):
+   ```bash
+   sudo apt install -y certbot python3-certbot-apache
+   sudo certbot --apache -d crm.yourcompany.co.ke
+   ```
+   Choose to **redirect HTTP to HTTPS**.
+3. Make sure `APP_URL` and `CORS_ORIGINS` in `backend/.env` use `https://`.
+
+### A11. Scheduled jobs (reminders + backups)
+```bash
+sudo mkdir -p /var/backups/neutrongen && sudo chown deploy:deploy /var/backups/neutrongen
+sudo touch /var/log/neutrongen-cron.log /var/log/neutrongen-backup.log
+sudo chown deploy:deploy /var/log/neutrongen-cron.log /var/log/neutrongen-backup.log
+crontab -e
+```
+Add these lines at the bottom:
+```cron
+# Reminder engine: follow-ups, due-soon and overdue alerts (every 5 minutes)
+*/5 * * * * php /var/www/neutrongen/backend/cron/process_reminders.php >> /var/log/neutrongen-cron.log 2>&1
+# Database backup every night at 01:30, kept 14 days
+30 1 * * * /var/www/neutrongen/deploy/backup.sh >> /var/log/neutrongen-backup.log 2>&1
+```
+
+### A12. Go-live check ✅
+- [ ] `https://crm.yourcompany.co.ke` shows the login page with a padlock (HTTPS)
+- [ ] `https://crm.yourcompany.co.ke/api/health` shows `"status":"ok"`
+- [ ] You can sign in with your admin account
+- [ ] Create a test customer and enquiry, refresh the enquiry page (it must not 404), then delete the test enquiry
+- [ ] Export to Excel downloads a file
+- [ ] `./deploy/backup.sh` prints `backup OK`
+- [ ] After 5 minutes, `/var/log/neutrongen-cron.log` has a line with `reminders_sent`
+- [ ] Every employee has their own account; nobody shares logins
+
+---
+
+## Part B: Updating the live application
+
+### Your routine for every change
+1. **On your PC**, make the change and test it locally (XAMPP + `npm start`).
+2. If the change needs a database change, it comes as a new file in `backend/database/migrations/` (I'll always include one).
+3. Push it to GitHub: `git add -A`, `git commit -m "what changed"`, `git push`.
+4. **On the server**:
+   ```bash
+   cd /var/www/neutrongen
+   ./deploy/update.sh
+   ```
+That's it. `update.sh`:
+1. **backs up** the database
+2. pulls the new code (`git pull`)
+3. applies any new **database migrations** automatically
+4. builds the new frontend in a separate folder and switches over at the end, so **the site stays online** during the update. If the build fails, the old version keeps running.
+5. checks `/api/health`
+
+Users may need to refresh their browser once to get the new version.
+
+### On your Windows PC after `git pull`
+Instead of importing SQL files in phpMyAdmin, run:
+```
+cd %USERPROFILE%\Desktop\NeutronGen\backend
+C:\xampp\php\php.exe database\migrate.php
+```
+It applies only what your local database is missing. If you already imported 002/003 by hand, it detects that and skips them.
+
+### Rolling back a bad release
+```bash
+cd /var/www/neutrongen
+git log --oneline -5                  # find the last good version, e.g. 9dd4f64
+git checkout 9dd4f64                  # switch code to that version
+cd frontend && npm ci && npm run build && cd ..
+# only if the database was changed by the bad release:
+./deploy/restore.sh /var/backups/neutrongen/<backup taken just before the update>.sql.gz
+```
+When the fix is ready on GitHub, run `git checkout main`, then `./deploy/update.sh`.
+
+---
+
+## Part C: Your data, backups and restore
+
+**Where the data is:** all business data (customers, generators, enquiries, tasks, reminders, history, users) lives in the MySQL database `neutrongen` on the server. The code on GitHub contains **no** customer data, and `.env` (passwords) is never committed.
+
+### Automatic backups
+- `deploy/backup.sh` runs every night (A11). It writes a compressed, verified file to `/var/backups/neutrongen/` and keeps 14 days. To keep 30 days, use `KEEP_DAYS=30` in the cron line.
+- `update.sh` and `restore.sh` also take a backup before changing anything.
+- Take one by hand any time: `./deploy/backup.sh`
+
+### Keep a copy OFF the server (important)
+If the server is lost, backups stored on it are lost too. At least weekly, copy them somewhere else.
+
+**From your Windows PC** (PowerShell):
+```powershell
+scp deploy@SERVER_IP:/var/backups/neutrongen/*.sql.gz D:\NeutronGen-backups\
+```
+Or turn on your VPS provider's **automatic snapshots** (usually a small monthly cost). Ideally do both.
+
+### Restore
+```bash
+cd /var/www/neutrongen
+ls -lt /var/backups/neutrongen | head          # pick a file
+./deploy/restore.sh /var/backups/neutrongen/neutrongen-20261203-013000.sql.gz
+```
+It asks you to type `RESTORE`, takes a safety backup of the current data first, restores the file, then brings the database up to the current code version.
+
+**Test a restore once a month**, for example on your PC: import the backup into XAMPP and check that the data is there. An untested backup isn't a backup.
+
+---
+
+## Part D: Maintenance checklist
+
+| When | Task | Command / where |
+|------|------|-----------------|
+| Weekly | Check that last night's backup worked | `tail -3 /var/log/neutrongen-backup.log` |
+| Weekly | Copy backups off the server | `scp …` (Part C) |
+| Weekly | Look for errors | `sudo tail -50 /var/log/apache2/neutrongen-error.log` |
+| Monthly | Install security updates | `sudo apt update && sudo apt upgrade -y`, then `sudo reboot` if asked |
+| Monthly | Check disk space (keep it under 80%) | `df -h` |
+| Monthly | Test a restore | Part C |
+| Monthly | Review users: deactivate people who left | App → Employees → Edit → untick **Active** |
+| Quarterly | Check HTTPS auto-renewal | `sudo certbot renew --dry-run` |
+| Anytime | Check reminders run | `tail -5 /var/log/neutrongen-cron.log` |
+
+**Forgot the admin password?** On the server: `php backend/database/create_admin.php`, enter the same email, and answer `y` to reset it.
+
+---
+
+## Troubleshooting
+
+| Symptom | Likely cause → fix |
+|---------|--------------------|
+| Login page says "Cannot reach the server" | Apache is down: `sudo systemctl status apache2`, then `sudo systemctl restart apache2` |
+| "A database error occurred" | Wrong DB settings in `backend/.env`, or MySQL is down (`sudo systemctl status mysql`). The exact error is in `/var/log/apache2/neutrongen-error.log` |
+| `Table ... doesn't exist` after an update | A migration didn't run: `php backend/database/migrate.php` |
+| Refreshing a page gives 404 | The Apache site is missing `FallbackResource`. Re-copy `deploy/apache-neutrongen.conf` |
+| Everything returns "Authentication required" | The `SetEnvIf Authorization` line is missing from the Apache config |
+| `update.sh`: "Not possible to fast-forward" | Someone edited files on the server. Run `git status`, then `git stash`, then rerun |
+| Reminders never arrive | The cron line is missing or failing: `crontab -l` and `tail /var/log/neutrongen-cron.log` |
+| Site shows the old version after an update | Hard-refresh the browser (`Ctrl+F5`) |
+
+---
+
+## Alternative: shared hosting (cPanel)
+
+This is possible but more manual:
+1. Build the frontend **on your PC** (`npm run build`) and upload the contents of `frontend/dist/frontend/browser/` to `public_html/`.
+2. Upload `backend/` **outside** `public_html` (e.g. `~/neutrongen-backend/`), and put `backend/public/` content in `public_html/api/`. Then edit `public_html/api/index.php` so it points to the backend folder: `require '/home/USER/neutrongen-backend/src/autoload.php'`, and `routes.php` the same way.
+3. Create the database in cPanel → MySQL Databases, and import `schema.sql` in phpMyAdmin.
+4. Add the reminder cron in cPanel → Cron Jobs.
+5. Use cPanel's backup tools for the database.
+
+Every update then means repeating the upload by hand, which is why a VPS with `update.sh` is recommended.

@@ -13,6 +13,12 @@ require dirname(__DIR__) . '/src/autoload.php';
 use App\Core\Database;
 use App\Services\ReminderService;
 
+if (\App\Core\Env::get('APP_ENV', 'development') === 'production' && !in_array('--force', $argv ?? [], true)) {
+    fwrite(STDERR, "Refusing to run: APP_ENV=production. seed.php DELETES ALL DATA and loads demo records.\n"
+        . "Use database/create_admin.php on a live server. (Override with --force only if you really mean it.)\n");
+    exit(1);
+}
+
 $pdo = Database::pdo();
 foreach (['customer_generators', 'notifications', 'reminders', 'enquiry_history', 'tasks', 'enquiries', 'customers', 'auth_tokens', 'employees'] as $t) {
     $pdo->exec("DELETE FROM $t");
