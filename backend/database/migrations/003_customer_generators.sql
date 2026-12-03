@@ -1,11 +1,13 @@
 -- Adds the customer generator register to an existing database.
 -- Run once:  mysql -u root -p neutrongen < backend/database/migrations/003_customer_generators.sql
--- (or phpMyAdmin -> select neutrongen -> Import -> this file)
+-- (or phpMyAdmin -> Import -> this file)
+
+USE neutrongen;
 
 -- ---------------------------------------------------------------------
 -- Customer generators (equipment register: filters, capacities, service)
 -- ---------------------------------------------------------------------
-CREATE TABLE customer_generators (
+CREATE TABLE IF NOT EXISTS customer_generators (
   generator_id                 INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   customer_id                  INT UNSIGNED  NOT NULL,
   generator_name               VARCHAR(120)  NOT NULL,
