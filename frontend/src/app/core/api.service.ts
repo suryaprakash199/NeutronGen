@@ -49,6 +49,9 @@ export class ApiService {
     return this.http.post<Enquiry>(`${this.base}/enquiries/${id}/close`, { confirm: true, notes, customer_rating, customer_feedback });
   }
   reopenEnquiry(id: number, reason: string) { return this.http.post<Enquiry>(`${this.base}/enquiries/${id}/reopen`, { reason }); }
+  deleteEnquiry(id: number, confirm_code: string) {
+    return this.http.delete<{ message: string }>(`${this.base}/enquiries/${id}`, { body: { confirm_code } });
+  }
   enquiryHistory(id: number) { return this.http.get<HistoryEntry[]>(`${this.base}/enquiries/${id}/history`); }
 
   // Tasks

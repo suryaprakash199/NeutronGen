@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { toLocalInput } from '../../core/download';
 import { CATEGORIES, EDITABLE_STATUSES, Employee, Enquiry, PRIORITIES, Task } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { BadgeComponent } from '../../shared/badge.component';
+import { DeleteEnquiryDialogComponent } from './delete-enquiry-dialog.component';
 import { IconComponent } from '../../shared/icon.component';
 import { AgoPipe, DtPipe } from '../../shared/pipes';
 
@@ -15,7 +16,7 @@ type ModalKind = 'edit' | 'task' | 'progress' | 'complete' | 'close' | 'reopen' 
 @Component({
   selector: 'app-enquiry-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, IconComponent, BadgeComponent, DtPipe, AgoPipe],
+  imports: [FormsModule, RouterLink, IconComponent, BadgeComponent, DtPipe, AgoPipe, DeleteEnquiryDialogComponent],
   templateUrl: './enquiry-detail.component.html',
   styleUrl: './enquiry-detail.component.scss',
 })
@@ -26,6 +27,8 @@ export class EnquiryDetailComponent implements OnInit {
   private api = inject(ApiService);
   private toast = inject(ToastService);
   protected auth = inject(AuthService);
+  private router = inject(Router);
+  protected deleting = signal(false);
 
   protected categories = CATEGORIES;
   protected priorities = PRIORITIES;
@@ -184,6 +187,11 @@ export class EnquiryDetailComponent implements OnInit {
 
   dismissReminder(id: number) {
     this.api.dismissReminder(id).subscribe({ next: () => { this.toast.success('Reminder dismissed'); this.load(); }, error: e => this.toast.fromError(e) });
+  }
+
+  onDeleted() {
+    this.deleting.set(false);
+    this.router.navigate(['/enquiries']);
   }
 
   historyIcon(action: string): string {

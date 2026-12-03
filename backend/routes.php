@@ -40,6 +40,7 @@ $r->put('/api/enquiries/{id}',           [EnquiryController::class, 'update']);
 $r->post('/api/enquiries/{id}/complete', [EnquiryController::class, 'complete']);
 $r->post('/api/enquiries/{id}/close',    [EnquiryController::class, 'close']);
 $r->post('/api/enquiries/{id}/reopen',   [EnquiryController::class, 'reopen'], $managers);
+$r->delete('/api/enquiries/{id}',        [EnquiryController::class, 'destroy'], $managers);
 
 // Tasks
 $r->get('/api/tasks',                 [TaskController::class, 'index']);

@@ -316,6 +316,30 @@ final class EnquiryController
         Response::json($this->find($id));
     }
 
+    /**
+     * DELETE /api/enquiries/{id}  { confirm_code }   (Admin/Manager only)
+     * Permanently removes the enquiry with its tasks, reminders, notifications and history.
+     * The caller must send the enquiry code back as confirmation. The customer record is kept.
+     */
+    public function destroy(Request $req): void
+    {
+        $e = $this->find($req->param('id'));
+        if (trim((string) $req->input('confirm_code', '')) !== $e['enquiry_code']) {
+            throw new HttpException(422, 'Type the enquiry ID to confirm deletion',
+                ['confirm_code' => "Type {$e['enquiry_code']} to confirm"]);
+        }
+        Database::transaction(function () use ($e, $req) {
+            Database::exec('DELETE FROM enquiries WHERE enquiry_id = ?', [$e['enquiry_id']]);
+            $msg = "{$req->user['full_name']} deleted enquiry {$e['enquiry_code']} ({$e['customer_name']} — {$e['reason_for_call']}).";
+            if ($e['assigned_employee_id'] && (int) $e['assigned_employee_id'] !== $req->userId()) {
+                NotificationService::notify((int) $e['assigned_employee_id'], 'Status', 'Enquiry deleted · ' . $e['enquiry_code'], $msg);
+            }
+            NotificationService::notifyManagers('Status', 'Enquiry deleted · ' . $e['enquiry_code'], $msg, null, $req->userId());
+        });
+        error_log("[NeutronGen] Enquiry {$e['enquiry_code']} (id {$e['enquiry_id']}) deleted by employee {$req->userId()}");
+        Response::message("Enquiry {$e['enquiry_code']} deleted");
+    }
+
     /** GET /api/enquiries/{id}/history */
     public function history(Request $req): void
     {

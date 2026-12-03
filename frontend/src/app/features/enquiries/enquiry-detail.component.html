@@ -25,6 +25,9 @@
       @if (isLocked() && auth.isManager()) {
         <button class="btn" (click)="openModal('reopen')"><app-icon name="unlock" [size]="16" /> Reopen</button>
       }
+      @if (auth.isManager()) {
+        <button class="btn danger" (click)="deleting.set(true)" title="Delete this enquiry"><app-icon name="trash" [size]="16" /> Delete</button>
+      }
     </div>
   </div>
 
@@ -303,5 +306,9 @@
         }
       </div>
     </div>
+  }
+
+  @if (deleting()) {
+    <app-delete-enquiry-dialog [enquiry]="e" (deleted)="onDeleted()" (cancelled)="deleting.set(false)" />
   }
 }

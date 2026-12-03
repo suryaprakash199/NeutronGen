@@ -43,6 +43,7 @@ Errors: `{ "message": "...", "errors": { "field": "..." } }` with status 401 / 4
 | POST | `/enquiries/{id}/complete` | `{ work_performed*, completion_notes, actual_completion_date }`. **409** if tasks are still open |
 | POST | `/enquiries/{id}/close` | `{ confirm: true, notes, customer_rating (1-5, optional), customer_feedback }`. Only from *Completed* |
 | POST | `/enquiries/{id}/reopen` | **Admin/Manager**. `{ reason* }` |
+| DELETE | `/enquiries/{id}` | **Admin/Manager**. `{ confirm_code* }` must equal the enquiry ID (e.g. `ENQ-2026-00007`). Permanently deletes the enquiry with its tasks, reminders, notifications and history. The customer is kept; the assignee and managers are notified |
 
 Create example (new customer + first task):
 ```json

@@ -2,17 +2,19 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
+import { AuthService } from '../../core/auth.service';
 import { saveBlob } from '../../core/download';
 import { CATEGORIES, ENQUIRY_STATUSES, Employee, Enquiry, PRIORITIES } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { BadgeComponent } from '../../shared/badge.component';
 import { IconComponent } from '../../shared/icon.component';
 import { DtPipe } from '../../shared/pipes';
+import { DeleteEnquiryDialogComponent } from './delete-enquiry-dialog.component';
 
 @Component({
   selector: 'app-enquiry-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, IconComponent, BadgeComponent, DtPipe],
+  imports: [FormsModule, RouterLink, IconComponent, BadgeComponent, DtPipe, DeleteEnquiryDialogComponent],
   template: `
     <div class="page-head">
       <div><h1>Enquiries</h1><p>All customer calls and their progress.</p></div>
@@ -43,7 +45,7 @@ import { DtPipe } from '../../shared/pipes';
       <div class="table-wrap">
         <table class="table">
           <thead><tr>
-            <th>Enquiry</th><th>Customer</th><th>Category</th><th>Priority</th><th>Status</th><th>Assigned</th><th>Tasks</th><th>Expected</th><th>Follow-up</th>
+            <th>Enquiry</th><th>Customer</th><th>Category</th><th>Priority</th><th>Status</th><th>Assigned</th><th>Tasks</th><th>Expected</th><th>Follow-up</th>@if (auth.isManager()) {<th></th>}
           </tr></thead>
           <tbody>
             @for (e of rows(); track e.enquiry_id) {
@@ -58,9 +60,13 @@ import { DtPipe } from '../../shared/pipes';
                   @if (+(e.tasks_overdue ?? 0) > 0) { <span class="badge s-overdue plain">{{ e.tasks_overdue }} overdue</span> }</td>
                 <td class="nowrap">{{ e.expected_completion_date | dt:'date' }}</td>
                 <td class="nowrap">{{ e.follow_up_date | dt }}</td>
+                @if (auth.isManager()) {
+                  <td><button class="btn ghost sm icon del" (click)="toDelete.set(e); $event.stopPropagation()" [title]="'Delete ' + e.enquiry_code"
+                    [attr.aria-label]="'Delete ' + e.enquiry_code"><app-icon name="trash" [size]="15" /></button></td>
+                }
               </tr>
             } @empty {
-              <tr><td colspan="9"><div class="empty"><app-icon name="inbox" [size]="32" />{{ loading() ? 'Loading…' : 'No enquiries match these filters.' }}</div></td></tr>
+              <tr><td [attr.colspan]="auth.isManager() ? 10 : 9"><div class="empty"><app-icon name="inbox" [size]="32" />{{ loading() ? 'Loading…' : 'No enquiries match these filters.' }}</div></td></tr>
             }
           </tbody>
         </table>
@@ -73,14 +79,19 @@ import { DtPipe } from '../../shared/pipes';
           <button class="btn sm" [disabled]="page() >= pages()" (click)="go(page() + 1)"><app-icon name="chevronRight" [size]="14" /></button>
         </div>
       </div>
-    </div>`,
-  styles: `.ellipsis { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .badge { margin-left: 6px; }`,
+    </div>
+    @if (toDelete(); as d) {
+      <app-delete-enquiry-dialog [enquiry]="d" (deleted)="toDelete.set(null); load()" (cancelled)="toDelete.set(null)" />
+    }`,
+  styles: `.del { color: var(--faint); } .del:hover { color: var(--red); background: var(--red-bg); } .ellipsis { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .badge { margin-left: 6px; }`,
 })
 export class EnquiryListComponent implements OnInit {
   private api = inject(ApiService);
   private toast = inject(ToastService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  protected auth = inject(AuthService);
+  protected toDelete = signal<Enquiry | null>(null);
 
   protected categories = CATEGORIES;
   protected statuses = ENQUIRY_STATUSES;

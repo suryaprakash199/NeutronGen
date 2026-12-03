@@ -23,7 +23,8 @@ A web application for a generator sales & service business: log every incoming c
 - **Customer ratings**: when closing an enquiry you can record a 1–5 star rating and the customer's feedback. They appear in Customer Reviews and on the enquiry.
 - **Notifications**: in-app bell with unread count, read/unread state, toast pop-ups for new alerts, full history page, and optional email.
 - **Search & reports**: search by name, phone or enquiry ID; filter by date, category, employee, priority and status; customer enquiry history; daily, weekly and monthly reports; **Excel export**.
-- **Roles**: `Admin` (everything + manage employees), `Manager` (reopen enquiries, delete tasks, run reminder check), `Staff`.
+- **Delete enquiry** (Admin/Manager): from the enquiry page or the trash icon in the list. You must type the enquiry ID to confirm. It removes the enquiry with its tasks, reminders and history, and keeps the customer.
+- **Roles**: `Admin` (everything + manage employees), `Manager` (reopen or delete enquiries, delete tasks, run reminder check), `Staff`.
 - Responsive layout (desktop sidebar, mobile drawer), status colours, validation errors and confirmation messages.
 
 ---
