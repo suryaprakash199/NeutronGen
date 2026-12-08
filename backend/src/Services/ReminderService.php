@@ -22,7 +22,8 @@ final class ReminderService
         $fired = self::fireDueReminders();
         $dueSoon = self::dueSoonAlerts();
         $overdue = self::flagOverdueTasks();
-        return ['reminders_sent' => $fired, 'due_soon_alerts' => $dueSoon, 'tasks_marked_overdue' => $overdue];
+        $daily = self::dailyUpdateReminders();
+        return ['reminders_sent' => $fired, 'due_soon_alerts' => $dueSoon, 'tasks_marked_overdue' => $overdue, 'daily_update_reminders' => $daily];
     }
 
     /** Throttled variant for use inside web requests (max once per minute). */
@@ -34,6 +35,33 @@ final class ReminderService
         }
         @file_put_contents($flag, (string) time());
         self::process();
+    }
+
+    /**
+     * From 6:00 PM (Mon–Sat, configurable with DAILY_UPDATE_REMINDER_HOUR), remind active Staff
+     * who haven't posted a daily work update today. Sent once per person per day.
+     */
+    public static function dailyUpdateReminders(?\DateTimeInterface $now = null): int
+    {
+        $now ??= new \DateTimeImmutable();
+        $hour = (int) (\App\Core\Env::get('DAILY_UPDATE_REMINDER_HOUR', '18'));
+        if ((int) $now->format('G') < $hour || $now->format('N') === '7') {
+            return 0;
+        }
+        $day = $now->format('Y-m-d');
+        $people = Database::all(
+            "SELECT e.employee_id FROM employees e
+              WHERE e.is_active = 1 AND e.role = 'Staff'
+                AND NOT EXISTS (SELECT 1 FROM daily_updates u WHERE u.employee_id = e.employee_id AND u.work_date = :d1)
+                AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.employee_id = e.employee_id AND n.type = 'DailyUpdate'
+                                   AND n.title = 'Daily work update missing' AND DATE(n.created_at) = :d2)",
+            ['d1' => $day, 'd2' => $day]
+        );
+        foreach ($people as $p) {
+            NotificationService::notify((int) $p['employee_id'], 'DailyUpdate', 'Daily work update missing',
+                "You haven't posted your work update for today. Please add it before you finish.", null, null, null, '/daily-work');
+        }
+        return count($people);
     }
 
     private static function fireDueReminders(): int

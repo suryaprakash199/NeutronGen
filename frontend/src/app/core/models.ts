@@ -38,12 +38,19 @@ export interface Customer {
   last_enquiry_at?: string | null;
   enquiries?: Enquiry[];
   generators?: Generator[];
+  sites?: Site[];
 }
 
 export interface Enquiry {
   enquiry_id: number;
   enquiry_code: string;
   customer_id: number;
+  site_id?: number | null;
+  generator_id?: number | null;
+  site_name?: string | null;
+  generator_name?: string | null;
+  generator_kva?: number | string | null;
+  job_cards?: JobCardSummary[];
   call_datetime: string;
   category: string;
   reason_for_call: string;
@@ -123,6 +130,7 @@ export interface AppNotification {
   enquiry_id?: number | null;
   task_id?: number | null;
   enquiry_code?: string | null;
+  link?: string | null;
 }
 
 export interface HistoryEntry {
@@ -209,6 +217,12 @@ export const GENERATOR_STATUSES: GeneratorStatus[] = ['Active', 'Standby', 'Unde
 export interface Generator {
   generator_id: number;
   customer_id: number;
+  site_id?: number | null;
+  site_name?: string | null;
+  site_town?: string | null;
+  site_address?: string | null;
+  year_of_manufacture?: number | null;
+  job_card_count?: number;
   generator_name: string;
   brand?: string | null;
   model?: string | null;
@@ -242,4 +256,132 @@ export interface Generator {
 export interface GeneratorPage extends Paged<Generator> {
   stats: { total: number; active: number; under_repair: number; service_overdue: number; service_due_30: number };
   brands: string[];
+}
+
+export interface Site {
+  site_id: number;
+  customer_id: number;
+  site_name: string;
+  address?: string | null;
+  town?: string | null;
+  maps_url?: string | null;
+  contact_person?: string | null;
+  contact_phone?: string | null;
+  notes?: string | null;
+  generator_count?: number;
+  generators?: Generator[];
+  customer_name?: string;
+  created_at?: string;
+}
+
+export type JobCardStatus = 'Open' | 'In Progress' | 'Completed' | 'Approved';
+export const JOB_CARD_STATUSES: JobCardStatus[] = ['Open', 'In Progress', 'Completed', 'Approved'];
+export type ChecklistValue = 'SAT' | 'UNSAT' | 'NA';
+
+export interface JobCardSummary {
+  job_card_id: number;
+  job_no: string;
+  job_date: string;
+  visit_type: string;
+  status: JobCardStatus;
+  generator_name?: string;
+  assigned_employee?: string | null;
+}
+
+export interface JobCardPhoto {
+  photo_id: number;
+  kind: 'Work' | 'Stamp';
+  caption?: string | null;
+  width?: number;
+  height?: number;
+  size_bytes?: number;
+  created_at: string;
+  uploaded_by_name?: string | null;
+}
+
+export interface JobCard extends JobCardSummary {
+  generator_id: number;
+  site_id?: number | null;
+  customer_id: number;
+  enquiry_id?: number | null;
+  task_id?: number | null;
+  assigned_employee_id?: number | null;
+  customer_complaint?: string | null;
+  readings: Record<string, number>;
+  checklist: Record<string, ChecklistValue>;
+  hours_run?: number | null;
+  next_service_hours?: number | null;
+  next_service_date?: string | null;
+  work_done?: string | null;
+  technical_comments?: string | null;
+  customer_comments?: string | null;
+  customer_contact_name?: string | null;
+  customer_contact_phone?: string | null;
+  customer_signature?: string | null;
+  engineer_signature?: string | null;
+  completed_at?: string | null;
+  approved_at?: string | null;
+  approved_by_name?: string | null;
+  review_notes?: string | null;
+  created_by?: number | null;
+  created_by_name?: string | null;
+  created_at?: string;
+  photo_count?: number;
+  photos?: JobCardPhoto[];
+  // denormalised details
+  brand?: string | null; model?: string | null; kva_rating?: number | string | null; serial_number?: string | null;
+  engine_model?: string | null; year_of_manufacture?: number | null;
+  air_filter_part_no?: string | null; oil_filter_part_no?: string | null; fuel_filter_part_no?: string | null; fuel_water_separator_part_no?: string | null;
+  generator_running_hours?: number | null;
+  customer_name?: string; company_name?: string | null; customer_phone?: string; customer_address?: string | null; customer_email?: string | null;
+  site_name?: string | null; site_address?: string | null; site_town?: string | null; site_contact?: string | null; site_phone?: string | null;
+  enquiry_code?: string | null; task_title?: string | null;
+}
+
+export interface JobCardTemplate {
+  visit_types: string[];
+  checklist_required_for: string[];
+  max_work_photos: number;
+  checklist: { key: string; title: string; items: { key: string; label: string }[] }[];
+}
+
+export interface JobCardPage extends Paged<JobCard> { counts: LabelValue[]; }
+
+export interface DailyReply {
+  reply_id: number;
+  update_id: number;
+  employee_id: number;
+  full_name: string;
+  role: Role;
+  comment: string;
+  created_at: string;
+}
+
+export interface DailyUpdate {
+  update_id: number;
+  employee_id: number;
+  employee_name: string;
+  department?: string | null;
+  work_date: string;
+  sites_visited?: string | null;
+  work_done: string;
+  issues?: string | null;
+  plan_tomorrow?: string | null;
+  has_photo: number;
+  created_at: string;
+  updated_at?: string | null;
+  replies: DailyReply[];
+  can_edit: boolean;
+  can_reply: boolean;
+}
+
+export interface DailyUpdatePage extends Paged<DailyUpdate> { posted_today: number; }
+
+export interface EmployeeProfile extends Employee {
+  stats: {
+    updates_this_month: number; days_reported_this_month: number; updates_today: number;
+    job_cards_open: number; job_cards_awaiting_approval: number; job_cards_done_this_month: number;
+    tasks_open: number; tasks_overdue: number;
+  };
+  last_update_at?: string | null;
 }

@@ -15,6 +15,8 @@ final class EnquiryController
 
     private const RULES = [
         'customer_id'              => 'int',
+        'site_id'                  => 'int',
+        'generator_id'             => 'int',
         'call_datetime'            => 'date',
         'category'                 => 'required|in:' . self::CATEGORIES,
         'reason_for_call'          => 'required|string|max:255',
@@ -28,12 +30,14 @@ final class EnquiryController
     ];
 
     private const SELECT = "SELECT e.*, c.customer_name, c.company_name, c.phone_number, c.email AS customer_email, c.location,
-               emp.full_name AS assigned_employee,
+               emp.full_name AS assigned_employee, st.site_name, gen.generator_name, gen.kva_rating AS generator_kva,
                (SELECT COUNT(*) FROM tasks t WHERE t.enquiry_id = e.enquiry_id) AS task_count,
                (SELECT COUNT(*) FROM tasks t WHERE t.enquiry_id = e.enquiry_id AND t.status = 'Completed') AS tasks_completed,
                (SELECT COUNT(*) FROM tasks t WHERE t.enquiry_id = e.enquiry_id AND t.status = 'Overdue') AS tasks_overdue
           FROM enquiries e
           JOIN customers c ON c.customer_id = e.customer_id
+          LEFT JOIN customer_sites st ON st.site_id = e.site_id
+          LEFT JOIN customer_generators gen ON gen.generator_id = e.generator_id
           LEFT JOIN employees emp ON emp.employee_id = e.assigned_employee_id";
 
     /** Shared filter builder for list, export and reports. */
@@ -119,6 +123,11 @@ final class EnquiryController
             'SELECT r.*, emp.full_name AS employee_name FROM reminders r
                JOIN employees emp ON emp.employee_id = r.employee_id
               WHERE r.enquiry_id = ? ORDER BY r.remind_at DESC', [$id]);
+        $e['job_cards'] = Database::all(
+            'SELECT j.job_card_id, j.job_no, j.job_date, j.visit_type, j.status, g.generator_name, emp.full_name AS assigned_employee
+               FROM job_cards j JOIN customer_generators g ON g.generator_id = j.generator_id
+               LEFT JOIN employees emp ON emp.employee_id = j.assigned_employee_id
+              WHERE j.enquiry_id = ? ORDER BY j.job_date DESC, j.job_card_id DESC', [$id]);
         $e['history'] = Database::all(
             'SELECT h.*, emp.full_name AS changed_by_name FROM enquiry_history h
                LEFT JOIN employees emp ON emp.employee_id = h.changed_by
@@ -162,6 +171,7 @@ final class EnquiryController
                 throw new HttpException(422, 'Selected customer does not exist', ['customer_id' => 'Customer not found']);
             }
             $this->assertEmployee($data['assigned_employee_id'] ?? null);
+            $data = self::resolveLinks($data, (int) $data['customer_id']);
 
             $data['call_datetime'] ??= date('Y-m-d H:i:s');
             $data['status'] = !empty($data['assigned_employee_id']) && in_array($data['status'] ?? 'New', ['New', null], true)
@@ -204,6 +214,9 @@ final class EnquiryController
         $data = Validator::validate($req->all(), $rules, true);
         if (array_key_exists('assigned_employee_id', $data)) {
             $this->assertEmployee($data['assigned_employee_id']);
+        }
+        if (array_key_exists('site_id', $data) || array_key_exists('generator_id', $data)) {
+            $data = self::resolveLinks($data + ['site_id' => $old['site_id'], 'generator_id' => $old['generator_id']], (int) $old['customer_id']);
         }
 
         Database::transaction(function () use ($id, $old, $data, $req) {
@@ -373,6 +386,31 @@ final class EnquiryController
             'remind_at'     => $at,
             'message'       => "Follow up with customer on $code: $reason",
         ]);
+    }
+
+    /**
+     * Site and generator must belong to the enquiry's customer; a generator implies its site.
+     */
+    public static function resolveLinks(array $data, int $customerId): array
+    {
+        $siteId = !empty($data['site_id']) ? (int) $data['site_id'] : null;
+        $genId = !empty($data['generator_id']) ? (int) $data['generator_id'] : null;
+        if ($genId) {
+            $g = Database::one('SELECT customer_id, site_id FROM customer_generators WHERE generator_id = ?', [$genId]);
+            if (!$g || (int) $g['customer_id'] !== $customerId) {
+                throw new HttpException(422, 'Please correct the highlighted fields', ['generator_id' => 'That generator belongs to a different customer']);
+            }
+            if ($siteId && $g['site_id'] && (int) $g['site_id'] !== $siteId) {
+                throw new HttpException(422, 'Please correct the highlighted fields', ['generator_id' => 'That generator is at a different site']);
+            }
+            $siteId = $g['site_id'] ? (int) $g['site_id'] : $siteId;
+        }
+        if ($siteId && (int) Database::scalar('SELECT customer_id FROM customer_sites WHERE site_id = ?', [$siteId]) !== $customerId) {
+            throw new HttpException(422, 'Please correct the highlighted fields', ['site_id' => 'That site belongs to a different customer']);
+        }
+        $data['site_id'] = $siteId;
+        $data['generator_id'] = $genId;
+        return $data;
     }
 
     private function assertEmployee(?int $id): void

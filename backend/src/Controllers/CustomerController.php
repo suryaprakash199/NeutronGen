@@ -58,7 +58,15 @@ final class CustomerController
             [$c['customer_id']]
         );
         $c['generators'] = Database::all(
-            'SELECT * FROM customer_generators WHERE customer_id = ? ORDER BY generator_name', [$c['customer_id']]);
+            'SELECT g.*, s.site_name FROM customer_generators g LEFT JOIN customer_sites s ON s.site_id = g.site_id
+              WHERE g.customer_id = ? ORDER BY s.site_name, g.generator_name', [$c['customer_id']]);
+        $c['sites'] = Database::all(
+            'SELECT s.*, (SELECT COUNT(*) FROM customer_generators g WHERE g.site_id = s.site_id) AS generator_count
+               FROM customer_sites s WHERE s.customer_id = ? ORDER BY s.site_name', [$c['customer_id']]);
+        foreach ($c['sites'] as &$site) {
+            $site['generators'] = array_values(array_filter($c['generators'], fn($g) => (int) $g['site_id'] === (int) $site['site_id']));
+        }
+        unset($site);
         Response::json($c);
     }
 

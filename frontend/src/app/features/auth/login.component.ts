@@ -12,7 +12,8 @@ import { IconComponent } from '../../shared/icon.component';
   template: `
     <div class="wrap">
       <section class="hero">
-        <div class="brand"><span class="logo"><app-icon name="zap" [size]="20" [stroke]="2.4" /></span> neutron<b>gen</b></div>
+        <div class="brand"><span class="logo"><img src="nek-logo.svg" alt="NEK logo" width="54" height="54" /></span>
+          <span class="bname"><b>NEK</b><small>Neutron Energy Kenya Ltd.</small></span></div>
         <div class="pitch">
           <h1>Every customer call,<br />tracked to completion.</h1>
           <p>Register enquiries, assign them to your team, set follow-ups and never miss an overdue job again.</p>
@@ -22,7 +23,7 @@ import { IconComponent } from '../../shared/icon.component';
             <li><app-icon name="report" [size]="16" /> Daily, weekly &amp; monthly Excel reports</li>
           </ul>
         </div>
-        <small>Generator sales · maintenance · repair · spare parts</small>
+        <small>Generator Sales, Services and Spares · www.nek.co.ke</small>
       </section>
 
       <section class="panel">
@@ -51,8 +52,9 @@ import { IconComponent } from '../../shared/icon.component';
     .wrap { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
     .hero { padding: 40px 48px; color: #e9f5e4; display: flex; flex-direction: column; justify-content: space-between;
       background: radial-gradient(600px 400px at 90% 10%, rgba(184,233,134,.25), transparent 60%), linear-gradient(150deg, #1d4d2b, #0f2716); }
-    .brand { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 600; b { color: var(--lime); } }
-    .logo { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: rgba(255,255,255,.1); color: var(--lime); }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .logo { width: 66px; height: 66px; border-radius: 16px; display: grid; place-items: center; background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+    .bname { display: flex; flex-direction: column; line-height: 1.1; b { font-size: 26px; letter-spacing: .04em; color: #fff; } small { font-size: 13px; color: #bcd8b6; } }
     .pitch h1 { font-size: 38px; line-height: 1.15; color: #fff; letter-spacing: -.02em; }
     .pitch p { font-size: 16px; color: #bcd8b6; max-width: 440px; line-height: 1.55; }
     .pitch ul { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 12px; }

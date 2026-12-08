@@ -1,0 +1,175 @@
+<div class="toolbar no-print">
+  <b>Job card print preview</b>
+  <span>Use <b>Print → Save as PDF</b> to send it to the customer by email or WhatsApp.</span>
+  <button (click)="print()">🖨 Print / Save as PDF</button>
+  <button class="ghost" (click)="close()">Close</button>
+</div>
+
+@if (error()) { <p class="err no-print">{{ error() }}</p> }
+
+@if (jc(); as j) {
+  <!-- ======================= PAGE 1: FIELD SERVICE REPORT ======================= -->
+  <section class="sheet">
+    <ng-container *ngTemplateOutlet="letterhead" />
+    <div class="body">
+      <div class="title-row"><h1>FIELD SERVICE REPORT</h1><span class="no">{{ j.job_no }}</span></div>
+      <table class="kv">
+        <tr><th>Date:</th><td>{{ j.job_date | dt:'date' }}</td><th class="r">Visit:</th><td class="w">{{ j.visit_type }}</td></tr>
+        <tr><th>Customer's Name:</th><td colspan="3">{{ j.customer_name }}{{ j.company_name && j.company_name !== j.customer_name ? ' (' + j.company_name + ')' : '' }}</td></tr>
+        <tr><th>Address / Telephone:</th><td colspan="3">{{ j.customer_address || j.site_address || '' }}{{ j.site_town ? ', ' + j.site_town : '' }} · {{ j.customer_phone }}</td></tr>
+        <tr><th>Site:</th><td colspan="3">{{ j.site_name || '' }}{{ j.site_contact ? ' · Contact: ' + j.site_contact : '' }}</td></tr>
+        <tr><th>Machine Model, S/No:</th><td>{{ j.brand }} {{ j.model }} · {{ j.serial_number }}</td><th class="r">Kva:</th><td class="w">{{ num(j.kva_rating) }}{{ j.year_of_manufacture ? ' · YOM ' + j.year_of_manufacture : '' }}</td></tr>
+        <tr><th>Engine Make, Model &amp; S/No:</th><td colspan="3">{{ j.engine_model }}</td></tr>
+        <tr><th>CUSTOMER'S COMPLAINT:</th><td colspan="3">{{ j.customer_complaint }}</td></tr>
+      </table>
+
+      <div class="box">
+        <div class="rd-line">
+          <span>Volts LL <u>{{ r('volts_ll') }}</u></span><span>LN <u>{{ r('volts_ln') }}</u></span>
+          <span>Speed/Rpm <u>{{ r('speed_rpm') }}{{ r('frequency_hz') ? ' / ' + r('frequency_hz') + 'Hz' : '' }}</u></span>
+          <span>Avrg Load L1 <u>{{ r('load_l1') }}</u></span><span>L2 <u>{{ r('load_l2') }}</u></span><span>L3 <u>{{ r('load_l3') }}</u></span>
+        </div>
+        <div class="rd-line">
+          <span>Oil Pressure <u>{{ r('oil_pressure_bar') ? r('oil_pressure_bar') + ' bar' : '' }}</u></span>
+          <span>Coolant Temp <u>{{ r('coolant_temp_c') ? r('coolant_temp_c') + ' °C' : '' }}</u></span>
+          <span>Hrs <u>{{ num(j.hours_run) }}</u></span>
+          <span>Next Service <u>{{ num(j.next_service_hours) }}</u></span>
+          <span>OR Date <u>{{ j.next_service_date ? (j.next_service_date | dt:'date') : '' }}</u></span>
+        </div>
+        <div class="lbl">Comments</div>
+        <div class="ruled">
+          @for (l of lines(j.work_done, 12); track $index) { <div class="ln">{{ l }}</div> }
+        </div>
+      </div>
+
+      <div class="lbl">Customer's comments:</div>
+      <div class="ruled cc">
+        @for (l of lines(j.customer_comments, 2); track $index) { <div class="ln">{{ l }}</div> }
+        @if (stamp(); as s) { <img class="stamp" [src]="photoUrl(s.photo_id)" alt="Customer stamp" /> }
+      </div>
+
+      <table class="sign">
+        <tr><th>Customer's Contact person:</th><td>{{ j.customer_contact_name }}</td><th>Cell phone</th><td>{{ j.customer_contact_phone }}</td>
+          <th>Sign.</th><td class="sig">@if (j.customer_signature) { <img [src]="j.customer_signature" alt="Customer signature" /> }</td></tr>
+        <tr><th>NEK Engineer:</th><td>{{ j.assigned_employee }}</td><th></th><td></td>
+          <th>Sign</th><td class="sig">@if (j.engineer_signature) { <img [src]="j.engineer_signature" alt="Engineer signature" /> }</td></tr>
+      </table>
+      @if (j.status === 'Approved') { <p class="approved">Approved by {{ j.approved_by_name }} · {{ j.approved_at | dt }}</p> }
+    </div>
+    <ng-container *ngTemplateOutlet="footer" />
+  </section>
+
+  <!-- ======================= PAGE 2: TECHNICAL SERVICE CHECKLIST ======================= -->
+  <section class="sheet">
+    <ng-container *ngTemplateOutlet="letterhead" />
+    <div class="body">
+      <div class="title-row"><h1>TECHNICAL SERVICE CHECKLIST</h1><span class="no">{{ j.job_no }}</span></div>
+      <table class="kv tight">
+        <tr><th>DATE:</th><td>{{ j.job_date | dt:'date' }}</td><th class="r">Kva:</th><td class="w">{{ num(j.kva_rating) }}</td></tr>
+        <tr><th>CUSTOMER NAME:</th><td colspan="3">{{ j.customer_name }} · {{ j.site_name }}</td></tr>
+        <tr><th>MACHINE MODEL, S/NO:</th><td colspan="3">{{ j.brand }} {{ j.model }} · {{ j.serial_number }}</td></tr>
+        <tr><th>ENGINE MAKE, MODEL &amp; S/NO:</th><td colspan="3">{{ j.engine_model }}</td></tr>
+      </table>
+
+      <div class="chk-cols">
+        @for (col of [leftSections(), rightSections()]; track $index) {
+          <table class="chk">
+            <thead><tr><th>PART</th><th class="m">SAT</th><th class="m">UNSAT</th><th class="m">N/A</th></tr></thead>
+            <tbody>
+              @for (sec of col; track sec.key) {
+                <tr class="sec"><td colspan="4">{{ sec.title.toUpperCase() }}</td></tr>
+                @for (it of sec.items; track it.key) {
+                  <tr><td>{{ it.label }}</td>
+                    <td class="m">{{ c(it.key) === 'SAT' ? '✓' : '' }}</td>
+                    <td class="m bad">{{ c(it.key) === 'UNSAT' ? '✗' : '' }}</td>
+                    <td class="m">{{ c(it.key) === 'NA' ? 'N/A' : '' }}</td></tr>
+                }
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+
+      <div class="test-cols">
+        <table class="test">
+          <caption>TESTING</caption>
+          <tr><th>L1L2</th><td>{{ r('v_l1l2') }} Vac</td><th>Battery</th><td>{{ r('battery_vdc') }} Vdc</td></tr>
+          <tr><th>L1L3</th><td>{{ r('v_l1l3') }} Vac</td><th>Speed/freq</th><td>{{ r('speed_rpm') }}{{ r('frequency_hz') ? ' / ' + r('frequency_hz') : '' }}</td></tr>
+          <tr><th>L3L2</th><td>{{ r('v_l3l2') }} Vac</td><th>Temperature</th><td>{{ r('coolant_temp_c') ? r('coolant_temp_c') + ' °C' : '' }}</td></tr>
+          <tr><th>L1N</th><td>{{ r('v_l1n') }} Vac</td><th>Oil pressure</th><td>{{ r('oil_pressure_bar') ? r('oil_pressure_bar') + ' bar' : '' }}</td></tr>
+          <tr><th>L2N</th><td>{{ r('v_l2n') }} Vac</td><th>HRS</th><td>{{ num(j.hours_run) }}</td></tr>
+          <tr><th>L3N</th><td>{{ r('v_l3n') }} Vac</td><th></th><td></td></tr>
+        </table>
+        <table class="test">
+          <caption>LOAD</caption>
+          <tr><th></th><th>0 mins</th><th>10 mins</th><th>20 mins</th><th></th></tr>
+          @for (l of ['l1', 'l2', 'l3']; track l) {
+            <tr><th>{{ l.toUpperCase() }}</th><td>{{ r('lt_' + l + '_0') }}</td><td>{{ r('lt_' + l + '_10') }}</td><td>{{ r('lt_' + l + '_20') }}</td><td>Amps</td></tr>
+          }
+        </table>
+      </div>
+
+      <div class="lbl">Comments:</div>
+      <div class="ruled">@for (l of lines(j.technical_comments, 2); track $index) { <div class="ln">{{ l }}</div> }</div>
+      <table class="sign">
+        <tr><th>Technician's Name</th><td>{{ j.assigned_employee }}</td><th>Sign</th><td class="sig">@if (j.engineer_signature) { <img [src]="j.engineer_signature" alt="" /> }</td></tr>
+      </table>
+      <div class="lbl">Customer Comments:</div>
+      <div class="ruled">@for (l of lines(j.customer_comments, 1); track $index) { <div class="ln">{{ l }}</div> }</div>
+      <table class="sign">
+        <tr><th>Customer's Name</th><td>{{ j.customer_contact_name }}</td><th>Cell Phone</th><td>{{ j.customer_contact_phone }}</td>
+          <th>Sign</th><td class="sig">@if (j.customer_signature) { <img [src]="j.customer_signature" alt="" /> }</td></tr>
+      </table>
+    </div>
+    <ng-container *ngTemplateOutlet="footer" />
+  </section>
+
+  <!-- ======================= PAGE 3: PHOTOS ======================= -->
+  @if (workPhotos().length) {
+    <section class="sheet">
+      <ng-container *ngTemplateOutlet="letterhead" />
+      <div class="body">
+        <div class="title-row"><h1>SITE PHOTOS</h1><span class="no">{{ j.job_no }}</span></div>
+        <div class="photo-grid">
+          @for (p of workPhotos(); track p.photo_id) {
+            <figure><img [src]="photoUrl(p.photo_id)" alt="Work photo" /><figcaption>{{ p.caption || 'Photo ' + ($index + 1) }} · {{ p.created_at | dt }}</figcaption></figure>
+          }
+        </div>
+      </div>
+      <ng-container *ngTemplateOutlet="footer" />
+    </section>
+  }
+} @else if (!error()) {
+  <p class="no-print loading">Loading job card…</p>
+}
+
+<!-- ======================= Letterhead (header / footer) ======================= -->
+<ng-template #letterhead>
+  <header class="lh">
+    <svg class="corner tl" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 0 H300 C200 10 80 70 0 200 Z" fill="#b5251c" />
+      <path d="M300 0 C200 10 80 70 0 200" fill="none" stroke="#f2b8a8" stroke-width="5" />
+    </svg>
+    <div class="lh-right">
+      <div class="lh-name"><img src="nek-logo.svg" alt="" class="lh-logo" /><span><b>N</b>eutron <b>E</b>nergy <b>K</b>enya Ltd.</span></div>
+      <div class="lh-addr">
+        Gdn 20, Omega Business Park, Babadogo<br />
+        P.O. Box 205 - 00623 Nairobi, Kenya<br />
+        Contact No.: +254 722 402 550 / +254 797 300 003<br />
+        Email: kumar&#64;nek.co.ke / p.kumar&#64;nek.co.ke<br />
+        accounts&#64;nek.co.ke
+      </div>
+    </div>
+  </header>
+</ng-template>
+<ng-template #footer>
+  <footer class="lf">
+    <svg class="corner bl" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 0 C70 80 170 110 300 120 H0 Z" fill="#b5251c" /><path d="M0 0 C70 80 170 110 300 120" fill="none" stroke="#f2b8a8" stroke-width="5" />
+    </svg>
+    <svg class="corner br" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M300 0 C230 80 130 110 0 120 H300 Z" fill="#b5251c" /><path d="M300 0 C230 80 130 110 0 120" fill="none" stroke="#f2b8a8" stroke-width="5" />
+    </svg>
+    <div class="lf-text"><b>Generator Sales, Services and Spares</b><span>www.nek.co.ke</span></div>
+  </footer>
+</ng-template>

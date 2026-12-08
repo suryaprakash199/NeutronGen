@@ -39,6 +39,9 @@ import { IconComponent } from '../../shared/icon.component';
           <li><app-icon name="users" [size]="16" /> Customers are matched by phone number (local or +254 format) so the same customer is never registered twice.</li>
           <li><app-icon name="alarm" [size]="16" /> Follow-up reminders fire at the follow-up time; task reminders fire 2 hours before the deadline.</li>
           <li><app-icon name="download" [size]="16" /> Enquiry lists and daily / weekly / monthly reports export to Excel.</li>
+          <li><app-icon name="mapPin" [size]="16" /> A customer can have several <b>sites</b>; every generator belongs to one site.</li>
+          <li><app-icon name="clipboard" [size]="16" /> A <b>job card</b> can only be marked completed with the work done, at least one photo, the engineer's signature and the customer's signature or stamp photo. Service and Maintenance visits also need the full checklist. A manager then approves it or returns it for correction.</li>
+          <li><app-icon name="edit" [size]="16" /> Post your <b>Daily Work</b> update every working day. You can edit it the same day only. If you haven't posted by 6:00 PM you get a reminder.</li>
         </ul>
       </div>
     </div>`,
@@ -59,6 +62,7 @@ export class HelpComponent {
     { t: 'Assign & schedule', d: 'Assign an employee, set the expected completion date and a follow-up time. The employee is notified.' },
     { t: 'Create tasks', d: 'Break the work into tasks with deadlines. Employees update progress and record work performed.' },
     { t: 'Track to completion', d: 'Dashboard, reminders and overdue alerts keep every enquiry moving until all tasks are done.' },
+    { t: 'Job card on site', d: 'For generator visits, open a job card from the enquiry or task, fill it on your phone, add photos and signatures, then mark it completed.' },
     { t: 'Complete & close', d: 'Record work performed, confirm completion, capture the customer rating and close the enquiry.' },
   ];
 }

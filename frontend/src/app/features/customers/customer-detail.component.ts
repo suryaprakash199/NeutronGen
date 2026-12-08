@@ -8,14 +8,15 @@ import { IconComponent } from '../../shared/icon.component';
 import { DtPipe } from '../../shared/pipes';
 import { CustomerFormComponent } from './customer-form.component';
 import { GeneratorFormComponent } from '../generators/generator-form.component';
+import { SiteFormComponent } from './site-form.component';
 import { GeneratorViewComponent } from '../generators/generator-view.component';
-import { Generator } from '../../core/models';
+import { Generator, Site } from '../../core/models';
 import { AuthService } from '../../core/auth.service';
 
 @Component({
   selector: 'app-customer-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, IconComponent, BadgeComponent, DtPipe, CustomerFormComponent, GeneratorFormComponent, GeneratorViewComponent],
+  imports: [RouterLink, IconComponent, BadgeComponent, DtPipe, CustomerFormComponent, GeneratorFormComponent, GeneratorViewComponent, SiteFormComponent],
   template: `
     @if (c(); as c) {
       <div class="page-head">
@@ -48,21 +49,52 @@ import { AuthService } from '../../core/auth.service';
       </div>
 
       <div class="card gens">
-        <div class="card-head"><h2><app-icon name="generator" [size]="18" /> Generators ({{ c.generators?.length ?? 0 }})</h2>
-          <button class="btn sm" (click)="editGen.set(null); genForm.set(true)"><app-icon name="plus" [size]="14" /> Add generator</button></div>
-        <div class="gen-grid">
-          @for (g of c.generators; track g.generator_id) {
-            <button class="gen" (click)="viewGen.set(withCustomer(g, c))">
-              <div class="gen-top"><b>{{ g.generator_name }}</b><span class="badge" [class]="'badge g-' + g.status.toLowerCase().replace(' ', '-')">{{ g.status }}</span></div>
-              <span class="muted small">{{ g.brand }} {{ g.model }}{{ g.kva_rating ? ' · ' + (+g.kva_rating) + ' kVA' : '' }}</span>
-              <div class="pns">
-                <span>Air <b>{{ g.air_filter_part_no || '—' }}</b></span>
-                <span>Oil <b>{{ g.oil_filter_part_no || '—' }}</b></span>
-                <span>Fuel <b>{{ g.fuel_filter_part_no || '—' }}</b></span>
+        <div class="card-head">
+          <h2><app-icon name="mapPin" [size]="18" /> Sites &amp; generators
+            <span class="muted small">({{ c.sites?.length ?? 0 }} sites · {{ c.generators?.length ?? 0 }} generators)</span></h2>
+          <button class="btn sm primary" (click)="editSite.set(null); siteForm.set(true)"><app-icon name="plus" [size]="14" /> Add site</button>
+        </div>
+        <div class="sites">
+          @for (s of c.sites; track s.site_id) {
+            <section class="site">
+              <div class="site-head">
+                <div class="site-title">
+                  <span class="pin"><app-icon name="mapPin" [size]="16" /></span>
+                  <div>
+                    <b>{{ s.site_name }}</b>
+                    <div class="muted small">{{ siteAddress(s) }}
+                      @if (s.contact_person || s.contact_phone) { · {{ s.contact_person }} @if (s.contact_phone) { <a [href]="'tel:' + s.contact_phone">{{ s.contact_phone }}</a> } }</div>
+                  </div>
+                </div>
+                <div class="site-actions">
+                  @if (s.maps_url) { <a class="btn ghost sm" [href]="s.maps_url" target="_blank" rel="noopener"><app-icon name="mapPin" [size]="14" /> Map</a> }
+                  <button class="btn ghost sm" (click)="editSite.set(s); siteForm.set(true)"><app-icon name="edit" [size]="14" /> Edit</button>
+                  @if (auth.isManager() && !s.generators?.length) {
+                    <button class="btn ghost sm icon del" (click)="deleteSite(s)" [attr.aria-label]="'Delete site ' + s.site_name"><app-icon name="trash" [size]="14" /></button>
+                  }
+                </div>
               </div>
-              <span class="small muted">Oil {{ g.oil_capacity_litres ? +g.oil_capacity_litres + ' L' : '—' }} · Coolant {{ g.coolant_capacity_litres ? +g.coolant_capacity_litres + ' L' : '—' }} · Next service {{ g.next_service_date | dt:'date' }}</span>
-            </button>
-          } @empty { <p class="muted small" style="margin:0">No generators registered for this customer yet.</p> }
+              <div class="gen-grid">
+                @for (g of s.generators; track g.generator_id) {
+                  <button class="gen" (click)="viewGen.set(withCustomer(g, c))">
+                    <div class="gen-top"><b>{{ g.generator_name }}</b><span class="badge" [class]="'badge g-' + g.status.toLowerCase().replace(' ', '-')">{{ g.status }}</span></div>
+                    <span class="muted small">{{ g.brand }} {{ g.model }}{{ g.kva_rating ? ' · ' + (+g.kva_rating) + ' kVA' : '' }}{{ g.year_of_manufacture ? ' · YOM ' + g.year_of_manufacture : '' }}</span>
+                    <div class="pns">
+                      <span>Air <b>{{ g.air_filter_part_no || '—' }}</b></span>
+                      <span>Oil <b>{{ g.oil_filter_part_no || '—' }}</b></span>
+                      <span>Fuel <b>{{ g.fuel_filter_part_no || '—' }}</b></span>
+                    </div>
+                    <span class="small muted">Oil {{ g.oil_capacity_litres ? +g.oil_capacity_litres + ' L' : '—' }} · Coolant {{ g.coolant_capacity_litres ? +g.coolant_capacity_litres + ' L' : '—' }} · Next service {{ g.next_service_date | dt:'date' }}</span>
+                  </button>
+                }
+                <button class="gen add" (click)="addGenAt.set(s); editGen.set(null); genForm.set(true)">
+                  <app-icon name="plus" [size]="18" /><span>Add generator at this site</span>
+                </button>
+              </div>
+            </section>
+          } @empty {
+            <div class="empty"><app-icon name="mapPin" [size]="30" />No sites yet. Add the customer's first site, then its generators.</div>
+          }
         </div>
       </div>
 
@@ -91,7 +123,10 @@ import { AuthService } from '../../core/auth.service';
         <app-generator-view [generator]="v" (closed)="viewGen.set(null)" (editClicked)="editGen.set(v); viewGen.set(null); genForm.set(true)" (deleteClicked)="deleteGen(v)" />
       }
       @if (genForm()) {
-        <app-generator-form [generator]="editGen()" [customer]="editGen() ? null : c" (saved)="genForm.set(false); load()" (cancelled)="genForm.set(false)" />
+        <app-generator-form [generator]="editGen()" [customer]="editGen() ? null : c" [site]="editGen() ? null : addGenAt()" (saved)="genForm.set(false); load()" (cancelled)="genForm.set(false)" />
+      }
+      @if (siteForm()) {
+        <app-site-form [customerId]="c.customer_id" [customerName]="c.customer_name" [site]="editSite()" (saved)="siteForm.set(false); load()" (cancelled)="siteForm.set(false)" />
       }
     } @else { <div class="spinner"></div> }`,
   styles: `
@@ -99,6 +134,14 @@ import { AuthService } from '../../core/auth.service';
     .top { grid-template-columns: 1.4fr 1fr; margin-bottom: 16px; }
     @media (max-width: 860px) { .top { grid-template-columns: 1fr; } }
     .gens { margin-bottom: 16px; }
+    .sites { display: flex; flex-direction: column; gap: 14px; }
+    .site { border: 1px solid var(--border); border-radius: 14px; padding: 12px; background: #fbfdfa; }
+    .site-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .site-title { display: flex; gap: 10px; align-items: flex-start; b { font-size: 15px; } }
+    .pin { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--green-100); color: var(--green-700); flex-shrink: 0; }
+    .site-actions { display: flex; gap: 4px; align-items: center; }
+    .del { color: var(--faint); } .del:hover { color: var(--red); background: var(--red-bg); }
+    .gen.add { align-items: center; justify-content: center; flex-direction: row; color: var(--green-700); border-style: dashed; min-height: 70px; font-weight: 500; }
     .gen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
     .gen { text-align: left; font-family: var(--font); background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; cursor: pointer;
       display: flex; flex-direction: column; gap: 6px; &:hover { border-color: var(--green-300); background: var(--green-50); } }
@@ -121,11 +164,21 @@ export class CustomerDetailComponent implements OnInit {
   protected viewGen = signal<Generator | null>(null);
   protected editGen = signal<Generator | null>(null);
   protected genForm = signal(false);
+  protected siteForm = signal(false);
+  protected editSite = signal<Site | null>(null);
+  protected addGenAt = signal<Site | null>(null);
 
   ngOnInit() { this.load(); }
 
   protected withCustomer(g: Generator, c: Customer): Generator {
     return { ...g, customer_name: c.customer_name, phone_number: c.phone_number, company_name: c.company_name };
+  }
+
+  protected siteAddress(s: Site) { return [s.address, s.town].filter(Boolean).join(', ') || 'No address yet'; }
+
+  protected deleteSite(s: Site) {
+    if (!confirm(`Delete site "${s.site_name}"?`)) return;
+    this.api.deleteSite(s.site_id).subscribe({ next: r => { this.toast.success(r.message); this.load(); }, error: e => this.toast.fromError(e) });
   }
 
   protected deleteGen(g: Generator) {

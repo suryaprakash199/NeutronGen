@@ -217,6 +217,16 @@ That's it. `update.sh`:
 
 Users may need to refresh their browser once to get the new version.
 
+### Update 004: sites, job cards, daily work (December 2026)
+This update adds a database migration (`004_sites_jobcards_daily.sql`) and a **photo folder**.
+- `update.sh` applies the migration automatically. It moves every existing generator into a site named after its old *site location* (or "Main Site"), so nothing is lost.
+- Photos are stored in `backend/storage/`. It must be **writable by the web server** and **backed up**:
+  ```bash
+  sudo chown -R www-data:www-data /var/www/neutrongen/backend/storage
+  ```
+  `backup.sh` now also saves a `neutrongen-files-*.tar.gz` of the photos next to the database backup. Copy both off the server.
+- Allow phone photos to upload: in `php.ini`, set `upload_max_filesize = 10M` and `post_max_size = 12M` (the app shrinks photos to about 300 KB before sending, so this is only a safety margin).
+
 ### On your Windows PC after `git pull`
 Instead of importing SQL files in phpMyAdmin, run:
 ```
@@ -308,6 +318,13 @@ This is possible but more manual:
 2. Upload `backend/` **outside** `public_html` (e.g. `~/neutrongen-backend/`), and put `backend/public/` content in `public_html/api/`. Then edit `public_html/api/index.php` so it points to the backend folder: `require '/home/USER/neutrongen-backend/src/autoload.php'`, and `routes.php` the same way.
 3. Create the database in cPanel → MySQL Databases, and import `schema.sql` in phpMyAdmin.
 4. Add the reminder cron in cPanel → Cron Jobs.
-5. Use cPanel's backup tools for the database.
+5. Use cPanel's backup tools for the database **and** the `neutrongen-backend/storage/` folder (job card and daily work photos).
+
+**Updating a cPanel install (e.g. crm.nek.co.ke) to a new version:**
+1. **Database:** in cPanel → Terminal run `php ~/neutrongen-backend/database/migrate.php`. If you have no Terminal: open phpMyAdmin, select your database, then *Import* each new file from `backend/database/migrations/` (for this release `004_sites_jobcards_daily.sql`). Delete its `USE neutrongen;` line first.
+2. **Backend:** upload the changed `backend/src/`, `backend/routes.php` and `backend/database/` to `~/neutrongen-backend/`. Create `~/neutrongen-backend/storage/` (permissions 755) if it doesn't exist.
+3. **Frontend:** on your PC run `npm run build`, then upload the contents of `frontend/dist/frontend/browser/` to the subdomain's folder (keep its `.htaccess` and `api/` folder).
+4. In cPanel → *Select PHP Version* → *Options*, set `upload_max_filesize` to 10M and `post_max_size` to 12M.
+5. Open the site and press `Ctrl+F5`.
 
 Every update then means repeating the upload by hand, which is why a VPS with `update.sh` is recommended.

@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, of } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { toLocalInput, todayISO } from '../../core/download';
-import { CATEGORIES, Customer, Employee, PRIORITIES } from '../../core/models';
+import { CATEGORIES, Customer, Employee, Generator, PRIORITIES, Site } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
 
@@ -64,14 +64,42 @@ export class EnquiryFormComponent implements OnInit {
     ).subscribe(c => this.phoneMatch.set(c));
 
     const cid = Number(this.route.snapshot.queryParamMap.get('customer'));
-    if (cid) this.api.customer(cid).subscribe(c => this.selected.set(c));
+    const gid = Number(this.route.snapshot.queryParamMap.get('generator'));
+    if (cid) this.api.customer(cid).subscribe(c => { this.selected.set(c); this.applyCustomerDetails(c, gid || null); });
   }
 
   onSearch(q: string) { this.search$.next(q); }
   onPhone(p: string) { this.phone$.next(p); }
 
+  // ---- site & generator (optional) ----
+  protected sites = signal<Site[]>([]);
+  protected generators = signal<Generator[]>([]);
+  protected siteId: number | null = null;
+  protected generatorId: number | null = null;
+  protected siteFilter = signal<number | null>(null);
+  protected genPick = signal<number | null>(null);
+  protected siteGenerators = computed(() => this.generators().filter(g => !this.siteFilter() || g.site_id === this.siteFilter()));
+  protected chosenGenerator = computed(() => this.generators().find(g => g.generator_id === this.genPick()) ?? null);
+
+  private applyCustomerDetails(c: Customer, generatorId: number | null = null) {
+    this.sites.set(c.sites ?? []);
+    this.generators.set(c.generators ?? []);
+    this.siteId = null; this.generatorId = null; this.siteFilter.set(null); this.genPick.set(null);
+    if (generatorId) { this.generatorId = generatorId; this.onGenerator(); }
+  }
+  onSite() {
+    this.siteFilter.set(this.siteId);
+    if (this.generatorId && this.chosenGenerator()?.site_id !== this.siteId) { this.generatorId = null; this.genPick.set(null); }
+  }
+  onGenerator() {
+    this.genPick.set(this.generatorId);
+    const g = this.chosenGenerator();
+    if (g?.site_id) { this.siteId = g.site_id; this.siteFilter.set(g.site_id); }
+  }
+
   pick(c: Customer) {
     this.selected.set(c);
+    this.api.customer(c.customer_id).subscribe(full => this.applyCustomerDetails(full));
     this.results.set([]);
     this.customerSearch = '';
     this.phoneMatch.set(null);
@@ -124,7 +152,11 @@ export class EnquiryFormComponent implements OnInit {
       follow_up_date: this.e.follow_up_date || null,
       expected_completion_date: this.e.expected_completion_date || null,
     };
-    if (this.mode() === 'existing') body['customer_id'] = this.selected()!.customer_id;
+    if (this.mode() === 'existing') {
+      body['customer_id'] = this.selected()!.customer_id;
+      body['site_id'] = this.siteId;
+      body['generator_id'] = this.generatorId;
+    }
     else body['customer'] = this.customer;
     if (this.addTask() && this.task.title.trim()) body['create_task'] = this.task;
 

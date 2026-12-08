@@ -23,10 +23,10 @@
   background: linear-gradient(180deg, rgba(255,255,255,.75), rgba(240,247,238,.6));
   border-right: 1px solid rgba(211, 221, 210, .7);
 }
-.brand { display: flex; align-items: center; gap: 9px; padding: 2px 6px 4px; height: 36px; }
-.logo { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--lime);
-  background: linear-gradient(135deg, var(--green-700), var(--green-900)); flex-shrink: 0; }
-.brand-name { font-size: 22px; font-weight: 700; letter-spacing: -.04em; color: var(--green-900); }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 4px 4px; height: 40px; text-decoration: none;
+  &:hover { text-decoration: none; } }
+.logo { width: 38px; height: 38px; flex-shrink: 0; display: block; }
+.brand-name { font-size: 23px; font-weight: 800; letter-spacing: .02em; color: #d8140b; }
 
 .pill-link, .new-call {
   display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 12px; border-radius: 11px;

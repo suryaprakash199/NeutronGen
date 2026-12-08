@@ -7,7 +7,9 @@ employees 1───* enquiries (assigned_employee_id, created_by, closed_by)
 employees 1───* tasks (assigned_employee_id)
 employees 1───* reminders, notifications, enquiry_history (changed_by), auth_tokens
 customers 1───* enquiries
-customers 1───* customer_generators
+customers 1───* customer_sites 1───* customer_generators
+customer_generators 1───* job_cards 1───* job_card_photos
+employees 1───* daily_updates 1───* daily_update_replies
 enquiries 1───* tasks, reminders, notifications, enquiry_history
 tasks     1───* reminders, notifications
 ```
@@ -18,10 +20,15 @@ tasks     1───* reminders, notifications
 | `auth_tokens` | Login sessions | `token_hash` UNIQUE, `expires_at`, FK → employees (cascade) |
 | `customers` | Customer register | `customer_id` PK, `phone_number` UNIQUE (stops duplicates), name/company/email/location/address, `created_at` |
 | `customer_generators` | Customer equipment register | FK customer (restrict), `generator_name`, brand/model/`kva_rating`, `serial_number` UNIQUE, `engine_model`, `air_filter_part_no`, `oil_filter_part_no`, `fuel_filter_part_no`, `fuel_water_separator_part_no`, `oil_capacity_litres`, `coolant_capacity_litres`, `fuel_tank_capacity_litres`, `battery_spec`, `site_location`, `installation_date`, `running_hours`, `last_service_date`, `next_service_date`, `warranty_expiry`, `status`, `notes` |
+| `customer_sites` | Customer locations | FK customer (restrict), `site_name` (UNIQUE per customer), `address`, `town`, `maps_url`, `contact_person`, `contact_phone`, `notes`. Migration 004 creates one site per existing generator location and links the generators |
+| `job_cards` | Field service report per generator visit | `job_no` UNIQUE (JC-YYYY-00001), FK generator (restrict), `site_id`, `customer_id`, `enquiry_id`, `task_id`, `visit_type`, `status` (Open/In Progress/Completed/Approved), `assigned_employee_id`, `job_date`, `readings` JSON, `checklist` JSON (`item_key → SAT/UNSAT/NA`), `hours_run`, `next_service_hours/date`, `work_done`, comments, contact, `customer_signature`/`engineer_signature` (PNG data URL), `completed_at`, `approved_at/by`, `review_notes` |
+| `job_card_photos` | Photos for a job card | FK job card (cascade), `kind` (Work/Stamp), `file_path` (relative to storage), size, width/height, `uploaded_by` |
+| `daily_updates` | Staff daily work log | FK employee, `work_date`, `sites_visited`, `work_done`, `issues`, `plan_tomorrow`, `photo_path` |
+| `daily_update_replies` | Comments on an update | FK update (cascade), `employee_id`, `comment` |
 | `enquiries` | One row per call | `enquiry_code` UNIQUE (ENQ-YYYY-00001), FK customer (restrict), `category`, `reason_for_call`, `priority`, `status`, `assigned_employee_id`, `expected_completion_date`, `follow_up_date`, `work_performed`, `completion_notes`, `actual_completion_date`, `completion_confirmed`, `closed_at/closed_by`, `customer_rating` (1-5, CHECK), `customer_feedback` |
 | `tasks` | Work items for an enquiry | FK enquiry (cascade), `assigned_employee_id`, `deadline`, `follow_up_at`, `status` (Pending/In Progress/Completed/Overdue/Cancelled), `progress` 0-100 (CHECK), `work_performed`, `completed_at`, `overdue_notified_at` |
 | `reminders` | Scheduled follow-ups / due reminders | `reminder_type`, `remind_at`, `status` (Scheduled/Sent/Dismissed), `sent_at` |
-| `notifications` | In-app (+email) alerts | `type`, `title`, `message`, `is_read`, `read_at`, `email_sent` |
+| `notifications` | In-app (+email) alerts | `type` (incl. JobCard, DailyUpdate), `title`, `message`, `link` (page to open), `is_read`, `read_at`, `email_sent` |
 | `enquiry_history` | Audit trail | `action`, `old_status`, `new_status`, `details`, `changed_by`, `changed_at` |
 
 ### Indexes
@@ -34,3 +41,6 @@ tasks     1───* reminders, notifications
 - Customers: `customer_name`, `email`, plus UNIQUE `phone_number`.
 
 Phone numbers are normalised before saving (digits plus an optional leading `+`). Duplicate detection also compares the last 9 digits, so local and international formats of the same number match.
+
+### Photo storage
+Photos are **files**, not database rows: they are saved under `backend/storage/` (or `STORAGE_PATH`), in `jobcards/YYYY/MM/` and `daily/YYYY/MM/`, outside the web root. The API serves them only to signed-in users who are allowed to see the job card or update. Back up this folder together with the database (`deploy/backup.sh` does both).
