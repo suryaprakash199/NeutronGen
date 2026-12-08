@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 
-use App\Controllers\{AuthController, CustomerController, DashboardController, EmployeeController, EnquiryController, GeneratorController,
+use App\Controllers\{AuthController, CustomerController, DailyUpdateController, DashboardController, EmployeeController, EnquiryController,
+    GeneratorController, JobCardController, SiteController,
     NotificationController, ReminderController, ReportController, TaskController};
 use App\Core\Router;
 
@@ -22,6 +23,7 @@ $r->get('/api/dashboard', [DashboardController::class, 'index']);
 $r->get('/api/employees',       [EmployeeController::class, 'index']);
 $r->post('/api/employees',      [EmployeeController::class, 'store'], $admins);
 $r->put('/api/employees/{id}',  [EmployeeController::class, 'update'], $admins);
+$r->get('/api/employees/{id}/profile', [EmployeeController::class, 'profile']);
 
 // Customers
 $r->get('/api/customers',         [CustomerController::class, 'index']);
@@ -29,6 +31,35 @@ $r->get('/api/customers/lookup',  [CustomerController::class, 'lookup']);
 $r->get('/api/customers/{id}',    [CustomerController::class, 'show']);
 $r->post('/api/customers',        [CustomerController::class, 'store']);
 $r->put('/api/customers/{id}',    [CustomerController::class, 'update']);
+
+// Customer sites
+$r->get('/api/sites',          [SiteController::class, 'index']);
+$r->get('/api/sites/{id}',     [SiteController::class, 'show']);
+$r->post('/api/sites',         [SiteController::class, 'store']);
+$r->put('/api/sites/{id}',     [SiteController::class, 'update']);
+$r->delete('/api/sites/{id}',  [SiteController::class, 'destroy'], $managers);
+
+// Job cards
+$r->get('/api/job-cards/template',                  [JobCardController::class, 'template']);
+$r->get('/api/job-cards/photos/{photoId}',          [JobCardController::class, 'photo']);
+$r->get('/api/job-cards',                           [JobCardController::class, 'index']);
+$r->get('/api/job-cards/{id}',                      [JobCardController::class, 'show']);
+$r->post('/api/job-cards',                          [JobCardController::class, 'store']);
+$r->put('/api/job-cards/{id}',                      [JobCardController::class, 'update']);
+$r->post('/api/job-cards/{id}/photos',              [JobCardController::class, 'uploadPhoto']);
+$r->delete('/api/job-cards/{id}/photos/{photoId}',  [JobCardController::class, 'deletePhoto']);
+$r->post('/api/job-cards/{id}/complete',            [JobCardController::class, 'complete']);
+$r->post('/api/job-cards/{id}/approve',             [JobCardController::class, 'approve'], $managers);
+$r->post('/api/job-cards/{id}/return',              [JobCardController::class, 'sendBack'], $managers);
+$r->delete('/api/job-cards/{id}',                   [JobCardController::class, 'destroy'], $managers);
+
+// Daily work updates
+$r->get('/api/daily-updates',                 [DailyUpdateController::class, 'index']);
+$r->get('/api/daily-updates/export',          [DailyUpdateController::class, 'export']);
+$r->get('/api/daily-updates/photos/{id}',     [DailyUpdateController::class, 'photo']);
+$r->post('/api/daily-updates',                [DailyUpdateController::class, 'store']);
+$r->put('/api/daily-updates/{id}',            [DailyUpdateController::class, 'update']);
+$r->post('/api/daily-updates/{id}/replies',   [DailyUpdateController::class, 'reply']);
 
 // Customer generators (equipment register)
 $r->get('/api/generators',         [GeneratorController::class, 'index']);

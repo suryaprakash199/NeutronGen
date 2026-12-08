@@ -15,7 +15,8 @@ final class NotificationService
         string $message,
         ?int $enquiryId = null,
         ?int $taskId = null,
-        ?int $reminderId = null
+        ?int $reminderId = null,
+        ?string $link = null
     ): int {
         $emailSent = 0;
         if (MailService::enabled()) {
@@ -27,6 +28,7 @@ final class NotificationService
             'enquiry_id'  => $enquiryId,
             'task_id'     => $taskId,
             'reminder_id' => $reminderId,
+            'link'        => $link,
             'type'        => $type,
             'title'       => mb_substr($title, 0, 150),
             'message'     => mb_substr($message, 0, 500),
@@ -35,12 +37,12 @@ final class NotificationService
     }
 
     /** Notify every active Admin/Manager (e.g. on closure or escalation). */
-    public static function notifyManagers(string $type, string $title, string $message, ?int $enquiryId = null, ?int $exceptId = null): void
+    public static function notifyManagers(string $type, string $title, string $message, ?int $enquiryId = null, ?int $exceptId = null, ?string $link = null): void
     {
         $ids = Database::all("SELECT employee_id FROM employees WHERE is_active = 1 AND role IN ('Admin','Manager')");
         foreach ($ids as $row) {
             if ((int) $row['employee_id'] !== $exceptId) {
-                self::notify((int) $row['employee_id'], $type, $title, $message, $enquiryId);
+                self::notify((int) $row['employee_id'], $type, $title, $message, $enquiryId, null, null, $link);
             }
         }
     }

@@ -3,7 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  AppNotification, Customer, Dashboard, Employee, Enquiry, Generator, GeneratorPage, HistoryEntry, Paged, Reminder, Report, Task,
+  AppNotification, Customer, DailyUpdate, DailyUpdatePage, Dashboard, Employee, EmployeeProfile, Enquiry, Generator, GeneratorPage,
+  HistoryEntry, JobCard, JobCardPage, JobCardPhoto, JobCardTemplate, Paged, Reminder, Report, Site, Task,
 } from './models';
 
 type Query = Record<string, string | number | boolean | null | undefined>;
@@ -36,6 +37,50 @@ export class ApiService {
   lookupCustomer(phone: string) { return this.http.get<Customer | null>(`${this.base}/customers/lookup`, { params: this.params({ phone }) }); }
   createCustomer(body: Partial<Customer>) { return this.http.post<Customer>(`${this.base}/customers`, body); }
   updateCustomer(id: number, body: Partial<Customer>) { return this.http.put<Customer>(`${this.base}/customers/${id}`, body); }
+
+  // Sites
+  sites(q: Query) { return this.http.get<Site[]>(`${this.base}/sites`, { params: this.params(q) }); }
+  site(id: number) { return this.http.get<Site>(`${this.base}/sites/${id}`); }
+  createSite(body: Partial<Site>) { return this.http.post<Site>(`${this.base}/sites`, body); }
+  updateSite(id: number, body: Partial<Site>) { return this.http.put<Site>(`${this.base}/sites/${id}`, body); }
+  deleteSite(id: number) { return this.http.delete<{ message: string }>(`${this.base}/sites/${id}`); }
+
+  // Job cards
+  jobCardTemplate() { return this.http.get<JobCardTemplate>(`${this.base}/job-cards/template`); }
+  jobCards(q: Query) { return this.http.get<JobCardPage>(`${this.base}/job-cards`, { params: this.params(q) }); }
+  jobCard(id: number) { return this.http.get<JobCard>(`${this.base}/job-cards/${id}`); }
+  createJobCard(body: Record<string, unknown>) { return this.http.post<JobCard>(`${this.base}/job-cards`, body); }
+  saveJobCard(id: number, body: Record<string, unknown>) { return this.http.put<JobCard>(`${this.base}/job-cards/${id}`, body); }
+  uploadJobCardPhoto(id: number, file: Blob, kind: 'Work' | 'Stamp', caption = '') {
+    const fd = new FormData();
+    fd.append('photo', file, 'photo.jpg');
+    fd.append('kind', kind);
+    fd.append('caption', caption);
+    return this.http.post<JobCardPhoto>(`${this.base}/job-cards/${id}/photos`, fd);
+  }
+  deleteJobCardPhoto(id: number, photoId: number) { return this.http.delete(`${this.base}/job-cards/${id}/photos/${photoId}`); }
+  completeJobCard(id: number) { return this.http.post<JobCard>(`${this.base}/job-cards/${id}/complete`, {}); }
+  approveJobCard(id: number, notes = '') { return this.http.post<JobCard>(`${this.base}/job-cards/${id}/approve`, { notes }); }
+  returnJobCard(id: number, notes: string) { return this.http.post<JobCard>(`${this.base}/job-cards/${id}/return`, { notes }); }
+  deleteJobCard(id: number) { return this.http.delete<{ message: string }>(`${this.base}/job-cards/${id}`); }
+  /** <img> URL for a protected photo (token in query string; images can't send headers). */
+  jobCardPhotoUrl(photoId: number, token: string | null) { return `${this.base}/job-cards/photos/${photoId}?token=${token ?? ''}`; }
+
+  // Daily work updates
+  dailyUpdates(q: Query) { return this.http.get<DailyUpdatePage>(`${this.base}/daily-updates`, { params: this.params(q) }); }
+  postDailyUpdate(body: Record<string, string>, photo?: Blob | null) {
+    if (photo) {
+      const fd = new FormData();
+      Object.entries(body).forEach(([k, v]) => fd.append(k, v ?? ''));
+      fd.append('photo', photo, 'photo.jpg');
+      return this.http.post<DailyUpdate>(`${this.base}/daily-updates`, fd);
+    }
+    return this.http.post<DailyUpdate>(`${this.base}/daily-updates`, body);
+  }
+  editDailyUpdate(id: number, body: Record<string, string>) { return this.http.put<DailyUpdate>(`${this.base}/daily-updates/${id}`, body); }
+  replyDailyUpdate(id: number, comment: string) { return this.http.post<DailyUpdate>(`${this.base}/daily-updates/${id}/replies`, { comment }); }
+  dailyPhotoUrl(id: number, token: string | null) { return `${this.base}/daily-updates/photos/${id}?token=${token ?? ''}`; }
+  employeeProfile(id: number) { return this.http.get<EmployeeProfile>(`${this.base}/employees/${id}/profile`); }
 
   // Customer generators
   generators(q: Query) { return this.http.get<GeneratorPage>(`${this.base}/generators`, { params: this.params(q) }); }
@@ -87,7 +132,7 @@ export class ApiService {
   report(q: Query) { return this.http.get<Report>(`${this.base}/reports`, { params: this.params(q) }); }
 
   /** Downloads an .xlsx from an export endpoint (auth header added by interceptor). */
-  download(path: 'reports/export' | 'enquiries/export' | 'generators/export', q: Query, fallbackName: string) {
+  download(path: 'reports/export' | 'enquiries/export' | 'generators/export' | 'daily-updates/export', q: Query, fallbackName: string) {
     return this.http.get(`${this.base}/${path}`, { params: this.params(q), responseType: 'blob', observe: 'response' });
   }
 }

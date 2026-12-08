@@ -50,7 +50,7 @@ import { GeneratorViewComponent } from './generator-view.component';
       <div class="table-wrap">
         <table class="table">
           <thead><tr>
-            <th>Generator</th><th>Customer</th><th>Air filter</th><th>Oil filter</th><th>Fuel filter</th>
+            <th>Generator</th><th>Customer / Site</th><th>Air filter</th><th>Oil filter</th><th>Fuel filter</th>
             <th>Oil / Coolant</th><th>Next service</th><th>Status</th><th></th>
           </tr></thead>
           <tbody>
@@ -58,7 +58,7 @@ import { GeneratorViewComponent } from './generator-view.component';
               <tr class="clickable" [class.overdue]="+(g.service_overdue ?? 0)" (click)="viewing.set(g)">
                 <td class="gcol"><div class="primary-cell">{{ g.generator_name }}</div><div class="sub">{{ g.brand }} {{ g.model }}{{ g.kva_rating ? ' · ' + (+g.kva_rating) + ' kVA' : '' }}</div>
                   @if (g.serial_number) { <div class="sub mono">S/N {{ g.serial_number }}</div> }</td>
-                <td class="ccol"><a [routerLink]="['/customers', g.customer_id]" (click)="$event.stopPropagation()">{{ g.customer_name }}</a><div class="sub">{{ g.site_location || g.phone_number }}</div></td>
+                <td class="ccol"><a [routerLink]="['/customers', g.customer_id]" (click)="$event.stopPropagation()">{{ g.customer_name }}</a><div class="sub">📍 {{ g.site_name || g.site_location || '—' }}{{ g.site_town ? ', ' + g.site_town : '' }}</div></td>
                 <td class="pn">{{ g.air_filter_part_no || '—' }}</td>
                 <td class="pn">{{ g.oil_filter_part_no || '—' }}</td>
                 <td class="pn">{{ g.fuel_filter_part_no || '—' }}</td>

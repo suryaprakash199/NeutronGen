@@ -10,7 +10,7 @@ import { AppNotification } from '../core/models';
 import { IconComponent } from '../shared/icon.component';
 import { AgoPipe, InitialsPipe } from '../shared/pipes';
 
-interface NavItem { path: string; label: string; icon: string; admin?: boolean; }
+interface NavItem { path: string; label: string; icon: string; manager?: boolean; staff?: boolean; }
 
 @Component({
   selector: 'app-shell',
@@ -39,13 +39,19 @@ export class ShellComponent implements OnInit, OnDestroy {
     { path: '/enquiries', label: 'Enquiries', icon: 'inbox' },
     { path: '/customers', label: 'Customers', icon: 'users' },
     { path: '/generators', label: 'Generators', icon: 'generator' },
+    { path: '/job-cards', label: 'Job Cards', icon: 'clipboard' },
+    { path: '/daily-work', label: 'Daily Work', icon: 'edit' },
     { path: '/tasks', label: 'Tasks', icon: 'tasks' },
     { path: '/reminders', label: 'Reminders', icon: 'alarm' },
     { path: '/notifications', label: 'Notifications', icon: 'bell' },
     { path: '/reports', label: 'Reports', icon: 'report' },
-    { path: '/employees', label: 'Employees', icon: 'settings', admin: true },
+    { path: '/employees', label: 'Employees', icon: 'settings', manager: true },
+    { path: '/me', label: 'My work', icon: 'user', staff: true },
     { path: '/help', label: 'Help & Workflow', icon: 'help' },
   ];
+
+  protected navPath(item: NavItem) { return item.path === '/me' ? '/employees/' + (this.auth.user()?.employee_id ?? '') : item.path; }
+  protected showNav(item: NavItem) { return item.manager ? this.auth.isManager() : item.staff ? !this.auth.isManager() : true; }
 
   ngOnInit() {
     this.nc.start();
@@ -62,7 +68,7 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   private refreshMeta() {
     // Title strategy runs just after NavigationEnd, so read it on the next tick
-    setTimeout(() => this.pageTitle.set(this.title.getTitle().split(' · ')[0] || 'Dashboard'));
+    setTimeout(() => this.pageTitle.set(this.title.getTitle().split(' · ').slice(1).join(' · ') || 'Dashboard'));
     this.api.tasks({ mine: 1, due: 'open' }).subscribe({ next: t => this.myOpen.set(t.length), error: () => {} });
   }
 
@@ -74,7 +80,8 @@ export class ShellComponent implements OnInit, OnDestroy {
   protected openNotification(n: AppNotification) {
     this.nc.markRead(n);
     this.bellOpen.set(false);
-    if (n.enquiry_id) this.router.navigate(['/enquiries', n.enquiry_id]);
+    if (n.link) this.router.navigateByUrl(n.link);
+    else if (n.enquiry_id) this.router.navigate(['/enquiries', n.enquiry_id]);
   }
 
   @HostListener('document:keydown.escape')

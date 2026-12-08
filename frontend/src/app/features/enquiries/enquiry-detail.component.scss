@@ -41,3 +41,7 @@
     &:hover { transform: scale(1.12); } &.on { color: #f5b301; } }
   span { margin-left: 8px; } }
 .rated { color: #f5b301; letter-spacing: 1px; i { color: #d9ded9; font-style: normal; } }
+
+.jcs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;
+  a { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--border); border-radius: 11px; color: var(--text); text-decoration: none;
+    &:hover { background: var(--green-50); text-decoration: none; } span.muted { flex: 1; } } }

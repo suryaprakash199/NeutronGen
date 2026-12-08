@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
-import { Generator } from '../../core/models';
+import { ApiService } from '../../core/api.service';
+import { Generator, JobCard } from '../../core/models';
 import { IconComponent } from '../../shared/icon.component';
 import { DtPipe } from '../../shared/pipes';
 
@@ -41,7 +42,8 @@ import { DtPipe } from '../../shared/pipes';
             <dt>Customer</dt><dd><a [routerLink]="['/customers', g.customer_id]" (click)="closed.emit()">{{ g.customer_name }}</a>
               <span class="muted small"> · {{ g.phone_number }}{{ g.company_name ? ' · ' + g.company_name : '' }}</span></dd>
             <dt>Engine</dt><dd>{{ g.engine_model || '—' }}</dd>
-            <dt>Site</dt><dd>{{ g.site_location || '—' }}</dd>
+            <dt>Site</dt><dd>{{ g.site_name || g.site_location || '—' }}{{ g.site_town ? ', ' + g.site_town : '' }}</dd>
+            <dt>Year of manufacture</dt><dd>{{ g.year_of_manufacture || '—' }}</dd>
             <dt>Installed</dt><dd>{{ g.installation_date | dt:'date' }}</dd>
             <dt>Running hours</dt><dd>{{ g.running_hours ?? '—' }}</dd>
             <dt>Last service</dt><dd>{{ g.last_service_date | dt:'date' }}</dd>
@@ -49,11 +51,20 @@ import { DtPipe } from '../../shared/pipes';
             <dt>Warranty expiry</dt><dd>{{ g.warranty_expiry | dt:'date' }}</dd>
             <dt>Other details</dt><dd class="pre">{{ g.notes || '—' }}</dd>
           </dl>
+          <div class="jc-head"><b>Job card history</b><span class="muted small">{{ jobCards().length }} visit(s)</span></div>
+          <ul class="jcs">
+            @for (j of jobCards(); track j.job_card_id) {
+              <li><a [routerLink]="['/job-cards', j.job_card_id]" (click)="closed.emit()">
+                <b>{{ j.job_no }}</b><span>{{ j.job_date | dt:'date' }} · {{ j.visit_type }} · {{ j.assigned_employee || '—' }}</span>
+                <span class="badge" [class]="'badge jc-' + j.status.toLowerCase().replace(' ', '-')">{{ j.status }}</span></a></li>
+            } @empty { <li class="muted small">No job cards yet for this generator.</li> }
+          </ul>
         </div>
         <div class="modal-foot">
           @if (auth.isManager()) { <button class="btn danger" (click)="deleteClicked.emit()"><app-icon name="trash" [size]="15" /> Delete</button> }
           <span class="spacer"></span>
           <a class="btn" routerLink="/enquiries/new" [queryParams]="{ customer: g.customer_id }" (click)="closed.emit()"><app-icon name="phone" [size]="15" /> New enquiry</a>
+          <a class="btn" routerLink="/job-cards/new" [queryParams]="{ generator: g.generator_id }" (click)="closed.emit()"><app-icon name="doc" [size]="15" /> New job card</a>
           <button class="btn primary" (click)="editClicked.emit()"><app-icon name="edit" [size]="15" /> Edit</button>
         </div>
       </div>
@@ -66,13 +77,23 @@ import { DtPipe } from '../../shared/pipes';
       span { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; } b { font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: 14px; color: var(--green-900); } }
     .caps div { padding: 10px 12px; border-radius: 11px; border: 1px solid var(--border); display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center;
       app-icon { color: var(--green-600); grid-row: span 2; } span { font-size: 12px; color: var(--muted); } b { font-size: 15px; } }
-    .pre { white-space: pre-wrap; } .spacer { flex: 1; }`,
+    .pre { white-space: pre-wrap; } .spacer { flex: 1; }
+    .jc-head { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; }
+    .jcs { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto;
+      a { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; color: var(--text); text-decoration: none;
+        &:hover { background: var(--green-50); } span:not(.badge) { flex: 1; color: var(--muted); font-size: 13px; } } }
+    .modal-foot { flex-wrap: wrap; }`,
 })
-export class GeneratorViewComponent {
+export class GeneratorViewComponent implements OnInit {
   readonly generator = input.required<Generator>();
   readonly closed = output<void>();
   readonly editClicked = output<void>();
   readonly deleteClicked = output<void>();
   protected auth = inject(AuthService);
+  private api = inject(ApiService);
+  protected jobCards = signal<JobCard[]>([]);
+  ngOnInit() {
+    this.api.jobCards({ generator_id: this.generator().generator_id, page_size: 50 }).subscribe({ next: r => this.jobCards.set(r.data), error: () => {} });
+  }
   protected lit(v?: number | string | null) { return v === null || v === undefined || v === '' ? '—' : `${+v} L`; }
 }

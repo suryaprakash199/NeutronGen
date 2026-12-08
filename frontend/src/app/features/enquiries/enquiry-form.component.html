@@ -81,6 +81,34 @@
       }
     </section>
 
+    @if (mode() === 'existing' && selected() && sites().length) {
+      <!-- Site & generator (optional) -->
+      <section class="card">
+        <div class="card-head"><h2><app-icon name="mapPin" [size]="18" /> Site &amp; generator <span class="muted small">(optional)</span></h2></div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="e-site">Site</label>
+            <select id="e-site" class="input" name="site" [(ngModel)]="siteId" (ngModelChange)="onSite()">
+              <option [ngValue]="null">— Any / not sure —</option>
+              @for (st of sites(); track st.site_id) { <option [ngValue]="st.site_id">{{ st.site_name }}{{ st.town ? ' · ' + st.town : '' }}</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label for="e-gen">Generator</label>
+            <select id="e-gen" class="input" name="gen" [(ngModel)]="generatorId" (ngModelChange)="onGenerator()">
+              <option [ngValue]="null">— Not specified —</option>
+              @for (g of siteGenerators(); track g.generator_id) {
+                <option [ngValue]="g.generator_id">{{ g.generator_name }}{{ g.kva_rating ? ' · ' + (+g.kva_rating) + ' kVA' : '' }}{{ g.serial_number ? ' · ' + g.serial_number : '' }}</option>
+              }
+            </select>
+            @if (chosenGenerator(); as g) {
+              <span class="hint">Filters · Air {{ g.air_filter_part_no || '—' }} · Oil {{ g.oil_filter_part_no || '—' }} · Fuel {{ g.fuel_filter_part_no || '—' }}</span>
+            }
+          </div>
+        </div>
+      </section>
+    }
+
     <!-- STEP 2: Enquiry -->
     <section class="card">
       <div class="card-head"><h2><span class="step">2</span> Enquiry details</h2></div>

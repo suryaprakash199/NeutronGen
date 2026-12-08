@@ -20,7 +20,7 @@ if (\App\Core\Env::get('APP_ENV', 'development') === 'production' && !in_array('
 }
 
 $pdo = Database::pdo();
-foreach (['customer_generators', 'notifications', 'reminders', 'enquiry_history', 'tasks', 'enquiries', 'customers', 'auth_tokens', 'employees'] as $t) {
+foreach (['daily_update_replies', 'daily_updates', 'job_card_photos', 'job_cards', 'customer_generators', 'customer_sites', 'notifications', 'reminders', 'enquiry_history', 'tasks', 'enquiries', 'customers', 'auth_tokens', 'employees'] as $t) {
     $pdo->exec("DELETE FROM $t");
     $pdo->exec("ALTER TABLE $t AUTO_INCREMENT = 1");
 }
@@ -200,6 +200,64 @@ foreach ($gens as [$cu, $nm, $br, $mo, $kva, $sn, $en, $af, $of, $ff, $ws, $oil,
         'running_hours' => $hrs, 'last_service_date' => $last ? $d($last) : null, 'next_service_date' => $d($next),
         'warranty_expiry' => $d($war), 'status' => $st, 'created_by' => 1,
     ]);
+}
+
+// ---- Sites: one per distinct generator location, then link generators -------
+Database::exec("INSERT IGNORE INTO customer_sites (customer_id, site_name)
+                SELECT DISTINCT customer_id, COALESCE(NULLIF(TRIM(site_location), ''), 'Main Site') FROM customer_generators");
+Database::exec("UPDATE customer_generators g JOIN customer_sites s ON s.customer_id = g.customer_id
+                   AND s.site_name = COALESCE(NULLIF(TRIM(g.site_location), ''), 'Main Site') SET g.site_id = s.site_id");
+$siteInfo = [
+    'Moi Avenue warehouse' => ['Moi Avenue', 'Nairobi', 'Joseph (storekeeper)', '+254711000201'],
+    'Main theatre block' => ['Thika Road', 'Kiambu', 'Eng. Wairimu', '+254711000202'],
+    'Outpatient wing' => ['Thika Road', 'Kiambu', 'Eng. Wairimu', '+254711000202'],
+    'Back of house plant room' => ['Oginga Odinga St', 'Kisumu', 'Otieno (maintenance)', '+254711000203'],
+    'Cold room 2' => ['Nyali Road', 'Mombasa', 'Hassan', '+254711000204'],
+    'Mill floor substation' => ['Uganda Road', 'Eldoret', 'Kiprop', '+254711000205'],
+    'Home, Milimani' => ['Milimani Estate', 'Nakuru', 'Lucy Wambui', '+254712345606'],
+    'Mlolongo site yard' => ['Mombasa Road, Mlolongo', 'Machakos', 'Site foreman', '+254711000207'],
+];
+foreach ($siteInfo as $name => [$addr, $town, $contact, $phone]) {
+    Database::exec('UPDATE customer_sites SET address = ?, town = ?, contact_person = ?, contact_phone = ? WHERE site_name = ?',
+        [$addr, $town, $contact, $phone, $name]);
+}
+// A second site for Kariuki Hardware with its own generator
+$ruiru = Database::insert('customer_sites', ['customer_id' => 1, 'site_name' => 'Ruiru branch', 'address' => 'Kamiti Road', 'town' => 'Ruiru',
+    'contact_person' => 'Branch manager', 'contact_phone' => '+254711000208', 'maps_url' => 'https://maps.google.com/?q=Ruiru']);
+Database::insert('customer_generators', ['customer_id' => 1, 'site_id' => $ruiru, 'generator_name' => 'Branch backup', 'brand' => 'Perkins',
+    'model' => 'P33-3', 'kva_rating' => 33, 'serial_number' => 'PK33-22-1188', 'engine_model' => 'Perkins 1103A-33TG1', 'year_of_manufacture' => 2022,
+    'air_filter_part_no' => 'CV20946', 'oil_filter_part_no' => '2654403', 'fuel_filter_part_no' => '26560201', 'oil_capacity_litres' => 8.3,
+    'coolant_capacity_litres' => 10.5, 'site_location' => 'Ruiru branch', 'running_hours' => 1420, 'next_service_date' => $d('+45 days'), 'status' => 'Active', 'created_by' => 1]);
+Database::exec("UPDATE customer_generators SET year_of_manufacture = 2012 WHERE generator_id = 4");
+Database::exec("UPDATE customer_generators SET year_of_manufacture = YEAR(installation_date) WHERE year_of_manufacture IS NULL AND installation_date IS NOT NULL");
+
+// ---- Job cards (open and in progress; completed ones need real photos) -------
+$jc1 = Database::insert('job_cards', ['job_no' => 'TMP1', 'generator_id' => 4, 'site_id' => Database::scalar('SELECT site_id FROM customer_generators WHERE generator_id = 4'),
+    'customer_id' => 3, 'enquiry_id' => 3, 'visit_type' => 'Repair', 'status' => 'In Progress', 'assigned_employee_id' => 5, 'job_date' => $d('today'),
+    'customer_complaint' => 'Generator fails to start after power outage',
+    'readings' => json_encode(['volts_ll' => 415, 'volts_ln' => 240, 'speed_rpm' => 1500, 'frequency_hz' => 50, 'oil_pressure_bar' => 5.6, 'coolant_temp_c' => 78]),
+    'hours_run' => 15210, 'work_done' => "- Checked starter motor and battery\n- Starter solenoid faulty, replacement ordered",
+    'created_by' => 2]);
+$jc2 = Database::insert('job_cards', ['job_no' => 'TMP2', 'generator_id' => 7, 'site_id' => Database::scalar('SELECT site_id FROM customer_generators WHERE generator_id = 7'),
+    'customer_id' => 7, 'visit_type' => 'Service', 'status' => 'Open', 'assigned_employee_id' => 3, 'job_date' => $d('+1 day'),
+    'customer_complaint' => 'Scheduled 500-hour service', 'created_by' => 2]);
+foreach ([$jc1, $jc2] as $j) {
+    Database::exec('UPDATE job_cards SET job_no = ? WHERE job_card_id = ?', [sprintf('JC-%s-%05d', date('Y'), $j), $j]);
+}
+
+// ---- Daily work updates with a manager reply ------------------------------------
+$du = [
+    [3, '-1 day', 'Sunrise Hospital (Thika Rd)', "Quarterly service on 250 kVA unit: oil, filters, coolant top-up. Load tested OK.", 'Coolant hose clip worn on standby B', 'Replace clip at Sunrise, then Lakeview follow-up'],
+    [5, '-1 day', 'Lakeview Hotel, Kisumu', 'Diagnosed no-start: starter solenoid faulty. Ordered replacement.', 'Part arrives in 2 days', 'Mill installation planning with Kiprop'],
+    [3, 'today', 'Sunrise Hospital', 'Replaced coolant hose clip on standby B. Ran 20 min test.', null, 'Lakeview Hotel call-out'],
+];
+foreach ($du as [$emp, $when, $sites, $work, $issues, $plan]) {
+    $uid = Database::insert('daily_updates', ['employee_id' => $emp, 'work_date' => $d($when), 'sites_visited' => $sites, 'work_done' => $work,
+        'issues' => $issues, 'plan_tomorrow' => $plan, 'created_at' => $at($when . ' 17:30')]);
+    if ($emp === 5) {
+        Database::insert('daily_update_replies', ['update_id' => $uid, 'employee_id' => 2, 'comment' => 'Thanks Kevin. Call the customer once the solenoid arrives.',
+            'created_at' => $at($when . ' 18:05')]);
+    }
 }
 
 // A couple of already-sent reminders for history, and welcome notifications

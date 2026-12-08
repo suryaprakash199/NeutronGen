@@ -1,0 +1,283 @@
+@if (jc(); as j) {
+  <div class="page-head">
+    <div>
+      <a routerLink="/job-cards" class="back"><app-icon name="chevronLeft" [size]="14" /> Job Cards</a>
+      <div class="title-row">
+        <h1>{{ j.job_no }}</h1>
+        <span class="badge" [class]="'badge jc-' + j.status.toLowerCase().replace(' ', '-')">{{ j.status }}</span>
+        <span class="badge plain s-closed">{{ j.visit_type }}</span>
+      </div>
+      <p>{{ j.customer_name }} · {{ j.site_name || 'No site' }} · {{ j.generator_name }}</p>
+    </div>
+    <div class="actions">
+      <button class="btn" (click)="print()"><app-icon name="printer" [size]="16" /> Print / PDF</button>
+      @if (auth.isManager() && j.status === 'Completed') {
+        <button class="btn" (click)="review('return')"><app-icon name="refresh" [size]="16" /> Return for correction</button>
+        <button class="btn primary" (click)="review('approve')"><app-icon name="checkCircle" [size]="16" /> Approve</button>
+      }
+      @if (auth.isManager() && j.status === 'Approved') {
+        <button class="btn" (click)="review('return')"><app-icon name="unlock" [size]="16" /> Reopen</button>
+      }
+      @if (auth.isManager()) {
+        <button class="btn danger icon" (click)="remove()" title="Delete job card" aria-label="Delete job card"><app-icon name="trash" [size]="16" /></button>
+      }
+    </div>
+  </div>
+
+  @if (j.review_notes && j.status === 'In Progress') {
+    <div class="alert warn mb"><app-icon name="alert" [size]="16" /><span><b>Returned for correction:</b> {{ j.review_notes }}</span></div>
+  }
+  @if (j.status === 'Completed') {
+    <div class="alert info mb"><app-icon name="clock" [size]="16" /><span>Completed {{ j.completed_at | dt }}, waiting for manager approval.</span></div>
+  }
+  @if (j.status === 'Approved') {
+    <div class="alert success mb"><app-icon name="checkCircle" [size]="16" />
+      <span>Approved by {{ j.approved_by_name }} on {{ j.approved_at | dt }}{{ j.review_notes ? ': ' + j.review_notes : '' }}</span></div>
+  }
+
+  <div class="layout">
+    <div class="col">
+      <!-- 1. Job details -->
+      <section class="card">
+        <div class="card-head"><h2><span class="step">1</span> Field Service Report</h2></div>
+        <div class="info-grid">
+          <div><span>Customer</span><b>{{ j.customer_name }}</b><small>{{ j.customer_phone }}{{ j.customer_address ? ' · ' + j.customer_address : '' }}</small></div>
+          <div><span>Site</span><b>{{ j.site_name || '—' }}</b><small>{{ j.site_town || '' }}{{ j.site_contact ? ' · ' + j.site_contact : '' }}</small></div>
+          <div><span>Machine model, S/No</span><b>{{ j.brand }} {{ j.model }}</b><small>S/No {{ j.serial_number || '—' }}</small></div>
+          <div><span>kVA · YOM</span><b>{{ kva(j.kva_rating) }}</b><small>YOM {{ j.year_of_manufacture || '—' }}</small></div>
+          <div><span>Engine make, model &amp; S/No</span><b>{{ j.engine_model || '—' }}</b></div>
+          <div><span>Filters (air / oil / fuel / sep.)</span><b class="mono pn">{{ j.air_filter_part_no || '—' }} / {{ j.oil_filter_part_no || '—' }} / {{ j.fuel_filter_part_no || '—' }} / {{ j.fuel_water_separator_part_no || '—' }}</b></div>
+        </div>
+        <div class="form-grid mt">
+          <div class="field">
+            <label for="f-type">Visit type</label>
+            <select id="f-type" class="input" [(ngModel)]="f['visit_type']" (ngModelChange)="touch()" [disabled]="!editable()">
+              @for (t of tpl()?.visit_types ?? []; track t) { <option>{{ t }}</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-date">Date</label>
+            <input id="f-date" class="input" type="date" [(ngModel)]="f['job_date']" (ngModelChange)="touch()" [disabled]="!editable()" />
+          </div>
+          @if (auth.isManager()) {
+            <div class="field">
+              <label for="f-emp">Technician</label>
+              <select id="f-emp" class="input" [(ngModel)]="f['assigned_employee_id']" (ngModelChange)="touch()" [disabled]="!editable()">
+                @for (e of employees(); track e.employee_id) { <option [ngValue]="e.employee_id">{{ e.full_name }}</option> }
+              </select>
+            </div>
+          } @else {
+            <div class="field"><label>Technician</label><input class="input" [value]="j.assigned_employee" disabled /></div>
+          }
+          @if (j.enquiry_code) {
+            <div class="field"><label>Enquiry</label><a class="input linkish" [routerLink]="['/enquiries', j.enquiry_id]">{{ j.enquiry_code }}{{ j.task_title ? ' · ' + j.task_title : '' }}</a></div>
+          }
+          <div class="field full">
+            <label for="f-comp">Customer's complaint</label>
+            <textarea id="f-comp" class="input" rows="2" [(ngModel)]="f['customer_complaint']" (ngModelChange)="touch()" [disabled]="!editable()"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Readings -->
+      <section class="card">
+        <div class="card-head"><h2><span class="step">2</span> Readings</h2></div>
+        <div class="readings">
+          @for (x of partA; track x.key) {
+            <label class="rd"><span>{{ x.label }}</span>
+              <div class="unit"><input class="input" type="number" inputmode="decimal" step="any" [(ngModel)]="r[x.key]" (ngModelChange)="touch()" [disabled]="!editable()" /><em>{{ x.unit }}</em></div></label>
+          }
+          <label class="rd"><span>Hours run</span>
+            <div class="unit"><input class="input" type="number" inputmode="numeric" [(ngModel)]="f['hours_run']" (ngModelChange)="touch()" [disabled]="!editable()" /><em>hrs</em></div>
+            @if (j.generator_running_hours) { <small>last recorded {{ j.generator_running_hours }}</small> }</label>
+          <label class="rd"><span>Next service at</span>
+            <div class="unit"><input class="input" type="number" inputmode="numeric" [(ngModel)]="f['next_service_hours']" (ngModelChange)="touch()" [disabled]="!editable()" /><em>hrs</em></div></label>
+          <label class="rd"><span>OR next service date</span>
+            <input class="input" type="date" [(ngModel)]="f['next_service_date']" (ngModelChange)="touch()" [disabled]="!editable()" /></label>
+        </div>
+        <p class="hint small">Hours run and next service date update the generator record when the job card is completed.</p>
+      </section>
+
+      <!-- 3. Work done -->
+      <section class="card" id="err-work_done">
+        <div class="card-head"><h2><span class="step">3</span> Comments / work done <span class="req">*</span></h2></div>
+        <textarea class="input" rows="7" [(ngModel)]="f['work_done']" (ngModelChange)="touch(); clearErr('work_done')" [disabled]="!editable()" [class.invalid]="errors()['work_done']"
+          placeholder="- Carried out as per customer complaint&#10;- Removed air lock from the fuel system&#10;- Checked oil and coolant level OK&#10;- Tested the generator off-load and on-load, working OK"></textarea>
+        @if (errors()['work_done']) { <span class="error">{{ errors()['work_done'] }}</span> }
+      </section>
+
+      <!-- 4. Technical checklist -->
+      <section class="card" id="err-checklist">
+        <div class="card-head">
+          <h2><span class="step">4</span> Technical Service Checklist
+            @if (checklistRequired()) { <span class="req-tag">Required</span> } @else { <span class="muted small">(optional for this visit)</span> }</h2>
+          <span class="progress-pill" [class.done]="answered() === totalItems()">{{ answered() }} / {{ totalItems() }}</span>
+        </div>
+        @if (errors()['checklist']) { <div class="alert danger mb"><app-icon name="alert" [size]="16" />{{ errors()['checklist'] }}</div> }
+        <div class="chk-grid">
+          @for (sec of tpl()?.checklist ?? []; track sec.key) {
+            <div class="chk-sec">
+              <div class="chk-head">
+                <b>{{ sec.title }}</b>
+                <span class="muted small">{{ sectionDone(sec.items) }}/{{ sec.items.length }}</span>
+                @if (editable() && sectionDone(sec.items) < sec.items.length) {
+                  <button type="button" class="btn ghost sm" (click)="markSection(sec.items, 'SAT')">All SAT</button>
+                }
+              </div>
+              @for (it of sec.items; track it.key) {
+                <div class="chk-row">
+                  <span>{{ it.label }}</span>
+                  <div class="seg3" role="radiogroup" [attr.aria-label]="it.label">
+                    <button type="button" class="sat" [class.on]="chk[it.key] === 'SAT'" (click)="setCheck(it.key, 'SAT')" [disabled]="!editable()" [attr.aria-pressed]="chk[it.key] === 'SAT'">SAT</button>
+                    <button type="button" class="unsat" [class.on]="chk[it.key] === 'UNSAT'" (click)="setCheck(it.key, 'UNSAT')" [disabled]="!editable()" [attr.aria-pressed]="chk[it.key] === 'UNSAT'">UNSAT</button>
+                    <button type="button" class="na" [class.on]="chk[it.key] === 'NA'" (click)="setCheck(it.key, 'NA')" [disabled]="!editable()" [attr.aria-pressed]="chk[it.key] === 'NA'">N/A</button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- 5. Testing -->
+      <section class="card">
+        <div class="card-head"><h2><span class="step">5</span> Testing</h2></div>
+        <div class="readings">
+          @for (x of testing; track x.key) {
+            <label class="rd"><span>{{ x.label }}</span>
+              <div class="unit"><input class="input" type="number" inputmode="decimal" step="any" [(ngModel)]="r[x.key]" (ngModelChange)="touch()" [disabled]="!editable()" /><em>{{ x.unit }}</em></div></label>
+          }
+        </div>
+        <p class="hint small">Speed/frequency, temperature, oil pressure and hours come from section 2.</p>
+        <h4 class="sub">Load test (Amps)</h4>
+        <table class="load">
+          <thead><tr><th></th>@for (m of loadMins; track m) { <th>{{ m }} mins</th> }</tr></thead>
+          <tbody>
+            @for (l of ['l1', 'l2', 'l3']; track l) {
+              <tr><th>{{ l.toUpperCase() }}</th>
+                @for (m of loadMins; track m) {
+                  <td><input class="input" type="number" inputmode="decimal" step="any" [(ngModel)]="r['lt_' + l + '_' + m]" (ngModelChange)="touch()" [disabled]="!editable()" [attr.aria-label]="l + ' at ' + m + ' minutes'" /></td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="field mt"><label for="f-tc">Technical comments</label>
+          <textarea id="f-tc" class="input" rows="2" [(ngModel)]="f['technical_comments']" (ngModelChange)="touch()" [disabled]="!editable()" placeholder="e.g. Carried out technical check-up, tested the genset OK"></textarea></div>
+      </section>
+    </div>
+
+    <div class="col side">
+      <!-- 6. Photos -->
+      <section class="card" id="err-photos">
+        <div class="card-head"><h2><span class="step">6</span> Photos <span class="req">*</span></h2>
+          <span class="muted small">{{ workPhotos().length }}/{{ tpl()?.max_work_photos ?? 10 }}</span></div>
+        @if (errors()['photos']) { <div class="alert danger mb"><app-icon name="alert" [size]="16" />{{ errors()['photos'] }}</div> }
+        <div class="photos">
+          @for (p of workPhotos(); track p.photo_id) {
+            <button type="button" class="ph" (click)="openPhoto.set(p)"><img [src]="photoUrl(p)" [alt]="p.caption || 'Work photo'" loading="lazy" /></button>
+          }
+          @if (uploading()) { <div class="ph loading"><div class="spinner"></div></div> }
+        </div>
+        @if (editable()) {
+          <div class="up-row">
+            <label class="btn primary"><app-icon name="plus" [size]="15" /> Take photo
+              <input type="file" accept="image/*" capture="environment" (change)="addPhotos($event, 'Work')" hidden /></label>
+            <label class="btn"><app-icon name="inbox" [size]="15" /> From gallery
+              <input type="file" accept="image/*" multiple (change)="addPhotos($event, 'Work')" hidden /></label>
+          </div>
+          <p class="hint small">Photos are compressed on your phone before upload (about 300 KB each).</p>
+        }
+      </section>
+
+      <!-- 7. Customer & signatures -->
+      <section class="card">
+        <div class="card-head"><h2><span class="step">7</span> Customer confirmation</h2></div>
+        <div class="field">
+          <label for="f-cc">Customer's comments</label>
+          <textarea id="f-cc" class="input" rows="2" [(ngModel)]="f['customer_comments']" (ngModelChange)="touch()" [disabled]="!editable()"></textarea>
+        </div>
+        <div class="form-grid mt">
+          <div class="field" id="err-customer_contact_name">
+            <label for="f-cn">Customer's contact person <span class="req">*</span></label>
+            <input id="f-cn" class="input" [(ngModel)]="f['customer_contact_name']" (ngModelChange)="touch(); clearErr('customer_contact_name')" [disabled]="!editable()"
+              [class.invalid]="errors()['customer_contact_name']" [placeholder]="j.site_contact || ''" />
+            @if (errors()['customer_contact_name']) { <span class="error">{{ errors()['customer_contact_name'] }}</span> }
+          </div>
+          <div class="field">
+            <label for="f-cp">Cell phone</label>
+            <input id="f-cp" class="input" type="tel" [(ngModel)]="f['customer_contact_phone']" (ngModelChange)="touch()" [disabled]="!editable()" [placeholder]="j.site_phone || ''" />
+          </div>
+        </div>
+        <div class="field mt" id="err-customer_signature">
+          <label>Customer signature</label>
+          <app-signature-pad [value]="f['customer_signature']" (changed)="setSig('customer_signature', $event)" [disabled]="!editable()" label="Customer signature" />
+          @if (errors()['customer_signature']) { <span class="error">{{ errors()['customer_signature'] }}</span> }
+        </div>
+        <div class="field mt">
+          <label>Customer's stamp <span class="muted small">(optional photo)</span></label>
+          <div class="photos small">
+            @for (p of stampPhotos(); track p.photo_id) {
+              <button type="button" class="ph" (click)="openPhoto.set(p)"><img [src]="photoUrl(p)" alt="Customer stamp" loading="lazy" /></button>
+            }
+            @if (editable() && stampPhotos().length < 2) {
+              <label class="ph add"><app-icon name="plus" [size]="18" /><span>Stamp photo</span>
+                <input type="file" accept="image/*" capture="environment" (change)="addPhotos($event, 'Stamp')" hidden /></label>
+            }
+          </div>
+        </div>
+        <div class="field mt" id="err-engineer_signature">
+          <label>NEK engineer signature: <b>{{ j.assigned_employee }}</b></label>
+          <app-signature-pad [value]="f['engineer_signature']" (changed)="setSig('engineer_signature', $event)" [disabled]="!editable()" label="Engineer signature" />
+          @if (errors()['engineer_signature']) { <span class="error">{{ errors()['engineer_signature'] }}</span> }
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Sticky action bar -->
+  @if (editable()) {
+    <div class="actionbar">
+      <span class="muted small">
+        @if (saving()) { Saving… } @else if (dirty()) { Unsaved changes } @else { All changes saved }
+      </span>
+      <button class="btn" (click)="save()" [disabled]="saving() || !dirty()"><app-icon name="check" [size]="15" /> Save</button>
+      <button class="btn primary" (click)="complete()" [disabled]="saving() || uploading() > 0"><app-icon name="checkCircle" [size]="15" /> Mark completed</button>
+    </div>
+  }
+
+  <!-- Photo viewer -->
+  @if (openPhoto(); as p) {
+    <div class="modal-backdrop" (click)="openPhoto.set(null)">
+      <div class="viewer" (click)="$event.stopPropagation()">
+        <img [src]="photoUrl(p)" [alt]="p.caption || 'Photo'" />
+        <div class="viewer-bar">
+          <span class="small">{{ p.kind === 'Stamp' ? 'Customer stamp' : 'Work photo' }} · {{ p.uploaded_by_name }} · {{ p.created_at | dt }}</span>
+          @if (editable()) { <button class="btn danger sm" (click)="removePhoto(p)"><app-icon name="trash" [size]="14" /> Remove</button> }
+          <button class="btn sm" (click)="openPhoto.set(null)">Close</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Approve / return -->
+  @if (modal()) {
+    <div class="modal-backdrop" (click)="modal.set(null)">
+      <div class="modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <div class="modal-head"><h3>{{ modal() === 'approve' ? 'Approve job card' : 'Return for correction' }}</h3>
+          <button class="btn ghost icon" (click)="modal.set(null)" aria-label="Close"><app-icon name="close" /></button></div>
+        <div class="modal-body">
+          <div class="field">
+            <label for="rv">{{ modal() === 'approve' ? 'Note (optional)' : 'What needs correcting?' }} @if (modal() === 'return') { <span class="req">*</span> }</label>
+            <textarea id="rv" class="input" rows="3" [(ngModel)]="reviewNotes" [class.invalid]="errors()['notes']"></textarea>
+            @if (errors()['notes']) { <span class="error">{{ errors()['notes'] }}</span> }
+          </div>
+        </div>
+        <div class="modal-foot"><button class="btn" (click)="modal.set(null)">Cancel</button>
+          <button class="btn primary" [disabled]="saving()" (click)="submitReview()">{{ modal() === 'approve' ? 'Approve' : 'Return to technician' }}</button></div>
+      </div>
+    </div>
+  }
+} @else {
+  <div class="spinner"></div>
+}

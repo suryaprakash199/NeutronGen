@@ -217,3 +217,9 @@ table.table {
 .g-standby        { color: var(--blue);      background: var(--blue-bg); }
 .g-under-repair   { color: var(--amber);     background: var(--amber-bg); }
 .g-decommissioned { color: var(--gray);      background: var(--gray-bg); }
+
+/* job card statuses */
+.jc-open        { color: var(--blue);   background: var(--blue-bg); }
+.jc-in-progress { color: var(--teal);   background: var(--teal-bg); }
+.jc-completed   { color: var(--amber);  background: var(--amber-bg); }
+.jc-approved    { color: var(--green-700); background: var(--green-100); }

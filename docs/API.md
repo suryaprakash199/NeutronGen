@@ -43,6 +43,43 @@ Errors: `{ "message": "...", "errors": { "field": "..." } }` with status 401 / 4
 
 `GET /customers/{id}` also returns `generators[]`.
 
+## Sites (customer locations)
+| Method | Path | Notes |
+|--------|------|-------|
+| GET | `/sites` | `customer_id`, `search` |
+| GET | `/sites/{id}` | site with its `generators[]` |
+| POST | `/sites` | `{ customer_id*, site_name*, address, town, maps_url (https), contact_person, contact_phone, notes }`. Names are unique per customer |
+| PUT | `/sites/{id}` | same fields |
+| DELETE | `/sites/{id}` | **Admin/Manager**. **409** if the site still has generators |
+
+Generators now need `site_id*` (the site decides the customer) and accept `year_of_manufacture`. `GET /customers/{id}` returns `sites[]`, each with its `generators[]`. Enquiries accept optional `site_id` and `generator_id`.
+
+## Job cards
+| Method | Path | Notes |
+|--------|------|-------|
+| GET | `/job-cards/template` | checklist sections/items, reading keys, visit types, photo limits |
+| GET | `/job-cards` | `status`, `employee_id`, `generator_id`, `site_id`, `customer_id`, `enquiry_id`, `mine=1`, `search`, `from`, `to`, `page`. Staff only see their own. Returns `{ data, total, counts }` |
+| GET | `/job-cards/{id}` | full card with `photos[]`, generator, site and customer details |
+| POST | `/job-cards` | `{ generator_id*, visit_type*, job_date*, assigned_employee_id, customer_complaint, enquiry_id, task_id }` → number `JC-YYYY-00001` |
+| PUT | `/job-cards/{id}` | partial save: readings, checklist, hours, work_done, comments, contact, signatures (PNG data URL ≤ 400 KB) |
+| POST | `/job-cards/{id}/photos` | multipart `photo` (JPEG/PNG/WebP ≤ 8 MB), `kind` Work/Stamp, `caption` |
+| GET / DELETE | `/job-cards/photos/{photoId}` | image (`?token=` allowed) / remove |
+| POST | `/job-cards/{id}/complete` | needs work done, contact name, ≥1 work photo, engineer signature, customer signature **or** stamp photo, and the full checklist for Service/Maintenance. Updates the generator, completes the linked task, notifies managers |
+| POST | `/job-cards/{id}/approve` | **Admin/Manager** |
+| POST | `/job-cards/{id}/return` | **Admin/Manager**, `{ notes* }`: back to In Progress |
+| DELETE | `/job-cards/{id}` | **Admin/Manager** |
+
+## Daily updates
+| Method | Path | Notes |
+|--------|------|-------|
+| GET | `/daily-updates` | `employee_id`, `from`, `to`, `search`, `page`. Staff see their own. Each item has `replies[]`, `can_edit`, `can_reply` |
+| POST | `/daily-updates` | JSON or multipart: `work_date` (today or up to 7 days back), `sites_visited`, `work_done*`, `issues`, `plan_tomorrow`, `photo` |
+| PUT | `/daily-updates/{id}` | author only, same day only |
+| POST | `/daily-updates/{id}/replies` | `{ comment* }`: managers or the author; notifies the thread |
+| GET | `/daily-updates/{id}/photo` | image |
+| GET | `/daily-updates/export` | same filters → `.xlsx` |
+| GET | `/employees/{id}/profile` | the employee + work stats (self or Admin/Manager) |
+
 ## Enquiries
 | Method | Path | Notes |
 |--------|------|-------|

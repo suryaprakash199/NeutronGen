@@ -61,6 +61,30 @@ final class EmployeeController
         Response::json($this->find($id));
     }
 
+    /** GET /api/employees/{id}/profile  (the employee themself, or Admin/Manager) */
+    public function profile(Request $req): void
+    {
+        $id = $req->param('id');
+        if (!$req->isManager() && $id !== $req->userId()) {
+            throw new HttpException(403, 'You can only view your own work profile');
+        }
+        $e = $this->find($id);
+        $e['stats'] = array_map('intval', Database::one(
+            "SELECT
+               (SELECT COUNT(*) FROM daily_updates WHERE employee_id = :a AND work_date >= DATE_FORMAT(CURDATE(), '%Y-%m-01')) AS updates_this_month,
+               (SELECT COUNT(DISTINCT work_date) FROM daily_updates WHERE employee_id = :b AND work_date >= DATE_FORMAT(CURDATE(), '%Y-%m-01')) AS days_reported_this_month,
+               (SELECT COUNT(*) FROM daily_updates WHERE employee_id = :c AND work_date = CURDATE()) AS updates_today,
+               (SELECT COUNT(*) FROM job_cards WHERE assigned_employee_id = :d AND status IN ('Open','In Progress')) AS job_cards_open,
+               (SELECT COUNT(*) FROM job_cards WHERE assigned_employee_id = :e AND status = 'Completed') AS job_cards_awaiting_approval,
+               (SELECT COUNT(*) FROM job_cards WHERE assigned_employee_id = :f AND status IN ('Completed','Approved')
+                   AND completed_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')) AS job_cards_done_this_month,
+               (SELECT COUNT(*) FROM tasks WHERE assigned_employee_id = :g AND status IN ('Pending','In Progress','Overdue')) AS tasks_open,
+               (SELECT COUNT(*) FROM tasks WHERE assigned_employee_id = :h AND (status = 'Overdue' OR (status IN ('Pending','In Progress') AND deadline < NOW()))) AS tasks_overdue",
+            ['a' => $id, 'b' => $id, 'c' => $id, 'd' => $id, 'e' => $id, 'f' => $id, 'g' => $id, 'h' => $id]) ?? []);
+        $e['last_update_at'] = Database::scalar('SELECT MAX(created_at) FROM daily_updates WHERE employee_id = ?', [$id]) ?: null;
+        Response::json($e);
+    }
+
     private function find(int $id): array
     {
         $e = Database::one('SELECT employee_id, full_name, email, phone, department, role, is_active, created_at FROM employees WHERE employee_id = ?', [$id]);

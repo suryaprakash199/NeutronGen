@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
+import { AuthService } from '../../core/auth.service';
 import { Employee } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
@@ -13,21 +15,21 @@ import { InitialsPipe } from '../../shared/pipes';
   imports: [FormsModule, IconComponent, InitialsPipe],
   template: `
     <div class="page-head">
-      <div><h1>Employees</h1><p>Team members who handle enquiries. Managers can reopen closed enquiries.</p></div>
-      <button class="btn primary" (click)="openForm()"><app-icon name="plus" [size]="16" /> Add Employee</button>
+      <div><h1>Employees</h1><p>Team members. Click a name to see their daily work, job cards and tasks.</p></div>
+      @if (auth.isAdmin()) { <button class="btn primary" (click)="openForm()"><app-icon name="plus" [size]="16" /> Add Employee</button> }
     </div>
     <div class="card">
       <div class="table-wrap"><table class="table">
         <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Department</th><th>Role</th><th>Open tasks</th><th>Status</th><th></th></tr></thead>
         <tbody>
           @for (e of rows(); track e.employee_id) {
-            <tr>
+            <tr class="clickable" (click)="router.navigate(['/employees', e.employee_id])">
               <td><div class="who"><span class="av">{{ e.full_name | initials }}</span><b>{{ e.full_name }}</b></div></td>
               <td>{{ e.email }}</td><td class="nowrap">{{ e.phone || '—' }}</td><td>{{ e.department || '—' }}</td>
               <td><span class="badge plain" [class.s-assigned]="e.role === 'Admin'" [class.s-new]="e.role === 'Manager'" [class.s-closed]="e.role === 'Staff'">{{ e.role }}</span></td>
               <td class="mono">{{ e.open_tasks }}</td>
               <td><span class="badge" [class.s-completed]="+e.is_active" [class.s-closed]="!+e.is_active">{{ +e.is_active ? 'Active' : 'Inactive' }}</span></td>
-              <td><button class="btn ghost sm" (click)="openForm(e)"><app-icon name="edit" [size]="14" /> Edit</button></td>
+              <td>@if (auth.isAdmin()) { <button class="btn ghost sm" (click)="$event.stopPropagation(); openForm(e)"><app-icon name="edit" [size]="14" /> Edit</button> }</td>
             </tr>
           }
         </tbody>
@@ -65,6 +67,8 @@ import { InitialsPipe } from '../../shared/pipes';
 export class EmployeeListComponent implements OnInit {
   private api = inject(ApiService);
   private toast = inject(ToastService);
+  protected router = inject(Router);
+  protected auth = inject(AuthService);
   protected rows = signal<Employee[]>([]);
   protected showForm = signal(false);
   protected editing = signal<Employee | null>(null);

@@ -62,6 +62,7 @@ export class NotificationListComponent implements OnInit {
 
   open(n: AppNotification) {
     this.nc.markRead(n);
-    if (n.enquiry_id) this.router.navigate(['/enquiries', n.enquiry_id]);
+    if (n.link) this.router.navigateByUrl(n.link);
+    else if (n.enquiry_id) this.router.navigate(['/enquiries', n.enquiry_id]);
   }
 }
