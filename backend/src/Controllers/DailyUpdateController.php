@@ -90,16 +90,28 @@ final class DailyUpdateController
     public function update(Request $req): void
     {
         $u = $this->find($req->param('id'));
-        if ((int) $u['employee_id'] !== $req->userId()) {
+        if (!$req->owns($u['employee_id'])) {
             throw new HttpException(403, 'You can only edit your own updates');
         }
-        if (!(int) $u['editable_today']) {
+        if (!$req->isSuperAdmin() && !(int) $u['editable_today']) {
             throw new HttpException(409, 'Updates can only be edited on the day they were posted');
         }
         $data = Validator::validate($req->all(), self::RULES, true);
         unset($data['work_date']);
         Database::update('daily_updates', $data, 'update_id', (int) $u['update_id']);
         Response::json($this->one((int) $u['update_id'], $req));
+    }
+
+    /** DELETE /api/daily-updates/{id}  (Super Admin) */
+    public function destroy(Request $req): void
+    {
+        $u = $this->find($req->param('id'));
+        Database::exec('DELETE FROM daily_update_replies WHERE update_id = ?', [$u['update_id']]);
+        Database::exec('DELETE FROM daily_updates WHERE update_id = ?', [$u['update_id']]);
+        if ($u['photo_path']) {
+            FileStorage::delete($u['photo_path']);
+        }
+        Response::message('Daily update deleted');
     }
 
     /** POST /api/daily-updates/{id}/replies { comment }  (managers, or the author) */
@@ -179,7 +191,8 @@ final class DailyUpdateController
         }
         foreach ($rows as &$row) {
             $row['replies'] = $byUpdate[$row['update_id']] ?? [];
-            $row['can_edit'] = (int) $row['employee_id'] === $req->userId() && (int) $row['editable_today'] === 1;
+            $row['can_edit'] = $req->isSuperAdmin() || ((int) $row['employee_id'] === $req->userId() && (int) $row['editable_today'] === 1);
+            $row['can_delete'] = $req->isSuperAdmin();
             $row['can_reply'] = $req->isManager() || (int) $row['employee_id'] === $req->userId();
             unset($row['photo_path']);
         }

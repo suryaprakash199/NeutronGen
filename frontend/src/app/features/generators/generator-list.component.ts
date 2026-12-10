@@ -67,8 +67,10 @@ import { GeneratorViewComponent } from './generator-view.component';
                   @if (+(g.service_overdue ?? 0)) { <div class="sub red">Overdue</div> } @else if (+(g.service_due_soon ?? 0)) { <div class="sub amberText">Due soon</div> }</td>
                 <td><span class="badge" [class]="'badge g-' + g.status.toLowerCase().replace(' ', '-')">{{ g.status }}</span></td>
                 <td class="nowrap">
-                  <button class="btn ghost sm icon" title="Edit" (click)="openForm(g); $event.stopPropagation()" [attr.aria-label]="'Edit ' + g.generator_name"><app-icon name="edit" [size]="15" /></button>
-                  @if (auth.isManager()) {
+                  @if (auth.canEdit(g.created_by)) {
+                    <button class="btn ghost sm icon" title="Edit" (click)="openForm(g); $event.stopPropagation()" [attr.aria-label]="'Edit ' + g.generator_name"><app-icon name="edit" [size]="15" /></button>
+                  }
+                  @if (auth.canDelete()) {
                     <button class="btn ghost sm icon del" title="Delete" (click)="confirmDelete(g); $event.stopPropagation()" [attr.aria-label]="'Delete ' + g.generator_name"><app-icon name="trash" [size]="15" /></button>
                   }
                 </td>

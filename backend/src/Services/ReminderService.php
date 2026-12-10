@@ -51,7 +51,7 @@ final class ReminderService
         $day = $now->format('Y-m-d');
         $people = Database::all(
             "SELECT e.employee_id FROM employees e
-              WHERE e.is_active = 1 AND e.role = 'Staff'
+              WHERE e.is_active = 1 AND e.role = 'Employee'
                 AND NOT EXISTS (SELECT 1 FROM daily_updates u WHERE u.employee_id = e.employee_id AND u.work_date = :d1)
                 AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.employee_id = e.employee_id AND n.type = 'DailyUpdate'
                                    AND n.title = 'Daily work update missing' AND DATE(n.created_at) = :d2)",

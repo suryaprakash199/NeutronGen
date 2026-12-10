@@ -27,11 +27,12 @@ foreach (['daily_update_replies', 'daily_updates', 'job_card_photos', 'job_cards
 
 $hash = password_hash('Password@123', PASSWORD_DEFAULT);
 $employees = [
-    ['Surya Prakash',   'admin@neutrongen.com',   'Management',  'Admin'],
+    ['Surya Prakash',   'admin@neutrongen.com',   'Management',  'Super Admin'],
     ['Grace Wanjiru',   'manager@neutrongen.com', 'Operations',  'Manager'],
-    ['Brian Otieno',    'brian@neutrongen.com',   'Service',     'Staff'],
-    ['Faith Achieng',   'faith@neutrongen.com',   'Sales',       'Staff'],
-    ['Kevin Mwangi',    'kevin@neutrongen.com',   'Technical',   'Staff'],
+    ['Brian Otieno',    'brian@neutrongen.com',   'Service',     'Employee'],
+    ['Faith Achieng',   'faith@neutrongen.com',   'Sales',       'Employee'],
+    ['Kevin Mwangi',    'kevin@neutrongen.com',   'Technical',   'Employee'],
+    ['Peter Kamau',     'office@neutrongen.com',  'Administration', 'Admin'],
 ];
 foreach ($employees as $i => [$name, $email, $dept, $role]) {
     Database::insert('employees', [
@@ -93,7 +94,7 @@ foreach ($enquiries as $n => [$cust, $when, $cat, $reason, $prio, $emp, $status,
         'completion_confirmed' => $status === 'Closed' ? 1 : 0,
         'closed_at' => $status === 'Closed' ? $at($expected . ' 16:00') : null,
         'closed_by' => $status === 'Closed' ? 2 : null,
-        'created_by' => 1, 'created_at' => $at($when),
+        'created_by' => [1, 2, 2, 5][$n % 4], 'created_at' => $at($when),
     ]);
     $code = sprintf('ENQ-%s-%05d', date('Y', strtotime($when)), $id);
     Database::exec('UPDATE enquiries SET enquiry_code = ? WHERE enquiry_id = ?', [$code, $id]);
@@ -110,7 +111,7 @@ foreach ($enquiries as $n => [$cust, $when, $cat, $reason, $prio, $emp, $status,
             'work_performed' => $tStatus === 'Completed' ? 'Done and verified.' : null,
             'completed_at' => $tStatus === 'Completed' ? $at($deadline . ' -2 hours') : null,
             'overdue_notified_at' => $tStatus === 'Overdue' ? $at($deadline . ' +1 hour') : null,
-            'created_by' => 1, 'created_at' => $at($when),
+            'created_by' => [1, 2, 2, 5][$n % 4], 'created_at' => $at($when),
         ]);
         if ($tStatus === 'Overdue') {
             Database::insert('notifications', ['employee_id' => $emp, 'enquiry_id' => $id, 'task_id' => $tid, 'type' => 'Overdue',
@@ -229,6 +230,11 @@ Database::insert('customer_generators', ['customer_id' => 1, 'site_id' => $ruiru
     'air_filter_part_no' => 'CV20946', 'oil_filter_part_no' => '2654403', 'fuel_filter_part_no' => '26560201', 'oil_capacity_litres' => 8.3,
     'coolant_capacity_litres' => 10.5, 'site_location' => 'Ruiru branch', 'running_hours' => 1420, 'next_service_date' => $d('+45 days'), 'status' => 'Active', 'created_by' => 1]);
 Database::exec("UPDATE customer_generators SET year_of_manufacture = 2012 WHERE generator_id = 4");
+
+// ---- Record creators (for edit permissions): customer = whoever logged its first enquiry ----
+Database::exec("UPDATE customers c SET created_by = (SELECT e.created_by FROM enquiries e WHERE e.customer_id = c.customer_id ORDER BY e.enquiry_id LIMIT 1)");
+Database::exec("UPDATE customer_sites s JOIN customers c ON c.customer_id = s.customer_id SET s.created_by = c.created_by");
+Database::exec("UPDATE customer_generators g JOIN customers c ON c.customer_id = g.customer_id SET g.created_by = c.created_by");
 Database::exec("UPDATE customer_generators SET year_of_manufacture = YEAR(installation_date) WHERE year_of_manufacture IS NULL AND installation_date IS NOT NULL");
 
 // ---- Job cards (open and in progress; completed ones need real photos) -------
@@ -271,4 +277,4 @@ Database::insert('notifications', ['employee_id' => 1, 'enquiry_id' => 7, 'type'
     'message' => 'Samuel Mutua asked about rental vs purchase options.', 'created_at' => $at('-0 days 09:12')]);
 
 echo "Seeded. Run reminders: " . json_encode(ReminderService::process()) . PHP_EOL;
-echo "Login with admin@neutrongen.com / Password@123 (also manager@, brian@, faith@, kevin@)\n";
+echo "Login with admin@neutrongen.com / Password@123 (Super Admin; also office@ = Admin, manager@, brian@, faith@, kevin@)\n";

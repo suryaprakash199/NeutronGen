@@ -43,6 +43,14 @@ Errors: `{ "message": "...", "errors": { "field": "..." } }` with status 401 / 4
 
 `GET /customers/{id}` also returns `generators[]`.
 
+## Permissions
+Roles: `Super Admin`, `Admin`, `Manager`, `Employee`.
+- **DELETE** endpoints are **Super Admin only** (others get **403**).
+- **PUT/PATCH** on customers, sites, generators and tasks: Super Admin, or the record's creator (`created_by`). Enquiries, task progress, job cards: also the assigned employee. Otherwise **403**. Records with `created_by = null` are Super Admin only.
+- Daily updates: the author on the same day, or the Super Admin. `DELETE /daily-updates/{id}` (Super Admin).
+- `DELETE /customers/{id}` (Super Admin): **409** while the customer still has enquiries, generators or job cards.
+- Employees: Super Admin manages every role and is the only one who can change `is_active`; Admin manages Managers and Employees; the last active Super Admin can't be demoted or deactivated (**409**).
+
 ## Sites (customer locations)
 | Method | Path | Notes |
 |--------|------|-------|

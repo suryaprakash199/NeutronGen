@@ -77,6 +77,8 @@ export class ApiService {
     }
     return this.http.post<DailyUpdate>(`${this.base}/daily-updates`, body);
   }
+  deleteDailyUpdate(id: number) { return this.http.delete<{ message: string }>(`${this.base}/daily-updates/${id}`); }
+  deleteCustomer(id: number) { return this.http.delete<{ message: string }>(`${this.base}/customers/${id}`); }
   editDailyUpdate(id: number, body: Record<string, string>) { return this.http.put<DailyUpdate>(`${this.base}/daily-updates/${id}`, body); }
   replyDailyUpdate(id: number, comment: string) { return this.http.post<DailyUpdate>(`${this.base}/daily-updates/${id}/replies`, { comment }); }
   dailyPhotoUrl(id: number, token: string | null) { return `${this.base}/daily-updates/photos/${id}?token=${token ?? ''}`; }

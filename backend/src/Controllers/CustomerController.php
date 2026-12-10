@@ -81,15 +81,36 @@ final class CustomerController
                 'existing' => $existing,
             ], 409);
         }
+        $data['created_by'] = $req->userId();
         $id = Database::insert('customers', $data);
         Response::created($this->find($id));
+    }
+
+    /** DELETE /api/customers/{id}  (Super Admin; only when nothing is linked to the customer) */
+    public function destroy(Request $req): void
+    {
+        $c = $this->find($req->param('id'));
+        $links = [
+            'enquiries'  => (int) Database::scalar('SELECT COUNT(*) FROM enquiries WHERE customer_id = ?', [$c['customer_id']]),
+            'generators' => (int) Database::scalar('SELECT COUNT(*) FROM customer_generators WHERE customer_id = ?', [$c['customer_id']]),
+            'job cards'  => (int) Database::scalar('SELECT COUNT(*) FROM job_cards WHERE customer_id = ?', [$c['customer_id']]),
+        ];
+        $used = array_filter($links);
+        if ($used) {
+            $list = implode(', ', array_map(fn($k, $n) => "$n $k", array_keys($used), $used));
+            throw new HttpException(409, "This customer has $list and can't be deleted. Delete those first");
+        }
+        Database::exec('DELETE FROM customer_sites WHERE customer_id = ?', [$c['customer_id']]);
+        Database::exec('DELETE FROM customers WHERE customer_id = ?', [$c['customer_id']]);
+        Response::message("Customer \"{$c['customer_name']}\" deleted");
     }
 
     /** PUT /api/customers/{id} */
     public function update(Request $req): void
     {
         $id = $req->param('id');
-        $this->find($id);
+        $old = $this->find($id);
+        $req->requireOwner('customers', $old['created_by']);
         $data = self::validated($req->all());
         $other = self::findByPhone($data['phone_number']);
         if ($other && (int) $other['customer_id'] !== $id) {

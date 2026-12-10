@@ -422,6 +422,28 @@ ALTER TABLE notifications
 ALTER TABLE notifications
   ADD COLUMN link VARCHAR(255) NULL AFTER reminder_id;
 
+-- =====================================================================
+-- 005: user permissions
+-- =====================================================================
+-- Roles: existing Admins become Super Admin, Staff becomes Employee
+ALTER TABLE employees
+  MODIFY COLUMN role ENUM('Super Admin','Admin','Manager','Employee','Staff') NOT NULL DEFAULT 'Employee';
+UPDATE employees SET role = 'Super Admin' WHERE role = 'Admin';
+UPDATE employees SET role = 'Employee'    WHERE role = 'Staff';
+ALTER TABLE employees
+  MODIFY COLUMN role ENUM('Super Admin','Admin','Manager','Employee') NOT NULL DEFAULT 'Employee';
+
+-- Who created each customer and site (existing rows stay NULL = Super Admin only)
+ALTER TABLE customers
+  ADD COLUMN created_by INT UNSIGNED NULL;
+ALTER TABLE customers
+  ADD CONSTRAINT fk_cust_created_by FOREIGN KEY (created_by) REFERENCES employees(employee_id) ON DELETE SET NULL;
+
+ALTER TABLE customer_sites
+  ADD COLUMN created_by INT UNSIGNED NULL;
+ALTER TABLE customer_sites
+  ADD CONSTRAINT fk_site_created_by FOREIGN KEY (created_by) REFERENCES employees(employee_id) ON DELETE SET NULL;
+
 -- ---------------------------------------------------------------------
 -- Migration log (see database/migrate.php). Everything below is already
 -- part of this schema, so a fresh install has no pending migrations.
@@ -434,4 +456,5 @@ CREATE TABLE schema_migrations (
 INSERT INTO schema_migrations (filename) VALUES
   ('002_customer_feedback.sql'),
   ('003_customer_generators.sql'),
-  ('004_sites_jobcards_daily.sql');
+  ('004_sites_jobcards_daily.sql'),
+  ('005_user_permissions.sql');

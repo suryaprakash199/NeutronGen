@@ -27,6 +27,9 @@ import { AgoPipe, DtPipe, InitialsPipe } from './pipes';
               @if (u.can_edit && editing() !== u.update_id) {
                 <button class="btn ghost sm" (click)="startEdit(u)"><app-icon name="edit" [size]="13" /> Edit</button>
               }
+              @if (u.can_delete) {
+                <button class="btn ghost sm icon del" (click)="remove(u)" title="Delete update" aria-label="Delete update"><app-icon name="trash" [size]="13" /></button>
+              }
             </div>
             @if (editing() === u.update_id) {
               <div class="edit">
@@ -47,7 +50,7 @@ import { AgoPipe, DtPipe, InitialsPipe } from './pipes';
             @if (u.replies.length) {
               <ul class="replies">
                 @for (r of u.replies; track r.reply_id) {
-                  <li [class.mgr]="r.role !== 'Staff'"><b>{{ r.full_name }}</b> <span class="muted small">{{ r.created_at | ago }}</span><p>{{ r.comment }}</p></li>
+                  <li [class.mgr]="r.role !== 'Employee'"><b>{{ r.full_name }}</b> <span class="muted small">{{ r.created_at | ago }}</span><p>{{ r.comment }}</p></li>
                 }
               </ul>
             }
@@ -72,7 +75,7 @@ import { AgoPipe, DtPipe, InitialsPipe } from './pipes';
     .av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; font-size: 12px; font-weight: 700;
       background: var(--green-100); color: var(--green-800); }
     .bubble { flex: 1; min-width: 0; background: #fff; border: 1px solid var(--border); border-radius: 4px 14px 14px 14px; padding: 10px 14px; }
-    .meta { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; .btn { margin-left: auto; } }
+    .meta { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; .btn:first-of-type { margin-left: auto; } }
     p { margin: 4px 0; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; }
     .sites { color: var(--green-700); font-size: 12.5px; display: flex; gap: 4px; align-items: center; }
     .issue { background: var(--amber-bg); color: #7a4f10; padding: 6px 10px; border-radius: 8px; }
@@ -90,6 +93,7 @@ export class DailyFeedComponent {
   readonly showName = input(true);
   readonly emptyText = input('No updates yet.');
   readonly changed = output<DailyUpdate>();
+  readonly removed = output<number>();
 
   private api = inject(ApiService);
   private toast = inject(ToastService);
@@ -108,6 +112,14 @@ export class DailyFeedComponent {
   saveEdit(u: DailyUpdate) {
     this.api.editDailyUpdate(u.update_id, this.draft).subscribe({
       next: x => { this.editing.set(null); this.toast.success('Update saved'); this.changed.emit(x); },
+      error: e => this.toast.fromError(e),
+    });
+  }
+
+  remove(u: DailyUpdate) {
+    if (!confirm(`Delete this update by ${u.employee_name}? This can't be undone.`)) return;
+    this.api.deleteDailyUpdate(u.update_id).subscribe({
+      next: () => { this.toast.success('Update deleted'); this.removed.emit(u.update_id); },
       error: e => this.toast.fromError(e),
     });
   }

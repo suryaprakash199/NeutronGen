@@ -45,7 +45,7 @@ import { DeleteEnquiryDialogComponent } from './delete-enquiry-dialog.component'
       <div class="table-wrap">
         <table class="table">
           <thead><tr>
-            <th>Enquiry</th><th>Customer</th><th>Category</th><th>Priority</th><th>Status</th><th>Assigned</th><th>Tasks</th><th>Expected</th><th>Follow-up</th>@if (auth.isManager()) {<th></th>}
+            <th>Enquiry</th><th>Customer</th><th>Category</th><th>Priority</th><th>Status</th><th>Assigned</th><th>Tasks</th><th>Expected</th><th>Follow-up</th>@if (auth.canDelete()) {<th></th>}
           </tr></thead>
           <tbody>
             @for (e of rows(); track e.enquiry_id) {
@@ -60,13 +60,13 @@ import { DeleteEnquiryDialogComponent } from './delete-enquiry-dialog.component'
                   @if (+(e.tasks_overdue ?? 0) > 0) { <span class="badge s-overdue plain">{{ e.tasks_overdue }} overdue</span> }</td>
                 <td class="nowrap">{{ e.expected_completion_date | dt:'date' }}</td>
                 <td class="nowrap">{{ e.follow_up_date | dt }}</td>
-                @if (auth.isManager()) {
+                @if (auth.canDelete()) {
                   <td><button class="btn ghost sm icon del" (click)="toDelete.set(e); $event.stopPropagation()" [title]="'Delete ' + e.enquiry_code"
                     [attr.aria-label]="'Delete ' + e.enquiry_code"><app-icon name="trash" [size]="15" /></button></td>
                 }
               </tr>
             } @empty {
-              <tr><td [attr.colspan]="auth.isManager() ? 10 : 9"><div class="empty"><app-icon name="inbox" [size]="32" />{{ loading() ? 'Loading…' : 'No enquiries match these filters.' }}</div></td></tr>
+              <tr><td [attr.colspan]="auth.canDelete() ? 10 : 9"><div class="empty"><app-icon name="inbox" [size]="32" />{{ loading() ? 'Loading…' : 'No enquiries match these filters.' }}</div></td></tr>
             }
           </tbody>
         </table>

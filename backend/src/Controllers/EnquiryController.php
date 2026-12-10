@@ -164,7 +164,7 @@ final class EnquiryController
                     $data['customer_id'] = (int) $existing['customer_id'];
                     $customerNote = ' (existing customer reused by phone number)';
                 } else {
-                    $data['customer_id'] = Database::insert('customers', $c);
+                    $data['customer_id'] = Database::insert('customers', $c + ['created_by' => $req->userId()]);
                     $customerNote = ' (new customer registered)';
                 }
             } elseif (!Database::scalar('SELECT COUNT(*) FROM customers WHERE customer_id = ?', [$data['customer_id']])) {
@@ -206,6 +206,7 @@ final class EnquiryController
     {
         $id = $req->param('id');
         $old = $this->find($id);
+        $req->requireOwner('enquiries', $old['created_by'], $old['assigned_employee_id']);
         if ($old['status'] === 'Closed') {
             throw new HttpException(409, 'This enquiry is closed. A manager must reopen it before it can be edited');
         }

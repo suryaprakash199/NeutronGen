@@ -54,6 +54,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   protected showNav(item: NavItem) { return item.manager ? this.auth.isManager() : item.staff ? !this.auth.isManager() : true; }
 
   ngOnInit() {
+    this.auth.refresh();
     this.nc.start();
     this.refreshMeta();
     this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => {

@@ -20,7 +20,7 @@ tasks     1───* reminders, notifications
 | `auth_tokens` | Login sessions | `token_hash` UNIQUE, `expires_at`, FK → employees (cascade) |
 | `customers` | Customer register | `customer_id` PK, `phone_number` UNIQUE (stops duplicates), name/company/email/location/address, `created_at` |
 | `customer_generators` | Customer equipment register | FK customer (restrict), `generator_name`, brand/model/`kva_rating`, `serial_number` UNIQUE, `engine_model`, `air_filter_part_no`, `oil_filter_part_no`, `fuel_filter_part_no`, `fuel_water_separator_part_no`, `oil_capacity_litres`, `coolant_capacity_litres`, `fuel_tank_capacity_litres`, `battery_spec`, `site_location`, `installation_date`, `running_hours`, `last_service_date`, `next_service_date`, `warranty_expiry`, `status`, `notes` |
-| `customer_sites` | Customer locations | FK customer (restrict), `site_name` (UNIQUE per customer), `address`, `town`, `maps_url`, `contact_person`, `contact_phone`, `notes`. Migration 004 creates one site per existing generator location and links the generators |
+| `customer_sites` | Customer locations | `created_by` (005), FK customer (restrict), `site_name` (UNIQUE per customer), `address`, `town`, `maps_url`, `contact_person`, `contact_phone`, `notes`. Migration 004 creates one site per existing generator location and links the generators |
 | `job_cards` | Field service report per generator visit | `job_no` UNIQUE (JC-YYYY-00001), FK generator (restrict), `site_id`, `customer_id`, `enquiry_id`, `task_id`, `visit_type`, `status` (Open/In Progress/Completed/Approved), `assigned_employee_id`, `job_date`, `readings` JSON, `checklist` JSON (`item_key → SAT/UNSAT/NA`), `hours_run`, `next_service_hours/date`, `work_done`, comments, contact, `customer_signature`/`engineer_signature` (PNG data URL), `completed_at`, `approved_at/by`, `review_notes` |
 | `job_card_photos` | Photos for a job card | FK job card (cascade), `kind` (Work/Stamp), `file_path` (relative to storage), size, width/height, `uploaded_by` |
 | `daily_updates` | Staff daily work log | FK employee, `work_date`, `sites_visited`, `work_done`, `issues`, `plan_tomorrow`, `photo_path` |
@@ -44,3 +44,6 @@ Phone numbers are normalised before saving (digits plus an optional leading `+`)
 
 ### Photo storage
 Photos are **files**, not database rows: they are saved under `backend/storage/` (or `STORAGE_PATH`), in `jobcards/YYYY/MM/` and `daily/YYYY/MM/`, outside the web root. The API serves them only to signed-in users who are allowed to see the job card or update. Back up this folder together with the database (`deploy/backup.sh` does both).
+
+### Roles and record owners (migration 005)
+`employees.role` is `Super Admin`, `Admin`, `Manager` or `Employee` (005 turns existing `Admin` into `Super Admin` and `Staff` into `Employee`). `customers.created_by` and `customer_sites.created_by` record who created the row (existing rows stay NULL, which means only the Super Admin may change them). `enquiries`, `tasks`, `customer_generators` and `job_cards` already had `created_by`. The API uses these columns for the "edit only your own records" rule.

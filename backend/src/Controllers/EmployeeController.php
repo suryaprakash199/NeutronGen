@@ -12,7 +12,7 @@ final class EmployeeController
         'email'      => 'required|email|max:150',
         'phone'      => 'phone|max:30',
         'department' => 'string|max:80',
-        'role'       => 'required|in:Admin,Manager,Staff',
+        'role'       => 'required|in:Super Admin,Admin,Manager,Employee',
         'is_active'  => 'bool',
     ];
 
@@ -29,12 +29,16 @@ final class EmployeeController
         Response::json(Database::all($sql . ' ORDER BY e.full_name'));
     }
 
-    /** POST /api/employees  (Admin) */
+    /** POST /api/employees  (Super Admin: any role; Admin: Manager/Employee) */
     public function store(Request $req): void
     {
         $data = Validator::validate($req->all(), self::RULES + ['password' => 'required|string|max:100']);
         if (mb_strlen((string) $data['password']) < 8) {
             throw new HttpException(422, 'Please correct the highlighted fields', ['password' => 'Password must be at least 8 characters']);
+        }
+        $this->assertCanManage($req, $data['role']);
+        if (isset($data['is_active']) && !(int) $data['is_active'] && !$req->isSuperAdmin()) {
+            unset($data['is_active']);
         }
         $this->ensureUniqueEmail($data['email']);
         $data['password_hash'] = password_hash((string) $data['password'], PASSWORD_DEFAULT);
@@ -44,12 +48,24 @@ final class EmployeeController
         Response::created($this->find($id));
     }
 
-    /** PUT /api/employees/{id}  (Admin) */
+    /** PUT /api/employees/{id}  (Super Admin: anyone; Admin: Managers/Employees; only Super Admin (de)activates) */
     public function update(Request $req): void
     {
         $id = $req->param('id');
-        $this->find($id);
+        $old = $this->find($id);
         $data = Validator::validate($req->all(), self::RULES + ['password' => 'string|max:100'], true);
+        $this->assertCanManage($req, $old['role']);
+        if (isset($data['role'])) {
+            $this->assertCanManage($req, $data['role']);
+        }
+        if (isset($data['is_active']) && (int) $data['is_active'] !== (int) $old['is_active'] && !$req->isSuperAdmin()) {
+            throw new HttpException(403, 'Only the Super Admin can activate or deactivate users');
+        }
+        // Never lock everyone out: keep at least one active Super Admin
+        $losesSuper = $old['role'] === 'Super Admin' && (($data['role'] ?? 'Super Admin') !== 'Super Admin' || (isset($data['is_active']) && !(int) $data['is_active']));
+        if ($losesSuper && (int) Database::scalar("SELECT COUNT(*) FROM employees WHERE role = 'Super Admin' AND is_active = 1 AND employee_id <> ?", [$id]) === 0) {
+            throw new HttpException(409, 'There must always be at least one active Super Admin');
+        }
         if (isset($data['email'])) {
             $this->ensureUniqueEmail($data['email'], $id);
         }
@@ -59,6 +75,19 @@ final class EmployeeController
         unset($data['password']);
         Database::update('employees', $data, 'employee_id', $id);
         Response::json($this->find($id));
+    }
+
+    /**
+     * Super Admin manages every user; Admin manages Managers and Employees only.
+     */
+    private function assertCanManage(Request $req, string $role): void
+    {
+        if ($req->isSuperAdmin()) {
+            return;
+        }
+        if (!$req->isAdmin() || in_array($role, ['Super Admin', 'Admin'], true)) {
+            throw new HttpException(403, 'Only the Super Admin can add or change Super Admin and Admin users');
+        }
     }
 
     /** GET /api/employees/{id}/profile  (the employee themself, or Admin/Manager) */

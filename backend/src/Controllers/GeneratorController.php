@@ -127,14 +127,15 @@ final class GeneratorController
     public function update(Request $req): void
     {
         $id = $req->param('id');
-        $this->find($id);
+        $old = $this->find($id);
+        $req->requireOwner('generators', $old['created_by']);
         $data = $this->validated($req->all(), $id);
         $data['status'] ??= 'Active';
         Database::update('customer_generators', $data, 'generator_id', $id);
         Response::json($this->find($id));
     }
 
-    /** DELETE /api/generators/{id}  (Admin/Manager) */
+    /** DELETE /api/generators/{id}  (Super Admin) */
     public function destroy(Request $req): void
     {
         $g = $this->find($req->param('id'));

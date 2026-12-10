@@ -18,7 +18,7 @@
       @if (auth.isManager() && j.status === 'Approved') {
         <button class="btn" (click)="review('return')"><app-icon name="unlock" [size]="16" /> Reopen</button>
       }
-      @if (auth.isManager()) {
+      @if (auth.canDelete()) {
         <button class="btn danger icon" (click)="remove()" title="Delete job card" aria-label="Delete job card"><app-icon name="trash" [size]="16" /></button>
       }
     </div>

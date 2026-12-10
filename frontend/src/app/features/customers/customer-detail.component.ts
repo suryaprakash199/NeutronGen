@@ -26,7 +26,8 @@ import { AuthService } from '../../core/auth.service';
           <p>{{ c.company_name || 'Individual customer' }} · customer since {{ c.created_at | dt:'date' }}</p>
         </div>
         <div class="actions">
-          <button class="btn" (click)="editing.set(true)"><app-icon name="edit" [size]="16" /> Edit</button>
+          @if (auth.canEdit(c.created_by)) { <button class="btn" (click)="editing.set(true)"><app-icon name="edit" [size]="16" /> Edit</button> }
+          @if (auth.canDelete()) { <button class="btn danger" (click)="deleteCustomer(c)" title="Delete customer"><app-icon name="trash" [size]="16" /></button> }
           <a class="btn primary" routerLink="/enquiries/new" [queryParams]="{ customer: c.customer_id }"><app-icon name="phone" [size]="16" /> New enquiry</a>
         </div>
       </div>
@@ -68,8 +69,8 @@ import { AuthService } from '../../core/auth.service';
                 </div>
                 <div class="site-actions">
                   @if (s.maps_url) { <a class="btn ghost sm" [href]="s.maps_url" target="_blank" rel="noopener"><app-icon name="mapPin" [size]="14" /> Map</a> }
-                  <button class="btn ghost sm" (click)="editSite.set(s); siteForm.set(true)"><app-icon name="edit" [size]="14" /> Edit</button>
-                  @if (auth.isManager() && !s.generators?.length) {
+                  @if (auth.canEdit(s.created_by)) { <button class="btn ghost sm" (click)="editSite.set(s); siteForm.set(true)"><app-icon name="edit" [size]="14" /> Edit</button> }
+                  @if (auth.canDelete() && !s.generators?.length) {
                     <button class="btn ghost sm icon del" (click)="deleteSite(s)" [attr.aria-label]="'Delete site ' + s.site_name"><app-icon name="trash" [size]="14" /></button>
                   }
                 </div>
@@ -175,6 +176,14 @@ export class CustomerDetailComponent implements OnInit {
   }
 
   protected siteAddress(s: Site) { return [s.address, s.town].filter(Boolean).join(', ') || 'No address yet'; }
+
+  protected deleteCustomer(c: Customer) {
+    if (!confirm(`Delete customer "${c.customer_name}"? This can't be undone.`)) return;
+    this.api.deleteCustomer(c.customer_id).subscribe({
+      next: r => { this.toast.success(r.message); this.router.navigate(['/customers']); },
+      error: e => this.toast.fromError(e),
+    });
+  }
 
   protected deleteSite(s: Site) {
     if (!confirm(`Delete site "${s.site_name}"?`)) return;

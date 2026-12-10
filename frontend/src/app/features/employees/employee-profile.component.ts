@@ -57,7 +57,7 @@ import { AgoPipe, DtPipe, InitialsPipe } from '../../shared/pipes';
               <div class="search"><app-icon name="search" [size]="16" />
                 <input class="input" placeholder="Search updates" [(ngModel)]="search" (keyup.enter)="loadUpdates()" /></div>
             </div>
-            <app-daily-feed [items]="updates()" [showName]="false" (changed)="replace($event)" emptyText="No daily updates for this period." />
+            <app-daily-feed [items]="updates()" [showName]="false" (changed)="replace($event)" (removed)="dropUpdate($event)" emptyText="No daily updates for this period." />
             @if (updates().length < total()) { <div class="more"><button class="btn" (click)="more()">Show older updates</button></div> }
           }
           @case ('jobs') {
@@ -141,6 +141,8 @@ export class EmployeeProfileComponent implements OnInit {
     this.page++;
     this.api.dailyUpdates({ ...this.q(), page: this.page, page_size: 20 }).subscribe(r => this.updates.update(l => [...l, ...r.data]));
   }
+
+  dropUpdate(id: number) { this.updates.update(l => l.filter(x => x.update_id !== id)); this.total.update(n => n - 1); }
 
   replace(u: DailyUpdate) { this.updates.update(l => l.map(x => (x.update_id === u.update_id ? u : x))); }
 
