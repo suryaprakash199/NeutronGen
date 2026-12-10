@@ -40,6 +40,7 @@ A web application for a generator sales & service business: log every incoming c
   **Employee menu:** Employees only see Dashboard (their own job cards, tasks and a reminder to post today's update), Generators (view only), Job Cards, Daily Work, Notifications, My work and Help. Enquiries, Customers, Tasks, Reminders and Reports are hidden from them (menu and pages); they update their assigned tasks and open job cards from *My work*. This is a menu restriction: the API itself is unchanged.
 
   *Own* means records you created; work assigned to you (enquiries, tasks, job cards) can also be updated by the assignee. Records with no known creator (customers and sites from before update 005) can only be changed by the Super Admin. Users are never deleted, only deactivated, and there is always at least one active Super Admin.
+- **Public welcome page and SEO**: `https://crm.nek.co.ke/` is a public page (Generator Service & Management, Tracking & Operations, Complete Energy Management) with a Sign in button; search titles and descriptions, link previews, Google business data, `robots.txt` (only the welcome page is indexed) and `sitemap.xml`. Signed-in users go straight to the dashboard. See *docs/DEPLOYMENT.md → SEO*.
 - **Branding**: app name **GenTrack** (Neutron Energy Kenya), NEK logo (vector) as the app logo and favicon.
 - Responsive layout (desktop sidebar, mobile drawer), status colours, validation errors and confirmation messages.
 

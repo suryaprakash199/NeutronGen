@@ -4,6 +4,15 @@ import { ShellComponent } from './layout/shell.component';
 
 export const routes: Routes = [
   {
+    // Public welcome page (indexed by search engines); signed-in users go to the dashboard
+    path: '',
+    pathMatch: 'full',
+    canActivate: [guestGuard],
+    data: { seo: true },
+    title: 'Generator Service & Management System',
+    loadComponent: () => import('./features/welcome/welcome.component').then(m => m.WelcomeComponent),
+  },
+  {
     path: 'login',
     canActivate: [guestGuard],
     title: 'Sign in',
