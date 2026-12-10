@@ -18,7 +18,7 @@ import { IconComponent } from '../../shared/icon.component';
           <span class="bn"><b>GenTrack</b><small>Neutron Energy Kenya</small></span>
         </a>
         <nav class="top-links">
-          <a href="https://www.nek.co.ke" rel="noopener">www.nek.co.ke</a>
+          <a href="https://www.nek.co.ke" target="_blank" rel="noopener">www.nek.co.ke</a>
           <a class="btn-o" routerLink="/login">Sign in</a>
         </nav>
       </header>
@@ -31,7 +31,7 @@ import { IconComponent } from '../../shared/icon.component';
             service job cards, maintenance schedules and complete energy management, in one place.</p>
           <div class="cta">
             <a class="btn-p" routerLink="/login"><app-icon name="user" [size]="17" /> Sign in to GenTrack</a>
-            <a class="btn-g" href="https://www.nek.co.ke" rel="noopener">Visit Neutron Energy Kenya <app-icon name="chevronRight" [size]="16" /></a>
+            <a class="btn-g" href="https://www.nek.co.ke" target="_blank" rel="noopener">Visit Neutron Energy Kenya <app-icon name="chevronRight" [size]="16" /></a>
           </div>
         </section>
 
@@ -60,8 +60,8 @@ import { IconComponent } from '../../shared/icon.component';
       </main>
 
       <footer class="foot">
-        <span>© {{ year }} Neutron Energy Kenya Ltd. · Generator Sales, Services and Spares</span>
-        <a href="https://www.nek.co.ke" rel="noopener">www.nek.co.ke</a>
+        <span>© {{ year }} Neutron Energy Kenya Ltd. All rights reserved. · Generator Sales, Services and Spares</span>
+        <a href="https://www.nek.co.ke" target="_blank" rel="noopener">www.nek.co.ke</a>
       </footer>
     </div>`,
   styles: `
