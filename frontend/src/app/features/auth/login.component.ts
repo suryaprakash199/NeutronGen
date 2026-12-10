@@ -13,7 +13,7 @@ import { IconComponent } from '../../shared/icon.component';
     <div class="wrap">
       <section class="hero">
         <div class="brand"><span class="logo"><img src="nek-logo.svg" alt="NEK logo" width="54" height="54" /></span>
-          <span class="bname"><b>NEK</b><small>Neutron Energy Kenya Ltd.</small></span></div>
+          <span class="bname"><b>GenTrack</b><small>Neutron Energy Kenya Ltd.</small></span></div>
         <div class="pitch">
           <h1>Every customer call,<br />tracked to completion.</h1>
           <p>Register enquiries, assign them to your team, set follow-ups and never miss an overdue job again.</p>
