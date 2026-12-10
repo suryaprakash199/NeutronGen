@@ -44,7 +44,6 @@ import { IconComponent } from '../../shared/icon.component';
             @if (submitted() && !password) { <span class="error">Password is required</span> }
           </div>
           <button class="btn primary" type="submit" [disabled]="loading()">{{ loading() ? 'Signing in…' : 'Sign in' }}</button>
-          <p class="demo">Demo: <code>admin&#64;neutrongen.com</code> / <code>Password&#64;123</code></p>
         </form>
       </section>
     </div>`,
@@ -64,7 +63,6 @@ import { IconComponent } from '../../shared/icon.component';
     .form { width: 100%; max-width: 400px; padding: 32px; display: flex; flex-direction: column; gap: 16px; }
     .form h2 { font-size: 24px; } .form p { margin: -10px 0 4px; }
     .form .btn { height: 44px; }
-    .demo { font-size: 12px; color: var(--muted); text-align: center; margin: 0 !important; }
     code { background: var(--green-50); padding: 2px 6px; border-radius: 6px; }
     @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } .hero { padding: 28px 24px; gap: 24px; } .pitch h1 { font-size: 28px; } .pitch ul { display: none; } }`,
 })
