@@ -217,6 +217,21 @@ That's it. `update.sh`:
 
 Users may need to refresh their browser once to get the new version.
 
+### SEO: getting GenTrack into Google (December 2026)
+GenTrack now has a public welcome page at `https://crm.nek.co.ke/`, the only page search engines may index. Every other page is private and marked `noindex`, and `robots.txt` blocks it.
+Files in `frontend/public/`: `robots.txt`, `sitemap.xml`, `og-image.png` (link preview for WhatsApp, Facebook and LinkedIn). Search title, description and business details are in `frontend/src/index.html`.
+
+After uploading the new build:
+1. Check `https://crm.nek.co.ke/robots.txt` and `https://crm.nek.co.ke/sitemap.xml` open in the browser.
+2. Go to **Google Search Console** (search.google.com/search-console), click **Add property**, choose **URL prefix**, and enter `https://crm.nek.co.ke/`.
+3. Verify ownership with the **HTML tag** method: copy the `<meta name="google-site-verification" ...>` tag Google gives you into `frontend/src/index.html` (inside `<head>`), rebuild, upload, then click **Verify**. Or, if `nek.co.ke` is already verified as a **Domain** property, crm.nek.co.ke is covered automatically.
+4. In Search Console, open **Sitemaps**, enter `sitemap.xml`, and click **Submit**.
+5. Open **URL inspection**, enter `https://crm.nek.co.ke/`, then click **Request indexing**.
+6. Optional: do the same in **Bing Webmaster Tools** (bing.com/webmasters). It can import from Google Search Console.
+7. Ask whoever manages **www.nek.co.ke** to add a link to `https://crm.nek.co.ke/` (e.g. "Customer & service portal: GenTrack"). Links from your main site help Google trust and rank the page.
+
+Google usually shows a new page within **2–6 weeks**. Positions for broad phrases depend on competition and on links from other sites, so the main website www.nek.co.ke should also mention these services.
+
 ### Update 005: user permissions (December 2026)
 Migration `005_user_permissions.sql` (applied by `update.sh` / `migrate.php`, or imported in phpMyAdmin after deleting the `USE` line):
 - turns every existing **Admin** into **Super Admin** and **Staff** into **Employee**;

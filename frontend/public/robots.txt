@@ -1,0 +1,13 @@
+# GenTrack (Neutron Energy Kenya): only the public welcome page is indexed.
+# Everything else is private (login required) and must not appear in search results.
+User-agent: *
+Allow: /$
+Allow: /*.js$
+Allow: /*.css$
+Allow: /*.svg$
+Allow: /*.png$
+Allow: /*.ico$
+Allow: /*.woff2$
+Disallow: /
+
+Sitemap: https://crm.nek.co.ke/sitemap.xml
