@@ -21,3 +21,9 @@ export const managerGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   return auth.isManager() ? true : inject(Router).createUrlTree(['/dashboard']);
 };
+
+/** Pages hidden from the Employee role (enquiries, customers, tasks, reminders, reports). */
+export const notEmployeeGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  return auth.isEmployee() ? inject(Router).createUrlTree(['/dashboard']) : true;
+};

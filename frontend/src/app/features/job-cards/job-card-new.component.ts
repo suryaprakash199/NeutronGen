@@ -63,7 +63,7 @@ import { IconComponent } from '../../shared/icon.component';
               }
             </select>
             @if (errors()['generator_id']) { <span class="error">{{ errors()['generator_id'] }}</span> }
-            @if (!generators().length) { <span class="hint">This customer has no generators yet. <a [routerLink]="['/customers', customer()!.customer_id]">Add one on the customer page</a>.</span> }
+            @if (!generators().length) { <span class="hint">This customer has no generators yet. @if (auth.isEmployee()) { Ask your manager to add it. } @else { <a [routerLink]="['/customers', customer()!.customer_id]">Add one on the customer page</a>. }</span> }
           </div>
         </div>
         @if (gen(); as g) {

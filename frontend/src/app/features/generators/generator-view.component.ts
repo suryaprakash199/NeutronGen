@@ -39,7 +39,7 @@ import { DtPipe } from '../../shared/pipes';
             <div><app-icon name="generator" [size]="16" /><span>Battery</span><b>{{ g.battery_spec || '—' }}</b></div>
           </div>
           <dl class="dl">
-            <dt>Customer</dt><dd><a [routerLink]="['/customers', g.customer_id]" (click)="closed.emit()">{{ g.customer_name }}</a>
+            <dt>Customer</dt><dd>@if (auth.isEmployee()) { <b>{{ g.customer_name }}</b> } @else { <a [routerLink]="['/customers', g.customer_id]" (click)="closed.emit()">{{ g.customer_name }}</a> }>
               <span class="muted small"> · {{ g.phone_number }}{{ g.company_name ? ' · ' + g.company_name : '' }}</span></dd>
             <dt>Engine</dt><dd>{{ g.engine_model || '—' }}</dd>
             <dt>Site</dt><dd>{{ g.site_name || g.site_location || '—' }}{{ g.site_town ? ', ' + g.site_town : '' }}</dd>
@@ -63,9 +63,9 @@ import { DtPipe } from '../../shared/pipes';
         <div class="modal-foot">
           @if (auth.canDelete()) { <button class="btn danger" (click)="deleteClicked.emit()"><app-icon name="trash" [size]="15" /> Delete</button> }
           <span class="spacer"></span>
-          <a class="btn" routerLink="/enquiries/new" [queryParams]="{ customer: g.customer_id }" (click)="closed.emit()"><app-icon name="phone" [size]="15" /> New enquiry</a>
+          @if (!auth.isEmployee()) { <a class="btn" routerLink="/enquiries/new" [queryParams]="{ customer: g.customer_id }" (click)="closed.emit()"><app-icon name="phone" [size]="15" /> New enquiry</a> }
           <a class="btn" routerLink="/job-cards/new" [queryParams]="{ generator: g.generator_id }" (click)="closed.emit()"><app-icon name="doc" [size]="15" /> New job card</a>
-          @if (auth.canEdit(generator().created_by)) { <button class="btn primary" (click)="editClicked.emit()"><app-icon name="edit" [size]="15" /> Edit</button> }
+          @if (!auth.isEmployee() && auth.canEdit(generator().created_by)) { <button class="btn primary" (click)="editClicked.emit()"><app-icon name="edit" [size]="15" /> Edit</button> }
         </div>
       </div>
     </div>`,

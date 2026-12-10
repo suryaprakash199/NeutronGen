@@ -7,15 +7,21 @@
         <span class="brand-name">NEK</span>
       </a>
 
-      <a class="pill-link" routerLink="/tasks" [queryParams]="{ mine: 1 }" title="My open tasks">
+      <a class="pill-link" [routerLink]="auth.isEmployee() ? '/employees/' + auth.user()?.employee_id : '/tasks'" [queryParams]="auth.isEmployee() ? { tab: 'tasks' } : { mine: 1 }" title="My open tasks">
         <app-icon name="tasks" [size]="16" />
         <span>My Tasks</span>
         <em>{{ myOpen() }}</em>
       </a>
 
-      <a class="new-call" routerLink="/enquiries/new">
-        <app-icon name="plus" [size]="16" /> <span>New Call / Enquiry</span>
-      </a>
+      @if (auth.isEmployee()) {
+        <a class="new-call" routerLink="/job-cards/new">
+          <app-icon name="plus" [size]="16" /> <span>New Job Card</span>
+        </a>
+      } @else {
+        <a class="new-call" routerLink="/enquiries/new">
+          <app-icon name="plus" [size]="16" /> <span>New Call / Enquiry</span>
+        </a>
+      }
 
       <nav>
         @for (item of nav; track item.path) {
@@ -40,7 +46,7 @@
         <button class="icon-btn desktop-only" (click)="collapsed.set(!collapsed())" aria-label="Toggle sidebar"><app-icon name="sidebar" /></button>
         <span class="page-title">{{ pageTitle() }}</span>
 
-        <form class="top-search" (ngSubmit)="doSearch()">
+        <form class="top-search" (ngSubmit)="doSearch()" [class.hidden-search]="auth.isEmployee()">
           <app-icon name="search" [size]="17" />
           <input name="q" [(ngModel)]="search" placeholder="Search customers, phone or enquiry ID…" />
         </form>

@@ -1,4 +1,6 @@
-@if (loading() && !data()) {
+@if (auth.isEmployee()) {
+  <app-employee-home />
+} @else if (loading() && !data()) {
   <div class="spinner"></div>
 } @else if (data(); as d) {
   <!-- ================= Summary cards ================= -->

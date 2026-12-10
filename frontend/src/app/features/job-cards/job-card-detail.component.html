@@ -70,7 +70,7 @@
             <div class="field"><label>Technician</label><input class="input" [value]="j.assigned_employee" disabled /></div>
           }
           @if (j.enquiry_code) {
-            <div class="field"><label>Enquiry</label><a class="input linkish" [routerLink]="['/enquiries', j.enquiry_id]">{{ j.enquiry_code }}{{ j.task_title ? ' · ' + j.task_title : '' }}</a></div>
+            <div class="field"><label>Enquiry</label>@if (auth.isEmployee()) { <span class="input">{{ j.enquiry_code }}{{ j.task_title ? ' · ' + j.task_title : '' }}</span> } @else { <a class="input linkish" [routerLink]="['/enquiries', j.enquiry_id]">{{ j.enquiry_code }}{{ j.task_title ? ' · ' + j.task_title : '' }}</a> }</div>
           }
           <div class="field full">
             <label for="f-comp">Customer's complaint</label>
