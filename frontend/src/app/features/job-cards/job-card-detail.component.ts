@@ -9,6 +9,7 @@ import { ChecklistValue, Employee, JobCard, JobCardPhoto, JobCardTemplate } from
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
 import { DtPipe } from '../../shared/pipes';
+import { CameraCaptureComponent } from '../../shared/camera-capture.component';
 import { SignaturePadComponent } from '../../shared/signature-pad.component';
 
 interface Reading { key: string; label: string; unit?: string; }
@@ -16,7 +17,7 @@ interface Reading { key: string; label: string; unit?: string; }
 @Component({
   selector: 'app-job-card-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, IconComponent, DtPipe, SignaturePadComponent],
+  imports: [FormsModule, RouterLink, IconComponent, DtPipe, SignaturePadComponent, CameraCaptureComponent],
   templateUrl: './job-card-detail.component.html',
   styleUrl: './job-card-detail.component.scss',
 })
@@ -169,10 +170,26 @@ export class JobCardDetailComponent implements OnInit {
     });
   }
 
+  /** Which camera is open (Work photos or customer Stamp), if any. */
+  protected camera = signal<'Work' | 'Stamp' | null>(null);
+
+  protected remainingFor(kind: 'Work' | 'Stamp') {
+    return kind === 'Work' ? (this.tpl()?.max_work_photos ?? 10) - this.workPhotos().length : 2 - this.stampPhotos().length;
+  }
+
+  openCamera(kind: 'Work' | 'Stamp') {
+    if (this.remainingFor(kind) <= 0) { this.toast.error(kind === 'Work' ? 'This job card already has the maximum number of photos' : 'Two stamp photos already added'); return; }
+    this.camera.set(kind);
+  }
+
   async addPhotos(ev: Event, kind: 'Work' | 'Stamp') {
     const input = ev.target as HTMLInputElement;
     const files = Array.from(input.files ?? []);
     input.value = '';
+    await this.uploadFiles(files, kind);
+  }
+
+  async uploadFiles(files: File[], kind: 'Work' | 'Stamp') {
     const j = this.jc(); if (!j || !files.length) return;
     const max = kind === 'Work' ? (this.tpl()?.max_work_photos ?? 10) - this.workPhotos().length : 2 - this.stampPhotos().length;
     if (files.length > max) { this.toast.error(`You can add ${Math.max(0, max)} more ${kind === 'Work' ? 'photo(s)' : 'stamp photo(s)'}`); return; }
