@@ -3,10 +3,10 @@ import { DecimalPipe } from '@angular/common';
 import { LabelValue } from '../core/models';
 
 /** Fixed categorical palette (status colours reuse the badge colours). */
-const PALETTE = ['#2f7d43', '#3b6fd8', '#d0621f', '#7a4fd0', '#12847a', '#b7791f', '#c8372d', '#5f6b63'];
+const PALETTE = ['#127C7A', '#3b6fd8', '#d0621f', '#7a4fd0', '#12847a', '#b7791f', '#c8372d', '#5f6b63'];
 export const STATUS_COLORS: Record<string, string> = {
   New: '#3b6fd8', Assigned: '#7a4fd0', 'In Progress': '#12847a', 'Waiting for Customer': '#b7791f',
-  Pending: '#d0621f', Completed: '#2f7d43', Closed: '#93a096',
+  Pending: '#d0621f', Completed: '#127C7A', Closed: '#93a096',
 };
 
 /** Donut chart with legend. */
@@ -110,10 +110,10 @@ export class HBarsComponent {
         <text [attr.x]="P - 8" [attr.y]="g.y + 4" text-anchor="end" class="ax">{{ g.v }}</text>
       }
       <path [attr.d]="area()" fill="url(#stripes)" />
-      <path [attr.d]="line('received')" fill="none" stroke="#2f7d43" stroke-width="2.2" stroke-linejoin="round" />
+      <path [attr.d]="line('received')" fill="none" stroke="#127C7A" stroke-width="2.2" stroke-linejoin="round" />
       <path [attr.d]="line('completed')" fill="none" stroke="#3b6fd8" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round" />
       @for (p of points(); track p.day; let i = $index) {
-        <circle [attr.cx]="p.x" [attr.cy]="p.yr" r="3.2" fill="#fff" stroke="#2f7d43" stroke-width="2"><title>{{ p.day }}: {{ p.received }} received, {{ p.completed }} completed</title></circle>
+        <circle [attr.cx]="p.x" [attr.cy]="p.yr" r="3.2" fill="#fff" stroke="#127C7A" stroke-width="2"><title>{{ p.day }}: {{ p.received }} received, {{ p.completed }} completed</title></circle>
         @if (i % labelEvery() === 0 || i === points().length - 1) {
           <text [attr.x]="p.x" [attr.y]="H - 6" text-anchor="middle" class="ax">{{ p.short }}</text>
         }
@@ -125,7 +125,7 @@ export class HBarsComponent {
     .ax { font-size: 10px; fill: #93a096; }
     .key { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 6px; }
     .key i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
-    .g { background: #2f7d43; } .b { background: #3b6fd8; }`,
+    .g { background: #127C7A; } .b { background: #3b6fd8; }`,
 })
 export class TrendChartComponent {
   readonly data = input<{ day: string; received: number; completed: number }[]>([]);
@@ -181,7 +181,7 @@ export class TrendChartComponent {
       <svg [attr.viewBox]="'0 0 ' + W + ' ' + H" preserveAspectRatio="none" class="band" role="img" aria-label="Enquiry trend chart">
         <defs>
           <pattern id="bandStripes" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="9" height="9" fill="#ffffff" /><rect width="4.5" height="9" fill="#3fae2a" />
+            <rect width="9" height="9" fill="#ffffff" /><rect width="4.5" height="9" fill="#34C27A" />
           </pattern>
         </defs>
         @for (g of grid(); track g.y) {
@@ -192,16 +192,16 @@ export class TrendChartComponent {
         }
         <path [attr.d]="area()" fill="url(#bandStripes)" opacity=".9" />
         <path [attr.d]="line('yTop')" fill="none" stroke="#2f8f1f" stroke-width="2" stroke-linejoin="round" />
-        <path [attr.d]="line('yBot')" fill="none" stroke="#123a1b" stroke-width="1.8" stroke-dasharray="5 4" stroke-linejoin="round" />
+        <path [attr.d]="line('yBot')" fill="none" stroke="#0E3740" stroke-width="1.8" stroke-dasharray="5 4" stroke-linejoin="round" />
         @for (p of pts(); track p.label; let i = $index) {
           <circle [attr.cx]="p.x" [attr.cy]="p.yTop" r="3.2" fill="#2f8f1f" stroke="#fff" stroke-width="1.5" />
-          <circle [attr.cx]="p.x" [attr.cy]="p.yBot" r="2.6" fill="#123a1b" />
+          <circle [attr.cx]="p.x" [attr.cy]="p.yBot" r="2.6" fill="#0E3740" />
           <text [attr.x]="p.x" [attr.y]="H - 8" text-anchor="middle" class="ax">{{ p.label }}</text>
           <rect [attr.x]="p.x - step() / 2" y="0" [attr.width]="step()" [attr.height]="H" fill="transparent" (mouseenter)="hover.set(i)" />
         }
         @if (active(); as a) {
-          <line [attr.x1]="a.x" [attr.x2]="a.x" y1="8" [attr.y2]="H - 26" stroke="#1d4d2b" stroke-dasharray="3 3" />
-          <circle [attr.cx]="a.x" [attr.cy]="a.yTop" r="5" fill="#fff" stroke="#1d4d2b" stroke-width="2" />
+          <line [attr.x1]="a.x" [attr.x2]="a.x" y1="8" [attr.y2]="H - 26" stroke="#12434E" stroke-dasharray="3 3" />
+          <circle [attr.cx]="a.x" [attr.cy]="a.yTop" r="5" fill="#fff" stroke="#12434E" stroke-width="2" />
         }
       </svg>
       @if (active(); as a) {
@@ -216,14 +216,14 @@ export class TrendChartComponent {
     .wrap { position: relative; }
     .band { width: 100%; height: 200px; display: block; }
     .ax { font-size: 10px; fill: #6b7a70; }
-    .pill { position: absolute; transform: translate(-50%, -50%); background: #123a1b; color: #fff; border-radius: 9px; padding: 4px 9px;
+    .pill { position: absolute; transform: translate(-50%, -50%); background: #0E3740; color: #fff; border-radius: 9px; padding: 4px 9px;
       font-size: 11px; white-space: nowrap; pointer-events: none; display: flex; flex-direction: column; align-items: center; line-height: 1.25;
       box-shadow: 0 6px 16px rgba(18,58,27,.35); border: 2px solid #fff; }
-    .pill b { font-size: 12px; } .pill span { font-size: 10px; color: #c6f39a; }
+    .pill b { font-size: 12px; } .pill span { font-size: 10px; color: #9EE8C2; }
     .key { display: flex; gap: 18px; font-size: 12px; color: var(--muted); margin-top: 4px; } .key .muted { margin-left: auto; }
-    .key i.d { background: none; border: 0; border-top: 2px dashed #123a1b; height: 0; border-radius: 0; }
+    .key i.d { background: none; border: 0; border-top: 2px dashed #0E3740; height: 0; border-radius: 0; }
     .key i { display: inline-block; width: 18px; height: 8px; margin-right: 6px; vertical-align: middle; border-radius: 2px;
-      background: repeating-linear-gradient(45deg, #3fae2a 0 3px, #fff 3px 6px); border: 1px solid #3fae2a; }`,
+      background: repeating-linear-gradient(45deg, #34C27A 0 3px, #fff 3px 6px); border: 1px solid #34C27A; }`,
 })
 export class BandChartComponent {
   readonly data = input<{ label: string; received: number; completed: number }[]>([]);

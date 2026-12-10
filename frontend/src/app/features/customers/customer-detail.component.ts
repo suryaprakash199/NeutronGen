@@ -147,7 +147,7 @@ import { AuthService } from '../../core/auth.service';
     .gen { text-align: left; font-family: var(--font); background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; cursor: pointer;
       display: flex; flex-direction: column; gap: 6px; &:hover { border-color: var(--green-300); background: var(--green-50); } }
     .gen-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; b { font-size: 14.5px; } }
-    .pns { display: flex; flex-wrap: wrap; gap: 6px; span { font-size: 11.5px; color: var(--muted); background: var(--green-50); border: 1px solid #d6ead0; border-radius: 7px; padding: 2px 7px; }
+    .pns { display: flex; flex-wrap: wrap; gap: 6px; span { font-size: 11.5px; color: var(--muted); background: var(--green-50); border: 1px solid #D3EBE8; border-radius: 7px; padding: 2px 7px; }
       b { font-family: ui-monospace, Consolas, monospace; color: var(--green-900); font-weight: 600; } }
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; align-items: center;
       b { display: block; font-size: 30px; font-weight: 600; color: var(--green-800); } span { font-size: 12px; color: var(--muted); } }`,

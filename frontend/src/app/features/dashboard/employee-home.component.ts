@@ -6,6 +6,7 @@ import { EmployeeProfile, JobCard, Task } from '../../core/models';
 import { IconComponent } from '../../shared/icon.component';
 import { MyTaskListComponent } from '../../shared/my-task-list.component';
 import { DtPipe } from '../../shared/pipes';
+import { greeting } from '../../core/greeting';
 
 /** Dashboard for the Employee role: their job cards, tasks and today's daily update. */
 @Component({
@@ -14,7 +15,7 @@ import { DtPipe } from '../../shared/pipes';
   imports: [RouterLink, IconComponent, MyTaskListComponent, DtPipe],
   template: `
     <div class="page-head">
-      <div><h1>Hello, {{ firstName() }}</h1><p>Your job cards, tasks and today's work update.</p></div>
+      <div><h1>{{ hello }}, {{ firstName() }}</h1><p>Your job cards, tasks and today's work update.</p></div>
       <div class="actions">
         <a class="btn" routerLink="/daily-work"><app-icon name="edit" [size]="16" /> Post daily update</a>
         <a class="btn primary" routerLink="/job-cards/new"><app-icon name="plus" [size]="16" /> New job card</a>
@@ -26,11 +27,11 @@ import { DtPipe } from '../../shared/pipes';
         <a class="nudge" routerLink="/daily-work"><app-icon name="alarm" [size]="18" /> You haven't posted today's work update yet. <b>Post it now →</b></a>
       }
       <div class="stats">
-        <a routerLink="/job-cards"><b>{{ e.stats.job_cards_open }}</b><span>Open job cards</span></a>
-        <a routerLink="/job-cards" [queryParams]="{ status: 'Completed' }"><b>{{ e.stats.job_cards_awaiting_approval }}</b><span>Awaiting approval</span></a>
-        <a routerLink="/job-cards" [queryParams]="{ status: 'Approved' }"><b>{{ e.stats.job_cards_done_this_month }}</b><span>Done this month</span></a>
-        <a [routerLink]="myWork()" [class.warn]="e.stats.tasks_overdue > 0"><b>{{ e.stats.tasks_open }}</b><span>Open tasks{{ e.stats.tasks_overdue ? ' (' + e.stats.tasks_overdue + ' overdue)' : '' }}</span></a>
-        <a routerLink="/daily-work"><b>{{ e.stats.days_reported_this_month }}</b><span>Days reported this month</span></a>
+        <a routerLink="/job-cards"><span class="ic t"><app-icon name="clipboard" [size]="17" /></span><b>{{ e.stats.job_cards_open }}</b><span>Open job cards</span></a>
+        <a routerLink="/job-cards" [queryParams]="{ status: 'Completed' }"><span class="ic a"><app-icon name="clock" [size]="17" /></span><b>{{ e.stats.job_cards_awaiting_approval }}</b><span>Awaiting approval</span></a>
+        <a routerLink="/job-cards" [queryParams]="{ status: 'Approved' }"><span class="ic g"><app-icon name="check" [size]="17" /></span><b>{{ e.stats.job_cards_done_this_month }}</b><span>Done this month</span></a>
+        <a [routerLink]="myWork()" [class.warn]="e.stats.tasks_overdue > 0"><span class="ic t"><app-icon name="tasks" [size]="17" /></span><b>{{ e.stats.tasks_open }}</b><span>Open tasks{{ e.stats.tasks_overdue ? ' (' + e.stats.tasks_overdue + ' overdue)' : '' }}</span></a>
+        <a routerLink="/daily-work"><span class="ic g"><app-icon name="edit" [size]="17" /></span><b>{{ e.stats.days_reported_this_month }}</b><span>Days reported this month</span></a>
       </div>
     }
 
@@ -56,7 +57,9 @@ import { DtPipe } from '../../shared/pipes';
     .nudge { display: flex; align-items: center; gap: 10px; padding: 12px 16px; margin-bottom: 14px; border-radius: 14px; background: var(--amber-bg); color: #7a4f10; text-decoration: none; }
     .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px;
       a { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: inherit; &:hover { border-color: var(--green-600); } }
-      b { font-size: 24px; color: var(--green-800); } span { font-size: 12px; color: var(--muted); } .warn b { color: var(--red); }
+      b { font-size: 24px; color: var(--text); }
+      .ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; margin-bottom: 6px;
+        &.t { background: var(--green-100); color: var(--green-700); } &.a { background: var(--amber-bg); color: var(--amber); } &.g { background: var(--ok-bg); color: var(--ok); } } span { font-size: 12px; color: var(--muted); } .warn b { color: var(--red); }
       @media (max-width: 1000px) { grid-template-columns: repeat(3, 1fr); } @media (max-width: 560px) { grid-template-columns: repeat(2, 1fr); } }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; @media (max-width: 1000px) { grid-template-columns: 1fr; } }
     .jobs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;
@@ -69,6 +72,7 @@ export class EmployeeHomeComponent implements OnInit {
   protected p = signal<EmployeeProfile | null>(null);
   protected jobs = signal<JobCard[]>([]);
   protected tasks = signal<Task[]>([]);
+  protected hello = greeting();
   protected firstName = computed(() => (this.auth.user()?.full_name ?? '').split(' ')[0]);
   protected myWork = computed(() => '/employees/' + (this.auth.user()?.employee_id ?? ''));
 

@@ -3,8 +3,8 @@
 $maroon: #a3271c;
 
 .toolbar { position: sticky; top: 0; z-index: 5; display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap;
-  padding: 10px 16px; margin: -16px 0 16px; background: #1d4d2b; color: #fff; font-size: 13px;
-  button { border: 0; border-radius: 8px; padding: 8px 14px; font: 600 13px Arial, sans-serif; cursor: pointer; background: #c6f39a; color: #12321c; }
+  padding: 10px 16px; margin: -16px 0 16px; background: #12434E; color: #fff; font-size: 13px;
+  button { border: 0; border-radius: 8px; padding: 8px 14px; font: 600 13px Arial, sans-serif; cursor: pointer; background: #9EE8C2; color: #12321c; }
   button.ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); } }
 .err, .loading { text-align: center; color: #555; }
 

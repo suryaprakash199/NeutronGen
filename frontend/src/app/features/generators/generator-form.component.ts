@@ -117,7 +117,7 @@ type Field = { key: keyof Generator; label: string; type?: 'text' | 'number' | '
     @media (max-width: 480px) { .three { grid-template-columns: 1fr; } }
     .site-row { display: flex; gap: 8px; align-items: center; select, input { flex: 1; } }
     .site-row.new { margin-top: 8px; padding: 10px; border-radius: 10px; background: var(--green-50); }
-    .picked { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #cfe5c9; background: var(--green-50); border-radius: 11px; color: var(--green-700); }
+    .picked { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #C9E5E2; background: var(--green-50); border-radius: 11px; color: var(--green-700); }
     .picked b { color: var(--text); } .grow { flex: 1; }
     .results { list-style: none; padding: 0; margin: 8px 0 0; border: 1px solid var(--border); border-radius: 11px; overflow: hidden; max-height: 220px; overflow-y: auto;
       button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 9px 12px; border: 0; border-top: 1px solid var(--border);

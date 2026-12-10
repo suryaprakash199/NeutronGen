@@ -1,18 +1,15 @@
 :host { display: block; }
 
-/* Dark-green backdrop with the app sitting in a rounded frame (as in the reference) */
+/* A1 "Soft teal": calm frame, petrol sidebar, app in a rounded card */
 .frame {
   min-height: 100vh; padding: 14px;
-  background:
-    radial-gradient(900px 500px at 100% 100%, #2c5a2f 0%, transparent 60%),
-    radial-gradient(700px 400px at 0% 0%, #9fbf94 0%, transparent 55%),
-    linear-gradient(140deg, #6f9268 0%, #3f6a3e 55%, #234723 100%);
+  background: #DCE7E6;
 }
 .layout {
   display: grid; grid-template-columns: 236px 1fr; height: calc(100vh - 28px);
   border-radius: 22px; overflow: hidden;
-  background: linear-gradient(160deg, #f7faf5 0%, #eef4ec 100%);
-  box-shadow: 0 30px 80px rgba(10, 30, 12, .35), inset 0 0 0 1px rgba(255,255,255,.6);
+  background: var(--bg);
+  box-shadow: 0 20px 60px rgba(8, 35, 40, .14), 0 0 0 1px rgba(14, 55, 64, .06);
   transition: grid-template-columns .2s;
 }
 .layout.collapsed { grid-template-columns: 74px 1fr; }
@@ -20,31 +17,34 @@
 /* ---------- sidebar ---------- */
 .sidebar {
   overflow-y: auto; padding: 18px 14px; display: flex; flex-direction: column; gap: 14px; z-index: 50;
-  background: linear-gradient(180deg, rgba(255,255,255,.75), rgba(240,247,238,.6));
-  border-right: 1px solid rgba(211, 221, 210, .7);
+  background: var(--sidebar);
+  border-right: 0;
+  scrollbar-color: rgba(255,255,255,.2) transparent;
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 2px 4px 4px; height: 40px; text-decoration: none;
   &:hover { text-decoration: none; } }
-.logo { width: 38px; height: 38px; flex-shrink: 0; display: block; }
-.brand-name { font-size: 23px; font-weight: 800; letter-spacing: .02em; color: #d8140b; }
+.logo { width: 40px; height: 40px; flex-shrink: 0; display: block; padding: 4px; border-radius: 12px; background: #fff; }
+.brand-name { font-size: 23px; font-weight: 800; letter-spacing: .02em; color: #FF3B2F; }
 
 .pill-link, .new-call {
   display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 12px; border-radius: 11px;
-  background: #fff; border: 1px solid var(--border-strong); color: var(--text); font-weight: 500; text-decoration: none;
-  transition: border-color .15s, box-shadow .15s;
-  &:hover { border-color: var(--green-300); box-shadow: 0 2px 8px rgba(29,77,43,.08); text-decoration: none; }
+  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); color: #E6F1F1; font-weight: 500; text-decoration: none;
+  transition: background .15s, border-color .15s;
+  &:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.24); text-decoration: none; }
 }
+.new-call { background: transparent; border-color: rgba(255,255,255,.45); color: #fff;
+  &:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.7); } }
 .pill-link { border-radius: 12px;
   em { margin-left: auto; font-style: normal; font-size: 11px; font-weight: 700; min-width: 22px; height: 22px; border-radius: 99px;
-    display: grid; place-items: center; background: var(--green-100); color: var(--green-800); padding: 0 6px; } }
+    display: grid; place-items: center; background: rgba(52,194,122,.22); color: #9EE8C2; padding: 0 6px; } }
 
 nav { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
 .nav-item {
   display: flex; align-items: center; gap: 11px; height: 40px; padding: 0 12px; border-radius: 10px;
-  color: #3c4a40; font-size: 13.5px; font-weight: 500; text-decoration: none; position: relative;
-  &:hover { background: rgba(255,255,255,.8); text-decoration: none; }
-  &.active { background: linear-gradient(135deg, #1f5a2c, #123a1b); color: #c6f39a;
-    box-shadow: 0 6px 14px rgba(18, 58, 27, .28); }
+  color: #B4CDD2; font-size: 13.5px; font-weight: 500; text-decoration: none; position: relative;
+  transition: background .15s, color .15s;
+  &:hover { background: rgba(255,255,255,.07); color: #fff; text-decoration: none; }
+  &.active { background: var(--green-600); color: #fff; box-shadow: 0 4px 12px rgba(4, 25, 30, .25); }
   .count { margin-left: auto; font-style: normal; font-size: 11px; font-weight: 700; min-width: 20px; height: 20px; padding: 0 6px;
     border-radius: 99px; background: var(--red); color: #fff; display: grid; place-items: center; }
 }
@@ -61,26 +61,27 @@ nav { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
 .main { min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 .topbar {
   display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 22px; flex-shrink: 0;
-  border-bottom: 1px solid rgba(211, 221, 210, .7);
+  background: #fff;
+  border-bottom: 3px solid var(--energy);   /* the thin "energy line" */
 }
 .page-title { font-weight: 600; font-size: 15px; white-space: nowrap; }
 .top-search {
   margin: 0 auto; flex: 0 1 380px; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px;
   background: #fff; border: 1px solid var(--border-strong); border-radius: 11px; color: var(--faint);
-  &:focus-within { border-color: var(--green-500); box-shadow: 0 0 0 3px rgba(62,155,87,.15); }
+  &:focus-within { border-color: var(--green-500); box-shadow: 0 0 0 3px rgba(18,124,122,.15); }
   input { border: 0; outline: 0; background: transparent; flex: 1; min-width: 0; font: 14px var(--font); color: var(--text); }
 }
 .top-actions { display: flex; align-items: center; gap: 8px; }
 .icon-btn { width: 36px; height: 36px; border-radius: 10px; border: 0; background: transparent; display: grid; place-items: center;
-  color: #33413a; cursor: pointer; position: relative; text-decoration: none;
-  &:hover { background: rgba(255,255,255,.85); text-decoration: none; } }
-.dot { position: absolute; top: 7px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); border: 2px solid #f3f7f1; }
+  color: #2F4A50; cursor: pointer; position: relative; text-decoration: none;
+  &:hover { background: var(--green-50); text-decoration: none; } }
+.dot { position: absolute; top: 7px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); border: 2px solid #fff; }
 .menu-anchor { position: relative; }
 .avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 700 13px var(--font); cursor: pointer;
   color: #fff; background: linear-gradient(135deg, var(--green-600), var(--green-900)); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border-strong); }
 
 .dropdown { position: absolute; right: 0; top: calc(100% + 8px); background: #fff; border: 1px solid var(--border);
-  border-radius: 14px; box-shadow: 0 16px 40px rgba(18, 50, 28, .16); z-index: 60; animation: rise .15s ease-out; }
+  border-radius: 14px; box-shadow: 0 16px 40px rgba(14, 55, 64, .16); z-index: 60; animation: rise .15s ease-out; }
 .pad { padding: 14px 16px; }
 .notif-pop { width: 370px; max-width: calc(100vw - 24px); }
 .pop-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px 8px 16px; }
@@ -88,7 +89,7 @@ nav { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
 .pop-list { max-height: 380px; overflow-y: auto; }
 .notif { display: flex; gap: 10px; width: 100%; padding: 10px 16px; border: 0; background: #fff; text-align: left; font: inherit; cursor: pointer; border-top: 1px solid var(--border);
   &:hover { background: var(--green-50); }
-  &.unread { background: #f6fbf4; } }
+  &.unread { background: #EFF8F6; } }
 .n-ico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex-shrink: 0; color: var(--blue); background: var(--blue-bg);
   &.t-overdue { color: var(--red); background: var(--red-bg); }
   &.t-assignment { color: var(--violet); background: var(--violet-bg); }
@@ -110,7 +111,7 @@ nav { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
   .frame { padding: 0; }
   .layout, .layout.collapsed { grid-template-columns: 1fr; height: 100vh; border-radius: 0; }
   .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 260px; transform: translateX(-100%); transition: transform .2s;
-    box-shadow: 0 0 40px rgba(0,0,0,.15); background: #f7faf5; }
+    box-shadow: 0 0 40px rgba(0,0,0,.15); background: var(--sidebar); }
   .sidebar.open { transform: none; }
   .collapsed .sidebar { .brand-name, .nav-item span, .new-call span, .pill-link span { display: revert; } .nav-item, .new-call, .pill-link { justify-content: flex-start; padding: 0 12px; } }
   .scrim { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 45; }

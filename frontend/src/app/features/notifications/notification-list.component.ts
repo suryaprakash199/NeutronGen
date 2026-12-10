@@ -43,14 +43,14 @@ import { AgoPipe, DtPipe } from '../../shared/pipes';
     .list { padding: 6px; }
     .item { display: flex; gap: 12px; width: 100%; text-align: left; padding: 14px; border: 0; border-radius: 10px; background: #fff; font: inherit; cursor: pointer;
       &:hover { background: var(--green-50); } & + .item { border-top: 1px solid var(--border); border-radius: 0; }
-      &.unread { background: #f6fbf4; .state { color: var(--green-700); font-weight: 600; } } }
+      &.unread { background: #EFF8F6; .state { color: var(--green-700); font-weight: 600; } } }
     .ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; color: var(--blue); background: var(--blue-bg);
       &.t-overdue { color: var(--red); background: var(--red-bg); } &.t-assignment { color: var(--violet); background: var(--violet-bg); }
       &.t-system, &.t-status { color: var(--green-700); background: var(--green-100); } &.t-due { color: var(--orange); background: var(--orange-bg); } }
     .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
     .top { display: flex; gap: 8px; align-items: center; }
     .type { font-size: 11px; color: var(--muted); background: var(--gray-bg); padding: 1px 7px; border-radius: 6px; }
-    .msg { color: #3c4a40; font-size: 13px; } small { color: var(--faint); font-size: 12px; }
+    .msg { color: #3E5A60; font-size: 13px; } small { color: var(--faint); font-size: 12px; }
     .state { font-size: 12px; color: var(--faint); white-space: nowrap; }`,
 })
 export class NotificationListComponent implements OnInit {
