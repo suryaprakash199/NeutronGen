@@ -4,7 +4,7 @@
     <aside class="sidebar" [class.open]="sidebarOpen()">
       <a class="brand" routerLink="/dashboard" title="Neutron Energy Kenya">
         <img class="logo" src="nek-logo.svg" alt="NEK logo" width="38" height="38" />
-        <span class="brand-name">NEK</span>
+        <span class="brand-name"><b>GenTrack</b><small>Neutron Energy Kenya</small></span>
       </a>
 
       <a class="pill-link" [routerLink]="auth.isEmployee() ? '/employees/' + auth.user()?.employee_id : '/tasks'" [queryParams]="auth.isEmployee() ? { tab: 'tasks' } : { mine: 1 }" title="My open tasks">
