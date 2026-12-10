@@ -1,4 +1,5 @@
-export type Role = 'Admin' | 'Manager' | 'Staff';
+export type Role = 'Super Admin' | 'Admin' | 'Manager' | 'Employee';
+export const ROLES: Role[] = ['Super Admin', 'Admin', 'Manager', 'Employee'];
 export type Priority = 'Low' | 'Medium' | 'High' | 'Urgent';
 export type EnquiryStatus = 'New' | 'Assigned' | 'In Progress' | 'Waiting for Customer' | 'Pending' | 'Completed' | 'Closed';
 export type TaskStatus = 'Pending' | 'In Progress' | 'Completed' | 'Overdue' | 'Cancelled';
@@ -26,6 +27,7 @@ export interface Employee extends User {
 }
 
 export interface Customer {
+  created_by?: number | null;
   customer_id: number;
   customer_name: string;
   company_name?: string | null;
@@ -42,6 +44,7 @@ export interface Customer {
 }
 
 export interface Enquiry {
+  created_by?: number | null;
   enquiry_id: number;
   enquiry_code: string;
   customer_id: number;
@@ -83,6 +86,7 @@ export interface Enquiry {
 }
 
 export interface Task {
+  created_by?: number | null;
   task_id: number;
   enquiry_id: number;
   enquiry_code?: string;
@@ -215,6 +219,7 @@ export type GeneratorStatus = 'Active' | 'Standby' | 'Under Repair' | 'Decommiss
 export const GENERATOR_STATUSES: GeneratorStatus[] = ['Active', 'Standby', 'Under Repair', 'Decommissioned'];
 
 export interface Generator {
+  created_by?: number | null;
   generator_id: number;
   customer_id: number;
   site_id?: number | null;
@@ -259,6 +264,7 @@ export interface GeneratorPage extends Paged<Generator> {
 }
 
 export interface Site {
+  created_by?: number | null;
   site_id: number;
   customer_id: number;
   site_name: string;
@@ -358,6 +364,7 @@ export interface DailyReply {
 }
 
 export interface DailyUpdate {
+  can_delete?: boolean;
   update_id: number;
   employee_id: number;
   employee_name: string;

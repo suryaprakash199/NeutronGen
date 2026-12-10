@@ -29,7 +29,15 @@ A web application for a generator sales & service business: log every incoming c
 - **Daily Work** (left panel → Daily Work): staff post short updates (sites visited, work done, issues, plan for tomorrow, optional photo). They can post several a day and edit only on the same day. Managers see the whole team, reply, can see who hasn't posted today, and can export to Excel. Staff who haven't posted get a reminder at 6:00 PM (Mon–Sat).
 - **Employee work page** (Employees → click a name; staff: *My work*): stats, plus the employee's daily-update timeline, job cards and open tasks.
 - **Delete enquiry** (Admin/Manager): from the enquiry page or the trash icon in the list. You must type the enquiry ID to confirm. It removes the enquiry with its tasks, reminders and history, and keeps the customer.
-- **Roles**: `Admin` (everything + add/edit employees), `Manager` (see all employees' work, approve/return job cards, reopen or delete enquiries, delete tasks and sites, run reminder check), `Staff` (sees their own job cards and daily updates).
+- **Roles & permissions**:
+  | | Super Admin | Admin | Manager | Employee |
+  |---|---|---|---|---|
+  | Edit records | everyone's | only own | only own | only own |
+  | Delete anything | ✓ | ✗ | ✗ | ✗ |
+  | Add / edit users | all roles, (de)activate | Managers & Employees | ✗ | ✗ |
+  | Team view, approve job cards, reply to daily work, reopen enquiries | ✓ | ✓ | ✓ | ✗ |
+
+  *Own* means records you created; work assigned to you (enquiries, tasks, job cards) can also be updated by the assignee. Records with no known creator (customers and sites from before update 005) can only be changed by the Super Admin. Users are never deleted, only deactivated, and there is always at least one active Super Admin.
 - **Branding**: NEK logo (vector) as the app logo and favicon.
 - Responsive layout (desktop sidebar, mobile drawer), status colours, validation errors and confirmation messages.
 
@@ -129,9 +137,10 @@ npm start                     # = ng serve -> http://localhost:4200
 ### 4. Sign in (demo data)
 | Email | Role | Password |
 |-------|------|----------|
-| admin@neutrongen.com   | Admin   | Password@123 |
+| admin@neutrongen.com   | Super Admin | Password@123 |
+| office@neutrongen.com  | Admin   | Password@123 |
 | manager@neutrongen.com | Manager | Password@123 |
-| brian@neutrongen.com   | Staff   | Password@123 |
+| brian@neutrongen.com   | Employee | Password@123 |
 
 Change these passwords (Employees page) before going live.
 

@@ -5,7 +5,7 @@ namespace App\Core;
 
 /**
  * Tiny router. Routes look like: GET /api/enquiries/{id}
- * Options: ['auth' => true|false, 'roles' => ['Admin','Manager']]
+ * Options: ['auth' => true|false, 'roles' => ['Super Admin','Admin','Manager']]
  */
 final class Router
 {

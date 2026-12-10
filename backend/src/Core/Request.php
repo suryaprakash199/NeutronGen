@@ -79,8 +79,52 @@ final class Request
         return (int) ($this->user['employee_id'] ?? 0);
     }
 
+    public function role(): string
+    {
+        return (string) ($this->user['role'] ?? '');
+    }
+
+    /** Super Admin: full access, the only role that may delete. */
+    public function isSuperAdmin(): bool
+    {
+        return $this->role() === 'Super Admin';
+    }
+
+    /** Super Admin or Admin (user management). */
+    public function isAdmin(): bool
+    {
+        return in_array($this->role(), ['Super Admin', 'Admin'], true);
+    }
+
+    /** Super Admin, Admin or Manager (team view, approvals, replies, reopen). */
     public function isManager(): bool
     {
-        return in_array($this->user['role'] ?? '', ['Admin', 'Manager'], true);
+        return in_array($this->role(), ['Super Admin', 'Admin', 'Manager'], true);
+    }
+
+    /**
+     * Edit rule: Super Admin edits everything; everyone else only records they created
+     * (or, for work items, that are assigned to them). Pass the owner ids; nulls are ignored,
+     * so a record with no known creator is Super Admin only.
+     */
+    public function owns(mixed ...$ownerIds): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+        foreach ($ownerIds as $id) {
+            if ($id !== null && $id !== '' && (int) $id === $this->userId()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Throw 403 unless owns(...) */
+    public function requireOwner(string $what, mixed ...$ownerIds): void
+    {
+        if (!$this->owns(...$ownerIds)) {
+            throw new HttpException(403, "You can only edit $what that you created. Ask the Super Admin to change it");
+        }
     }
 }

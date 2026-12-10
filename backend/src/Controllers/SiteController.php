@@ -52,6 +52,7 @@ final class SiteController
     public function store(Request $req): void
     {
         $data = $this->validated($req->all());
+        $data['created_by'] = $req->userId();
         $id = Database::insert('customer_sites', $data);
         Response::created($this->find($id));
     }
@@ -61,13 +62,14 @@ final class SiteController
     {
         $id = $req->param('id');
         $old = $this->find($id);
+        $req->requireOwner('sites', $old['created_by']);
         $data = $this->validated(['customer_id' => $old['customer_id']] + $req->all(), $id);
         $data['customer_id'] = (int) $old['customer_id'];
         Database::update('customer_sites', $data, 'site_id', $id);
         Response::json($this->find($id));
     }
 
-    /** DELETE /api/sites/{id}  (Admin/Manager; only when it has no generators) */
+    /** DELETE /api/sites/{id}  (Super Admin; only when it has no generators) */
     public function destroy(Request $req): void
     {
         $site = $this->find($req->param('id'));

@@ -509,6 +509,9 @@ final class JobCardController
         if (!$req->isManager() && !$mine) {
             throw new HttpException(403, 'This job card is assigned to someone else');
         }
+        if ($editable && !$req->owns($jc['assigned_employee_id'], $jc['created_by'])) {
+            throw new HttpException(403, 'Only the technician this job card is assigned to (or who created it) can change it');
+        }
         if ($editable && !in_array($jc['status'], ['Open', 'In Progress'], true)) {
             throw new HttpException(409, "This job card is {$jc['status']} and can no longer be changed" . ($req->isManager() ? '. Use "Return for correction" to reopen it' : ''));
         }

@@ -6,8 +6,9 @@ use App\Controllers\{AuthController, CustomerController, DailyUpdateController, 
     NotificationController, ReminderController, ReportController, TaskController};
 use App\Core\Router;
 
-$managers = ['roles' => ['Admin', 'Manager']];
-$admins   = ['roles' => ['Admin']];
+$managers = ['roles' => ['Super Admin', 'Admin', 'Manager']];
+$admins   = ['roles' => ['Super Admin', 'Admin']];
+$super    = ['roles' => ['Super Admin']];   // only Super Admin may delete anything
 
 $r = new Router();
 
@@ -31,13 +32,14 @@ $r->get('/api/customers/lookup',  [CustomerController::class, 'lookup']);
 $r->get('/api/customers/{id}',    [CustomerController::class, 'show']);
 $r->post('/api/customers',        [CustomerController::class, 'store']);
 $r->put('/api/customers/{id}',    [CustomerController::class, 'update']);
+$r->delete('/api/customers/{id}', [CustomerController::class, 'destroy'], $super);
 
 // Customer sites
 $r->get('/api/sites',          [SiteController::class, 'index']);
 $r->get('/api/sites/{id}',     [SiteController::class, 'show']);
 $r->post('/api/sites',         [SiteController::class, 'store']);
 $r->put('/api/sites/{id}',     [SiteController::class, 'update']);
-$r->delete('/api/sites/{id}',  [SiteController::class, 'destroy'], $managers);
+$r->delete('/api/sites/{id}',  [SiteController::class, 'destroy'], $super);
 
 // Job cards
 $r->get('/api/job-cards/template',                  [JobCardController::class, 'template']);
@@ -51,7 +53,7 @@ $r->delete('/api/job-cards/{id}/photos/{photoId}',  [JobCardController::class, '
 $r->post('/api/job-cards/{id}/complete',            [JobCardController::class, 'complete']);
 $r->post('/api/job-cards/{id}/approve',             [JobCardController::class, 'approve'], $managers);
 $r->post('/api/job-cards/{id}/return',              [JobCardController::class, 'sendBack'], $managers);
-$r->delete('/api/job-cards/{id}',                   [JobCardController::class, 'destroy'], $managers);
+$r->delete('/api/job-cards/{id}',                   [JobCardController::class, 'destroy'], $super);
 
 // Daily work updates
 $r->get('/api/daily-updates',                 [DailyUpdateController::class, 'index']);
@@ -60,6 +62,7 @@ $r->get('/api/daily-updates/photos/{id}',     [DailyUpdateController::class, 'ph
 $r->post('/api/daily-updates',                [DailyUpdateController::class, 'store']);
 $r->put('/api/daily-updates/{id}',            [DailyUpdateController::class, 'update']);
 $r->post('/api/daily-updates/{id}/replies',   [DailyUpdateController::class, 'reply']);
+$r->delete('/api/daily-updates/{id}',         [DailyUpdateController::class, 'destroy'], $super);
 
 // Customer generators (equipment register)
 $r->get('/api/generators',         [GeneratorController::class, 'index']);
@@ -67,7 +70,7 @@ $r->get('/api/generators/export',  [GeneratorController::class, 'export']);
 $r->get('/api/generators/{id}',    [GeneratorController::class, 'show']);
 $r->post('/api/generators',        [GeneratorController::class, 'store']);
 $r->put('/api/generators/{id}',    [GeneratorController::class, 'update']);
-$r->delete('/api/generators/{id}', [GeneratorController::class, 'destroy'], $managers);
+$r->delete('/api/generators/{id}', [GeneratorController::class, 'destroy'], $super);
 
 // Enquiries
 $r->get('/api/enquiries',                [EnquiryController::class, 'index']);
@@ -79,14 +82,14 @@ $r->put('/api/enquiries/{id}',           [EnquiryController::class, 'update']);
 $r->post('/api/enquiries/{id}/complete', [EnquiryController::class, 'complete']);
 $r->post('/api/enquiries/{id}/close',    [EnquiryController::class, 'close']);
 $r->post('/api/enquiries/{id}/reopen',   [EnquiryController::class, 'reopen'], $managers);
-$r->delete('/api/enquiries/{id}',        [EnquiryController::class, 'destroy'], $managers);
+$r->delete('/api/enquiries/{id}',        [EnquiryController::class, 'destroy'], $super);
 
 // Tasks
 $r->get('/api/tasks',                 [TaskController::class, 'index']);
 $r->post('/api/tasks',                [TaskController::class, 'store']);
 $r->put('/api/tasks/{id}',            [TaskController::class, 'update']);
 $r->patch('/api/tasks/{id}/progress', [TaskController::class, 'progress']);
-$r->delete('/api/tasks/{id}',         [TaskController::class, 'destroy'], $managers);
+$r->delete('/api/tasks/{id}',         [TaskController::class, 'destroy'], $super);
 
 // Reminders
 $r->get('/api/reminders',                [ReminderController::class, 'index']);

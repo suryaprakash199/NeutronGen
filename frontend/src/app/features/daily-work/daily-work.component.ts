@@ -65,7 +65,7 @@ import { InitialsPipe } from '../../shared/pipes';
             <div class="search"><app-icon name="search" [size]="16" />
               <input class="input" placeholder="Search updates" [(ngModel)]="f.search" (ngModelChange)="search$.next($event)" /></div>
           </div>
-          <app-daily-feed [items]="items()" [showName]="auth.isManager()" (changed)="replace($event)"
+          <app-daily-feed [items]="items()" [showName]="auth.isManager()" (changed)="replace($event)" (removed)="dropUpdate($event)"
             [emptyText]="auth.isManager() ? 'No updates for these filters.' : 'You have no updates yet. Post your first one above.'" />
           @if (items().length < total()) {
             <div class="more"><button class="btn" (click)="more()">Show older updates</button></div>
@@ -87,7 +87,7 @@ import { InitialsPipe } from '../../shared/pipes';
                 </a></li>
               }
             </ul>
-            <p class="hint small">Staff who haven't posted get a reminder at 6:00 PM.</p>
+            <p class="hint small">Employees who haven't posted get a reminder at 6:00 PM.</p>
           </div>
         </div>
       }
@@ -124,7 +124,7 @@ export class DailyWorkComponent implements OnInit {
   protected postedToday = signal(0);
   protected employees = signal<Employee[]>([]);
   protected todayBy = signal<Record<number, number>>({});
-  protected staff = computed(() => this.employees().filter(e => e.role === 'Staff'));
+  protected staff = computed(() => this.employees().filter(e => e.role === 'Employee'));
   protected postedCount = computed(() => this.staff().filter(e => this.todayBy()[e.employee_id]).length);
   protected f = { employee_id: '', from: '', to: '', search: '' };
   protected search$ = new Subject<string>();
@@ -161,6 +161,8 @@ export class DailyWorkComponent implements OnInit {
       this.todayBy.set(by);
     });
   }
+
+  dropUpdate(id: number) { this.items.update(l => l.filter(x => x.update_id !== id)); this.total.update(n => n - 1); }
 
   replace(u: DailyUpdate) { this.items.update(l => l.map(x => (x.update_id === u.update_id ? u : x))); }
 

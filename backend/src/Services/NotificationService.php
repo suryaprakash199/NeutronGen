@@ -39,7 +39,7 @@ final class NotificationService
     /** Notify every active Admin/Manager (e.g. on closure or escalation). */
     public static function notifyManagers(string $type, string $title, string $message, ?int $enquiryId = null, ?int $exceptId = null, ?string $link = null): void
     {
-        $ids = Database::all("SELECT employee_id FROM employees WHERE is_active = 1 AND role IN ('Admin','Manager')");
+        $ids = Database::all("SELECT employee_id FROM employees WHERE is_active = 1 AND role IN ('Super Admin','Admin','Manager')");
         foreach ($ids as $row) {
             if ((int) $row['employee_id'] !== $exceptId) {
                 self::notify((int) $row['employee_id'], $type, $title, $message, $enquiryId, null, null, $link);

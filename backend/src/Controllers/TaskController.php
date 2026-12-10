@@ -116,6 +116,7 @@ final class TaskController
     {
         $id = $req->param('id');
         $old = $this->find($id);
+        $req->requireOwner('tasks', $old['created_by']);
         $data = Validator::validate($req->all(), self::RULES, true);
         if (isset($data['deadline']) && $old['status'] === 'Overdue' && strtotime($data['deadline']) > time()) {
             $data['status'] = 'Pending';           // deadline extended
@@ -134,6 +135,9 @@ final class TaskController
     {
         $id = $req->param('id');
         $old = $this->find($id);
+        if (!$req->owns($old['created_by'], $old['assigned_employee_id'])) {
+            throw new HttpException(403, 'Only the person this task is assigned to (or who created it) can update its progress');
+        }
         $data = Validator::validate($req->all(), [
             'progress'       => 'int|between:0,100',
             'status'         => 'in:Pending,In Progress,Completed,Cancelled',
@@ -164,7 +168,7 @@ final class TaskController
         Response::json($this->find($id));
     }
 
-    /** DELETE /api/tasks/{id}  (Admin/Manager) */
+    /** DELETE /api/tasks/{id}  (Super Admin) */
     public function destroy(Request $req): void
     {
         $t = $this->find($req->param('id'));

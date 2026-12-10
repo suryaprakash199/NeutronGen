@@ -15,8 +15,30 @@ export class AuthService {
 
   readonly user = signal<User | null>(this.read<User>(USER_KEY));
   readonly isLoggedIn = computed(() => !!this.user() && !!this.token);
-  readonly isManager = computed(() => ['Admin', 'Manager'].includes(this.user()?.role ?? ''));
-  readonly isAdmin = computed(() => this.user()?.role === 'Admin');
+  /** Super Admin: full access and the only role that can delete. */
+  readonly isSuperAdmin = computed(() => this.user()?.role === 'Super Admin');
+  /** Super Admin or Admin: user management. */
+  readonly isAdmin = computed(() => ['Super Admin', 'Admin'].includes(this.user()?.role ?? ''));
+  /** Super Admin, Admin or Manager: team view, approvals, replies. */
+  readonly isManager = computed(() => ['Super Admin', 'Admin', 'Manager'].includes(this.user()?.role ?? ''));
+  /** Only the Super Admin deletes. */
+  readonly canDelete = this.isSuperAdmin;
+
+  /** Edit rule: Super Admin edits everything; others only records they created (or work assigned to them). */
+  canEdit(...ownerIds: (number | string | null | undefined)[]): boolean {
+    if (this.isSuperAdmin()) return true;
+    const me = this.user()?.employee_id;
+    return !!me && ownerIds.some(id => id !== null && id !== undefined && id !== '' && +id === me);
+  }
+
+  /** Re-read the signed-in user (role may have changed since login). */
+  refresh() {
+    if (!this.token) return;
+    this.http.get<User>(`${environment.apiUrl}/auth/me`).subscribe({
+      next: u => { localStorage.setItem(USER_KEY, JSON.stringify(u)); this.user.set(u); },
+      error: () => {},
+    });
+  }
 
   get token(): string | null {
     return localStorage.getItem(TOKEN_KEY);

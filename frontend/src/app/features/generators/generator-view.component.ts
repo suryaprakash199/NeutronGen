@@ -61,11 +61,11 @@ import { DtPipe } from '../../shared/pipes';
           </ul>
         </div>
         <div class="modal-foot">
-          @if (auth.isManager()) { <button class="btn danger" (click)="deleteClicked.emit()"><app-icon name="trash" [size]="15" /> Delete</button> }
+          @if (auth.canDelete()) { <button class="btn danger" (click)="deleteClicked.emit()"><app-icon name="trash" [size]="15" /> Delete</button> }
           <span class="spacer"></span>
           <a class="btn" routerLink="/enquiries/new" [queryParams]="{ customer: g.customer_id }" (click)="closed.emit()"><app-icon name="phone" [size]="15" /> New enquiry</a>
           <a class="btn" routerLink="/job-cards/new" [queryParams]="{ generator: g.generator_id }" (click)="closed.emit()"><app-icon name="doc" [size]="15" /> New job card</a>
-          <button class="btn primary" (click)="editClicked.emit()"><app-icon name="edit" [size]="15" /> Edit</button>
+          @if (auth.canEdit(generator().created_by)) { <button class="btn primary" (click)="editClicked.emit()"><app-icon name="edit" [size]="15" /> Edit</button> }
         </div>
       </div>
     </div>`,

@@ -61,7 +61,7 @@ export class JobCardDetailComponent implements OnInit {
     const j = this.jc();
     if (!j || !['Open', 'In Progress'].includes(j.status)) return false;
     const me = this.auth.user()?.employee_id;
-    return this.auth.isManager() || j.assigned_employee_id === me || j.created_by === me;
+    return this.auth.canEdit(j.assigned_employee_id, j.created_by);
   });
   protected checklistRequired = computed(() => {
     const j = this.jc(); const t = this.tpl();

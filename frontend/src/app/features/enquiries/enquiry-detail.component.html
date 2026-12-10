@@ -13,7 +13,7 @@
     </div>
     <div class="actions">
       @if (!isLocked()) {
-        <button class="btn" (click)="openModal('edit')"><app-icon name="edit" [size]="16" /> Edit</button>
+        @if (auth.canEdit(e.created_by, e.assigned_employee_id)) { <button class="btn" (click)="openModal('edit')"><app-icon name="edit" [size]="16" /> Edit</button> }
         <button class="btn" (click)="openModal('reminder')"><app-icon name="alarm" [size]="16" /> Reminder</button>
         <button class="btn primary" (click)="openModal('complete')" [disabled]="openTasks() > 0"
           [title]="openTasks() > 0 ? 'Complete or cancel all open tasks first' : 'Record completion'">
@@ -25,7 +25,7 @@
       @if (isLocked() && auth.isManager()) {
         <button class="btn" (click)="openModal('reopen')"><app-icon name="unlock" [size]="16" /> Reopen</button>
       }
-      @if (auth.isManager()) {
+      @if (auth.canDelete()) {
         <button class="btn danger" (click)="deleting.set(true)" title="Delete this enquiry"><app-icon name="trash" [size]="16" /> Delete</button>
       }
     </div>
@@ -71,14 +71,14 @@
               <div class="t-side">
                 <div class="progress"><span [style.width.%]="t.progress"></span></div>
                 <span class="small mono">{{ t.progress }}%</span>
-                @if (!isLocked() && t.status !== 'Completed' && t.status !== 'Cancelled') {
+                @if (!isLocked() && t.status !== 'Completed' && t.status !== 'Cancelled' && auth.canEdit(t.created_by, t.assigned_employee_id)) {
                   <button class="btn sm" (click)="openModal('progress', t)">Update</button>
                 }
                 @if (!isLocked() && t.status !== 'Completed' && t.status !== 'Cancelled') {
                   <a class="btn ghost sm" routerLink="/job-cards/new" [queryParams]="{ task: t.task_id, enquiry: e.enquiry_id, generator: e.generator_id || null }" title="Fill a job card for this task">
                     <app-icon name="doc" [size]="14" /> Job card</a>
                 }
-                @if (auth.isManager() && !isLocked()) {
+                @if (auth.canDelete() && !isLocked()) {
                   <button class="btn ghost sm icon" (click)="deleteTask(t)" title="Delete task"><app-icon name="trash" [size]="14" /></button>
                 }
               </div>

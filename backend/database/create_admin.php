@@ -2,13 +2,13 @@
 declare(strict_types=1);
 
 /**
- * Create the first real Admin account on a production server (instead of loading demo data),
+ * Create the first real Super Admin account on a production server (instead of loading demo data),
  * or reset the password of an existing account.
  *
  *   php database/create_admin.php
  *
  * It asks for name, email and password. If the email already exists you can reset its
- * password and make it an active Admin.
+ * password and make it an active Super Admin.
  */
 
 require dirname(__DIR__) . '/src/autoload.php';
@@ -35,7 +35,7 @@ function ask(string $q, bool $hidden = false): string
     return $v;
 }
 
-echo "== NeutronGen: create / reset an Admin account ==\n";
+echo "== NeutronGen: create / reset a Super Admin account ==\n";
 $email = strtolower(ask('Email: '));
 if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     fwrite(STDERR, "That is not a valid email address.\n");
@@ -45,7 +45,7 @@ $existing = Database::one('SELECT employee_id, full_name, role FROM employees WH
 $name = $existing['full_name'] ?? '';
 if ($existing) {
     echo "An account already exists for {$existing['full_name']} ({$existing['role']}).\n";
-    if (strtolower(ask('Reset its password and make it an active Admin? [y/N]: ')) !== 'y') {
+    if (strtolower(ask('Reset its password and make it an active Super Admin? [y/N]: ')) !== 'y') {
         echo "Nothing changed.\n";
         exit(0);
     }
@@ -69,10 +69,10 @@ if (ask('Repeat password: ', true) !== $pw) {
 
 $hash = password_hash($pw, PASSWORD_DEFAULT);
 if ($existing) {
-    Database::exec("UPDATE employees SET password_hash = ?, role = 'Admin', is_active = 1 WHERE employee_id = ?", [$hash, $existing['employee_id']]);
+    Database::exec("UPDATE employees SET password_hash = ?, role = 'Super Admin', is_active = 1 WHERE employee_id = ?", [$hash, $existing['employee_id']]);
     Database::exec('DELETE FROM auth_tokens WHERE employee_id = ?', [$existing['employee_id']]);
-    echo "Password reset. {$existing['full_name']} is now an active Admin.\n";
+    echo "Password reset. {$existing['full_name']} is now an active Super Admin.\n";
 } else {
-    Database::insert('employees', ['full_name' => $name, 'email' => $email, 'role' => 'Admin', 'department' => 'Management', 'password_hash' => $hash]);
-    echo "Admin account created for $name <$email>. Sign in and add your employees from the Employees page.\n";
+    Database::insert('employees', ['full_name' => $name, 'email' => $email, 'role' => 'Super Admin', 'department' => 'Management', 'password_hash' => $hash]);
+    echo "Super Admin account created for $name <$email>. Sign in and add your employees from the Employees page.\n";
 }

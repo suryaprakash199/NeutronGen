@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { Employee } from '../../core/models';
+import { Employee, ROLES, Role } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
 import { InitialsPipe } from '../../shared/pipes';
@@ -26,10 +26,10 @@ import { InitialsPipe } from '../../shared/pipes';
             <tr class="clickable" (click)="router.navigate(['/employees', e.employee_id])">
               <td><div class="who"><span class="av">{{ e.full_name | initials }}</span><b>{{ e.full_name }}</b></div></td>
               <td>{{ e.email }}</td><td class="nowrap">{{ e.phone || '—' }}</td><td>{{ e.department || '—' }}</td>
-              <td><span class="badge plain" [class.s-assigned]="e.role === 'Admin'" [class.s-new]="e.role === 'Manager'" [class.s-closed]="e.role === 'Staff'">{{ e.role }}</span></td>
+              <td><span class="badge plain" [class.s-overdue]="e.role === 'Super Admin'" [class.s-assigned]="e.role === 'Admin'" [class.s-new]="e.role === 'Manager'" [class.s-closed]="e.role === 'Employee'">{{ e.role }}</span></td>
               <td class="mono">{{ e.open_tasks }}</td>
               <td><span class="badge" [class.s-completed]="+e.is_active" [class.s-closed]="!+e.is_active">{{ +e.is_active ? 'Active' : 'Inactive' }}</span></td>
-              <td>@if (auth.isAdmin()) { <button class="btn ghost sm" (click)="$event.stopPropagation(); openForm(e)"><app-icon name="edit" [size]="14" /> Edit</button> }</td>
+              <td>@if (canManage(e.role)) { <button class="btn ghost sm" (click)="$event.stopPropagation(); openForm(e)"><app-icon name="edit" [size]="14" /> Edit</button> }</td>
             </tr>
           }
         </tbody>
@@ -49,11 +49,15 @@ import { InitialsPipe } from '../../shared/pipes';
                 @if (errors()['email']) { <span class="error">{{ errors()['email'] }}</span> }</div>
               <div class="field"><label>Phone</label><input class="input" name="p" [(ngModel)]="m.phone" /></div>
               <div class="field"><label>Department</label><input class="input" name="d" [(ngModel)]="m.department" /></div>
-              <div class="field"><label>Role</label><select class="input" name="r" [(ngModel)]="m.role"><option>Staff</option><option>Manager</option><option>Admin</option></select></div>
+              <div class="field"><label>Role</label><select class="input" name="r" [(ngModel)]="m.role">
+                @for (r of roleOptions(); track r) { <option [value]="r">{{ r }}</option> }</select>
+                <span class="hint small">{{ roleHelp[m.role] }}</span></div>
               <div class="field"><label>{{ editing() ? 'New password (optional)' : 'Password' }} @if (!editing()) {<span class="req">*</span>}</label>
                 <input class="input" name="pw" type="password" [(ngModel)]="m.password" [class.invalid]="errors()['password']" autocomplete="new-password" />
                 @if (errors()['password']) { <span class="error">{{ errors()['password'] }}</span> }</div>
-              <label class="check full"><input type="checkbox" name="a" [(ngModel)]="m.is_active" /> Active (can sign in and be assigned work)</label>
+              @if (auth.isSuperAdmin()) {
+                <label class="check full"><input type="checkbox" name="a" [(ngModel)]="m.is_active" /> Active (can sign in and be assigned work). Untick to deactivate: users are never deleted, so their history stays.</label>
+              }
             </div>
           </div>
           <div class="modal-foot"><button type="button" class="btn" (click)="showForm.set(false)">Cancel</button>
@@ -79,7 +83,17 @@ export class EmployeeListComponent implements OnInit {
   ngOnInit() { this.load(); }
   load() { this.api.employees().subscribe({ next: r => this.rows.set(r), error: e => this.toast.fromError(e) }); }
 
-  private blank() { return { full_name: '', email: '', phone: '', department: '', role: 'Staff', password: '', is_active: true }; }
+  private blank() { return { full_name: '', email: '', phone: '', department: '', role: 'Employee' as Role, password: '', is_active: true }; }
+
+  /** Super Admin manages everyone; Admin manages Managers and Employees. */
+  protected canManage(role: Role) { return this.auth.isSuperAdmin() || (this.auth.isAdmin() && (role === 'Manager' || role === 'Employee')); }
+  protected roleOptions = computed<Role[]>(() => ROLES.filter(r => this.canManage(r)));
+  protected roleHelp: Record<string, string> = {
+    'Super Admin': 'Full access. The only role that can delete, and can edit everyone\'s data.',
+    'Admin': 'Adds and edits Managers and Employees. Edits only their own records.',
+    'Manager': 'Sees the whole team, approves job cards, replies to daily work. Edits only their own records.',
+    'Employee': 'Sees and edits only their own work and records.',
+  };
 
   openForm(e?: Employee) {
     this.errors.set({});
