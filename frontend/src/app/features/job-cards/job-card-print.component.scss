@@ -27,7 +27,7 @@ $maroon: #a3271c;
 .bl { left: 0; bottom: 0; width: 70mm; height: 24mm; }
 .br { right: 0; bottom: 0; width: 70mm; height: 24mm; }
 .lf-text { position: absolute; left: 0; right: 0; bottom: 6mm; display: flex; flex-direction: column; align-items: center; color: $maroon; font-size: 14px;
-  b { font-size: 15px; } }
+  b { font-size: 15px; } a { color: inherit; text-decoration: none; } }
 
 /* content */
 .title-row { display: flex; align-items: center; justify-content: center; position: relative; margin: 0 0 3mm;

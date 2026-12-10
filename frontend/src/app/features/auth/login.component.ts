@@ -23,7 +23,8 @@ import { IconComponent } from '../../shared/icon.component';
             <li><app-icon name="report" [size]="16" /> Daily, weekly &amp; monthly Excel reports</li>
           </ul>
         </div>
-        <small>Generator Sales, Services and Spares · www.nek.co.ke</small>
+        <small class="legal">© {{ year }} Neutron Energy Kenya Ltd. All rights reserved. · Generator Sales, Services and Spares ·
+          <a href="https://www.nek.co.ke" target="_blank" rel="noopener">www.nek.co.ke</a></small>
       </section>
 
       <section class="panel">
@@ -53,13 +54,14 @@ import { IconComponent } from '../../shared/icon.component';
       background: radial-gradient(600px 400px at 90% 10%, rgba(52,194,122,.16), transparent 60%), linear-gradient(160deg, #15505C, #0E3740); }
     .brand { display: flex; align-items: center; gap: 14px; }
     .logo { width: 66px; height: 66px; border-radius: 16px; display: grid; place-items: center; background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
-    .bname { display: flex; flex-direction: column; line-height: 1.1; b { font-size: 26px; letter-spacing: .04em; color: #fff; } small { font-size: 13px; color: #bcd8b6; } }
+    .bname { display: flex; flex-direction: column; line-height: 1.1; b { font-size: 26px; letter-spacing: .04em; color: #fff; } small { font-size: 13px; color: #9DC2C6; } }
     .pitch h1 { font-size: 38px; line-height: 1.15; color: #fff; letter-spacing: -.02em; }
     .pitch p { font-size: 16px; color: #bcd8b6; max-width: 440px; line-height: 1.55; }
     .pitch ul { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 12px; }
     .pitch li { display: flex; align-items: center; gap: 10px; app-icon { color: var(--lime); } }
-    small { color: #87a982; }
-    .panel { display: grid; place-items: center; padding: 24px; }
+    small { color: #9DC2C6; }
+    .legal a { color: #9EE8C2; text-decoration: underline; text-underline-offset: 2px; }
+    .panel { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
     .form { width: 100%; max-width: 400px; padding: 32px; display: flex; flex-direction: column; gap: 16px; }
     .form h2 { font-size: 24px; } .form p { margin: -10px 0 4px; }
     .form .btn { height: 44px; }
@@ -71,6 +73,7 @@ export class LoginComponent {
   private router = inject(Router);
   private toast = inject(ToastService);
 
+  protected year = new Date().getFullYear();
   protected email = '';
   protected password = '';
   protected loading = signal(false);
