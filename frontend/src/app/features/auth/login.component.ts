@@ -51,7 +51,7 @@ import { IconComponent } from '../../shared/icon.component';
   styles: `
     .wrap { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
     .hero { padding: 40px 48px; color: #e9f5e4; display: flex; flex-direction: column; justify-content: space-between;
-      background: radial-gradient(600px 400px at 90% 10%, rgba(184,233,134,.25), transparent 60%), linear-gradient(150deg, #1d4d2b, #0f2716); }
+      background: radial-gradient(600px 400px at 90% 10%, rgba(52,194,122,.16), transparent 60%), linear-gradient(160deg, #15505C, #0E3740); }
     .brand { display: flex; align-items: center; gap: 14px; }
     .logo { width: 66px; height: 66px; border-radius: 16px; display: grid; place-items: center; background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
     .bname { display: flex; flex-direction: column; line-height: 1.1; b { font-size: 26px; letter-spacing: .04em; color: #fff; } small { font-size: 13px; color: #bcd8b6; } }

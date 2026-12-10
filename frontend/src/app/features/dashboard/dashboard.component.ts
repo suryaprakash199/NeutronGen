@@ -8,6 +8,7 @@ import { ToastService } from '../../core/toast.service';
 import { BandChartComponent } from '../../shared/charts';
 import { IconComponent } from '../../shared/icon.component';
 import { EmployeeHomeComponent } from './employee-home.component';
+import { greeting } from '../../core/greeting';
 import { AgoPipe, InitialsPipe, parseApiDate } from '../../shared/pipes';
 
 type CardKey = 'total' | 'today' | 'pending' | 'tasks' | 'followups' | 'reminders' | 'overdue' | 'completed';
@@ -31,6 +32,8 @@ export class DashboardComponent implements OnInit {
   private toast = inject(ToastService);
   private router = inject(Router);
   protected auth = inject(AuthService);
+  protected hello = greeting();
+  protected firstName = computed(() => (this.auth.user()?.full_name ?? '').split(' ')[0]);
 
   protected data = signal<Dashboard | null>(null);
   protected loading = signal(true);

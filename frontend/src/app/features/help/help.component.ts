@@ -51,7 +51,7 @@ import { IconComponent } from '../../shared/icon.component';
     .steps { list-style: none; padding: 0; margin: 0 0 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px;
       li { display: flex; gap: 12px; padding: 16px; } p { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; } }
     .n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; font-weight: 700; font-size: 13px;
-      background: linear-gradient(135deg, var(--green-700), var(--green-900)); color: #c6f39a; }
+      background: linear-gradient(135deg, var(--green-700), var(--green-900)); color: #9EE8C2; }
     .kv, .rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 13.5px; }
     .kv li { display: flex; align-items: center; gap: 10px; color: var(--muted); } .kv .badge { min-width: 160px; }
     .rules li { display: flex; gap: 10px; line-height: 1.5; app-icon { color: var(--green-600); margin-top: 2px; } }`,

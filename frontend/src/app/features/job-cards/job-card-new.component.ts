@@ -111,13 +111,13 @@ import { IconComponent } from '../../shared/icon.component';
   styles: `
     .back { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; margin-bottom: 6px; color: var(--muted); }
     .form { max-width: 860px; display: flex; flex-direction: column; gap: 16px; }
-    .picked { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #cfe5c9; background: var(--green-50); border-radius: 11px; color: var(--green-700); b { color: var(--text); } }
+    .picked { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #C9E5E2; background: var(--green-50); border-radius: 11px; color: var(--green-700); b { color: var(--text); } }
     .grow { flex: 1; }
     .results { list-style: none; padding: 0; margin: 6px 0 0; border: 1px solid var(--border); border-radius: 11px; overflow: hidden;
       button { width: 100%; display: flex; justify-content: space-between; padding: 10px 12px; border: 0; border-top: 1px solid var(--border); background: #fff; font: inherit; cursor: pointer;
         &:hover { background: var(--green-50); } span { color: var(--muted); } }
       li:first-child button { border-top: 0; } }
-    .gen-card { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 12px; border-radius: 12px; background: var(--green-50); border: 1px solid #d6ead0;
+    .gen-card { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 12px; border-radius: 12px; background: var(--green-50); border: 1px solid #D3EBE8;
       div { display: flex; flex-direction: column; gap: 2px; } span { font-size: 11.5px; color: var(--muted); } b { font-size: 13px; }
       @media (max-width: 760px) { grid-template-columns: 1fr 1fr; } }
     .foot { display: flex; justify-content: flex-end; gap: 8px; }`,

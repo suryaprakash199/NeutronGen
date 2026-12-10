@@ -73,7 +73,7 @@ import { DtPipe } from '../../shared/pipes';
     .modal.wide { max-width: 760px; } h3 { display: flex; align-items: center; gap: 10px; }
     .parts, .caps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
     @media (max-width: 640px) { .parts, .caps { grid-template-columns: 1fr 1fr; } }
-    .parts div { padding: 10px 12px; border-radius: 11px; background: var(--green-50); border: 1px solid #d6ead0; display: flex; flex-direction: column; gap: 3px;
+    .parts div { padding: 10px 12px; border-radius: 11px; background: var(--green-50); border: 1px solid #D3EBE8; display: flex; flex-direction: column; gap: 3px;
       span { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; } b { font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: 14px; color: var(--green-900); } }
     .caps div { padding: 10px 12px; border-radius: 11px; border: 1px solid var(--border); display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center;
       app-icon { color: var(--green-600); grid-row: span 2; } span { font-size: 12px; color: var(--muted); } b { font-size: 15px; } }

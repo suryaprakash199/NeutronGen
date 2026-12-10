@@ -28,7 +28,7 @@ import {
   styles: `
     :host { display: block; }
     .sig { position: relative; height: 150px; border: 1.5px dashed var(--border-strong); border-radius: 12px; background: #fff; touch-action: none; overflow: hidden; }
-    .sig.disabled { pointer-events: none; background: #fafcf9; }
+    .sig.disabled { pointer-events: none; background: #F8FBFA; }
     canvas, img { position: absolute; inset: 0; width: 100%; height: 100%; }
     img { object-fit: contain; }
     canvas.hidden { opacity: 0; }

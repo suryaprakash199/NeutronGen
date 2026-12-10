@@ -99,9 +99,9 @@ import { GeneratorViewComponent } from './generator-view.component';
     }`,
   styles: `
     .mini-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px;
-      button { text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px solid #e6ece4; background: #fff; cursor: pointer; font-family: var(--font);
+      button { text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px solid #E3ECEB; background: #fff; cursor: pointer; font-family: var(--font);
         display: flex; flex-direction: column; gap: 2px; transition: border-color .15s, box-shadow .15s;
-        &:hover { border-color: var(--green-300); } &.on { border-color: var(--green-600); box-shadow: 0 0 0 3px rgba(62,155,87,.15); } }
+        &:hover { border-color: var(--green-300); } &.on { border-color: var(--green-600); box-shadow: 0 0 0 3px rgba(18,124,122,.15); } }
       b { font-size: 24px; font-weight: 600; color: var(--green-800); } span { font-size: 12.5px; color: var(--muted); }
       .amber b { color: var(--amber); } .blue b { color: var(--blue); } .red b { color: var(--red); } }
     @media (max-width: 900px) { .mini-stats { grid-template-columns: repeat(2, 1fr); } }
