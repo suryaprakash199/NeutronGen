@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { AuthService } from '../../core/auth.service';
 import { NotificationCenter } from '../../core/notification-center.service';
 import { AppNotification } from '../../core/models';
 import { IconComponent } from '../../shared/icon.component';
@@ -55,6 +56,7 @@ import { AgoPipe, DtPipe } from '../../shared/pipes';
 export class NotificationListComponent implements OnInit {
   protected nc = inject(NotificationCenter);
   private router = inject(Router);
+  private auth = inject(AuthService);
   protected unreadOnly = signal(false);
   protected shown = computed(() => this.nc.items().filter(n => !this.unreadOnly() || !n.is_read));
 
@@ -63,6 +65,7 @@ export class NotificationListComponent implements OnInit {
   open(n: AppNotification) {
     this.nc.markRead(n);
     if (n.link) this.router.navigateByUrl(n.link);
+    else if (n.enquiry_id && this.auth.isEmployee()) this.router.navigate(['/employees', this.auth.user()?.employee_id], { queryParams: { tab: 'tasks' } });
     else if (n.enquiry_id) this.router.navigate(['/enquiries', n.enquiry_id]);
   }
 }

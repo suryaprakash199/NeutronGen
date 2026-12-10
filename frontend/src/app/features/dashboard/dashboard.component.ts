@@ -7,6 +7,7 @@ import { Activity, Dashboard, Employee, Enquiry, PERIOD_LABELS, PeriodKey, Task 
 import { ToastService } from '../../core/toast.service';
 import { BandChartComponent } from '../../shared/charts';
 import { IconComponent } from '../../shared/icon.component';
+import { EmployeeHomeComponent } from './employee-home.component';
 import { AgoPipe, InitialsPipe, parseApiDate } from '../../shared/pipes';
 
 type CardKey = 'total' | 'today' | 'pending' | 'tasks' | 'followups' | 'reminders' | 'overdue' | 'completed';
@@ -21,7 +22,7 @@ interface Card {
 @Component({
   selector: 'app-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, IconComponent, BandChartComponent, AgoPipe, InitialsPipe],
+  imports: [FormsModule, RouterLink, IconComponent, BandChartComponent, AgoPipe, InitialsPipe, EmployeeHomeComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
@@ -90,6 +91,7 @@ export class DashboardComponent implements OnInit {
   });
 
   ngOnInit() {
+    if (this.auth.isEmployee()) return; // employees get their own home page
     this.load();
     this.api.employees(true).subscribe(e => this.employees.set(e));
   }

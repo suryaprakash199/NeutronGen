@@ -39,6 +39,7 @@ import { IconComponent } from '../../shared/icon.component';
           <li><app-icon name="users" [size]="16" /> Customers are matched by phone number (local or +254 format) so the same customer is never registered twice.</li>
           <li><app-icon name="alarm" [size]="16" /> Follow-up reminders fire at the follow-up time; task reminders fire 2 hours before the deadline.</li>
           <li><app-icon name="download" [size]="16" /> Enquiry lists and daily / weekly / monthly reports export to Excel.</li>
+          <li><app-icon name="users" [size]="16" /> <b>Employees</b> see Dashboard, Generators, Job Cards, Daily Work, Notifications and My work. They update their tasks from <b>My work</b>.</li>
           <li><app-icon name="lock" [size]="16" /> <b>Permissions:</b> you can edit only the records you created (and the work assigned to you). Only the <b>Super Admin</b> can delete, and can edit everyone's data.</li>
           <li><app-icon name="mapPin" [size]="16" /> A customer can have several <b>sites</b>; every generator belongs to one site.</li>
           <li><app-icon name="clipboard" [size]="16" /> A <b>job card</b> can only be marked completed with the work done, at least one photo, the engineer's signature and the customer's signature or stamp photo. Service and Maintenance visits also need the full checklist. A manager then approves it or returns it for correction.</li>

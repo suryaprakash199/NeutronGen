@@ -21,6 +21,8 @@ export class AuthService {
   readonly isAdmin = computed(() => ['Super Admin', 'Admin'].includes(this.user()?.role ?? ''));
   /** Super Admin, Admin or Manager: team view, approvals, replies. */
   readonly isManager = computed(() => ['Super Admin', 'Admin', 'Manager'].includes(this.user()?.role ?? ''));
+  /** Employee: sees only Dashboard, Generators (view), Job Cards, Daily Work, My work, Notifications, Help. */
+  readonly isEmployee = computed(() => this.user()?.role === 'Employee');
   /** Only the Super Admin deletes. */
   readonly canDelete = this.isSuperAdmin;
 

@@ -10,7 +10,7 @@ import { AppNotification } from '../core/models';
 import { IconComponent } from '../shared/icon.component';
 import { AgoPipe, InitialsPipe } from '../shared/pipes';
 
-interface NavItem { path: string; label: string; icon: string; manager?: boolean; staff?: boolean; }
+interface NavItem { path: string; label: string; icon: string; manager?: boolean; staff?: boolean; notEmployee?: boolean; }
 
 @Component({
   selector: 'app-shell',
@@ -36,22 +36,25 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   protected readonly nav: NavItem[] = [
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
-    { path: '/enquiries', label: 'Enquiries', icon: 'inbox' },
-    { path: '/customers', label: 'Customers', icon: 'users' },
+    { path: '/enquiries', label: 'Enquiries', icon: 'inbox', notEmployee: true },
+    { path: '/customers', label: 'Customers', icon: 'users', notEmployee: true },
     { path: '/generators', label: 'Generators', icon: 'generator' },
     { path: '/job-cards', label: 'Job Cards', icon: 'clipboard' },
     { path: '/daily-work', label: 'Daily Work', icon: 'edit' },
-    { path: '/tasks', label: 'Tasks', icon: 'tasks' },
-    { path: '/reminders', label: 'Reminders', icon: 'alarm' },
+    { path: '/tasks', label: 'Tasks', icon: 'tasks', notEmployee: true },
+    { path: '/reminders', label: 'Reminders', icon: 'alarm', notEmployee: true },
     { path: '/notifications', label: 'Notifications', icon: 'bell' },
-    { path: '/reports', label: 'Reports', icon: 'report' },
+    { path: '/reports', label: 'Reports', icon: 'report', notEmployee: true },
     { path: '/employees', label: 'Employees', icon: 'settings', manager: true },
     { path: '/me', label: 'My work', icon: 'user', staff: true },
     { path: '/help', label: 'Help & Workflow', icon: 'help' },
   ];
 
   protected navPath(item: NavItem) { return item.path === '/me' ? '/employees/' + (this.auth.user()?.employee_id ?? '') : item.path; }
-  protected showNav(item: NavItem) { return item.manager ? this.auth.isManager() : item.staff ? !this.auth.isManager() : true; }
+  protected showNav(item: NavItem) {
+    if (item.notEmployee && this.auth.isEmployee()) return false;
+    return item.manager ? this.auth.isManager() : item.staff ? !this.auth.isManager() : true;
+  }
 
   ngOnInit() {
     this.auth.refresh();
@@ -82,6 +85,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     this.nc.markRead(n);
     this.bellOpen.set(false);
     if (n.link) this.router.navigateByUrl(n.link);
+    else if (n.enquiry_id && this.auth.isEmployee()) this.router.navigate(['/employees', this.auth.user()?.employee_id], { queryParams: { tab: 'tasks' } });
     else if (n.enquiry_id) this.router.navigate(['/enquiries', n.enquiry_id]);
   }
 

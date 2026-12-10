@@ -8,6 +8,7 @@ import { DailyUpdate, EmployeeProfile, JobCard, Task } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { BadgeComponent } from '../../shared/badge.component';
 import { DailyFeedComponent } from '../../shared/daily-feed.component';
+import { MyTaskListComponent } from '../../shared/my-task-list.component';
 import { IconComponent } from '../../shared/icon.component';
 import { AgoPipe, DtPipe, InitialsPipe } from '../../shared/pipes';
 
@@ -15,7 +16,7 @@ import { AgoPipe, DtPipe, InitialsPipe } from '../../shared/pipes';
 @Component({
   selector: 'app-employee-profile',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, IconComponent, BadgeComponent, DailyFeedComponent, DtPipe, AgoPipe, InitialsPipe],
+  imports: [FormsModule, RouterLink, IconComponent, BadgeComponent, DailyFeedComponent, MyTaskListComponent, DtPipe, AgoPipe, InitialsPipe],
   template: `
     @if (p(); as e) {
       <div class="page-head">
@@ -75,6 +76,9 @@ import { AgoPipe, DtPipe, InitialsPipe } from '../../shared/pipes';
               </tbody></table></div>
           }
           @case ('tasks') {
+            @if (auth.isEmployee()) {
+              <app-my-task-list [tasks]="tasks()" (changed)="loadTasks()" emptyText="No open tasks. 👍" />
+            } @else {
             <div class="table-wrap"><table class="table">
               <thead><tr><th>Task</th><th>Enquiry</th><th>Status</th><th>Deadline</th></tr></thead>
               <tbody>
@@ -85,6 +89,7 @@ import { AgoPipe, DtPipe, InitialsPipe } from '../../shared/pipes';
                   </tr>
                 } @empty { <tr><td colspan="4"><div class="empty">No tasks.</div></td></tr> }
               </tbody></table></div>
+            }
           }
         }
       </div>
@@ -106,6 +111,8 @@ import { AgoPipe, DtPipe, InitialsPipe } from '../../shared/pipes';
 })
 export class EmployeeProfileComponent implements OnInit {
   readonly id = input.required<string>();
+  /** ?tab=tasks|jobs|updates */
+  readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
   private api = inject(ApiService);
   private toast = inject(ToastService);
   protected router = inject(Router);
@@ -126,9 +133,13 @@ export class EmployeeProfileComponent implements OnInit {
     const id = Number(this.id());
     this.api.employeeProfile(id).subscribe({ next: p => this.p.set(p), error: e => this.toast.fromError(e) });
     this.api.jobCards({ employee_id: id, page_size: 100 }).subscribe(r => this.jobs.set(r.data));
-    this.api.tasks({ employee_id: id, due: 'open' }).subscribe(t => this.tasks.set(t));
+    const t = this.tabParam();
+    if (t === 'tasks' || t === 'jobs' || t === 'updates') this.tab.set(t);
+    this.loadTasks();
     this.loadUpdates();
   }
+
+  loadTasks() { this.api.tasks({ employee_id: Number(this.id()), due: 'open' }).subscribe(t => this.tasks.set(t)); }
 
   private q() { return { employee_id: this.id(), from: this.from, to: this.to, search: this.search }; }
 

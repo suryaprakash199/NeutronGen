@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, managerGuard } from './core/guards';
+import { authGuard, guestGuard, managerGuard, notEmployeeGuard } from './core/guards';
 import { ShellComponent } from './layout/shell.component';
 
 export const routes: Routes = [
@@ -23,15 +23,15 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       { path: 'dashboard', title: 'Dashboard',
         loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent) },
-      { path: 'enquiries', title: 'Enquiries',
+      { path: 'enquiries', title: 'Enquiries', canActivate: [notEmployeeGuard],
         loadComponent: () => import('./features/enquiries/enquiry-list.component').then(m => m.EnquiryListComponent) },
-      { path: 'enquiries/new', title: 'New enquiry',
+      { path: 'enquiries/new', title: 'New enquiry', canActivate: [notEmployeeGuard],
         loadComponent: () => import('./features/enquiries/enquiry-form.component').then(m => m.EnquiryFormComponent) },
-      { path: 'enquiries/:id', title: 'Enquiry',
+      { path: 'enquiries/:id', title: 'Enquiry', canActivate: [notEmployeeGuard],
         loadComponent: () => import('./features/enquiries/enquiry-detail.component').then(m => m.EnquiryDetailComponent) },
-      { path: 'customers', title: 'Customers',
+      { path: 'customers', title: 'Customers', canActivate: [notEmployeeGuard],
         loadComponent: () => import('./features/customers/customer-list.component').then(m => m.CustomerListComponent) },
-      { path: 'customers/:id', title: 'Customer',
+      { path: 'customers/:id', title: 'Customer', canActivate: [notEmployeeGuard],
         loadComponent: () => import('./features/customers/customer-detail.component').then(m => m.CustomerDetailComponent) },
       { path: 'generators', title: 'Generators',
         loadComponent: () => import('./features/generators/generator-list.component').then(m => m.GeneratorListComponent) },
@@ -43,13 +43,13 @@ export const routes: Routes = [
         loadComponent: () => import('./features/job-cards/job-card-detail.component').then(m => m.JobCardDetailComponent) },
       { path: 'daily-work', title: 'Daily Work',
         loadComponent: () => import('./features/daily-work/daily-work.component').then(m => m.DailyWorkComponent) },
-      { path: 'tasks', title: 'Tasks',
+      { path: 'tasks', title: 'Tasks', canActivate: [notEmployeeGuard],
         loadComponent: () => import('./features/tasks/task-list.component').then(m => m.TaskListComponent) },
-      { path: 'reminders', title: 'Reminders',
+      { path: 'reminders', title: 'Reminders', canActivate: [notEmployeeGuard],
         loadComponent: () => import('./features/reminders/reminder-list.component').then(m => m.ReminderListComponent) },
       { path: 'notifications', title: 'Notifications',
         loadComponent: () => import('./features/notifications/notification-list.component').then(m => m.NotificationListComponent) },
-      { path: 'reports', title: 'Reports',
+      { path: 'reports', title: 'Reports', canActivate: [notEmployeeGuard],
         loadComponent: () => import('./features/reports/reports.component').then(m => m.ReportsComponent) },
       { path: 'help', title: 'Help',
         loadComponent: () => import('./features/help/help.component').then(m => m.HelpComponent) },

@@ -21,7 +21,7 @@ import { GeneratorViewComponent } from './generator-view.component';
       <div><h1>Generators</h1><p>Every customer generator with its filter part numbers, capacities and service dates.</p></div>
       <div class="actions">
         <button class="btn" (click)="export()" [disabled]="exporting()"><app-icon name="download" [size]="16" /> Export to Excel</button>
-        <button class="btn primary" (click)="openForm(null)"><app-icon name="plus" [size]="16" /> Add Generator</button>
+        @if (!auth.isEmployee()) { <button class="btn primary" (click)="openForm(null)"><app-icon name="plus" [size]="16" /> Add Generator</button> }
       </div>
     </div>
 
@@ -58,7 +58,7 @@ import { GeneratorViewComponent } from './generator-view.component';
               <tr class="clickable" [class.overdue]="+(g.service_overdue ?? 0)" (click)="viewing.set(g)">
                 <td class="gcol"><div class="primary-cell">{{ g.generator_name }}</div><div class="sub">{{ g.brand }} {{ g.model }}{{ g.kva_rating ? ' · ' + (+g.kva_rating) + ' kVA' : '' }}</div>
                   @if (g.serial_number) { <div class="sub mono">S/N {{ g.serial_number }}</div> }</td>
-                <td class="ccol"><a [routerLink]="['/customers', g.customer_id]" (click)="$event.stopPropagation()">{{ g.customer_name }}</a><div class="sub">📍 {{ g.site_name || g.site_location || '—' }}{{ g.site_town ? ', ' + g.site_town : '' }}</div></td>
+                <td class="ccol">@if (auth.isEmployee()) { <b>{{ g.customer_name }}</b> } @else { <a [routerLink]="['/customers', g.customer_id]" (click)="$event.stopPropagation()">{{ g.customer_name }}</a> }<div class="sub">📍 {{ g.site_name || g.site_location || '—' }}{{ g.site_town ? ', ' + g.site_town : '' }}</div></td>
                 <td class="pn">{{ g.air_filter_part_no || '—' }}</td>
                 <td class="pn">{{ g.oil_filter_part_no || '—' }}</td>
                 <td class="pn">{{ g.fuel_filter_part_no || '—' }}</td>
@@ -67,7 +67,7 @@ import { GeneratorViewComponent } from './generator-view.component';
                   @if (+(g.service_overdue ?? 0)) { <div class="sub red">Overdue</div> } @else if (+(g.service_due_soon ?? 0)) { <div class="sub amberText">Due soon</div> }</td>
                 <td><span class="badge" [class]="'badge g-' + g.status.toLowerCase().replace(' ', '-')">{{ g.status }}</span></td>
                 <td class="nowrap">
-                  @if (auth.canEdit(g.created_by)) {
+                  @if (!auth.isEmployee() && auth.canEdit(g.created_by)) {
                     <button class="btn ghost sm icon" title="Edit" (click)="openForm(g); $event.stopPropagation()" [attr.aria-label]="'Edit ' + g.generator_name"><app-icon name="edit" [size]="15" /></button>
                   }
                   @if (auth.canDelete()) {
