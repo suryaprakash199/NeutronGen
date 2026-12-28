@@ -444,6 +444,33 @@ ALTER TABLE customer_sites
 ALTER TABLE customer_sites
   ADD CONSTRAINT fk_site_created_by FOREIGN KEY (created_by) REFERENCES employees(employee_id) ON DELETE SET NULL;
 
+-- =====================================================================
+-- 006: customer type, KRA PIN, payment details
+-- =====================================================================
+ALTER TABLE customers
+  ADD COLUMN customer_type ENUM('Private','Company') NOT NULL DEFAULT 'Private' AFTER customer_id;
+ALTER TABLE customers
+  ADD COLUMN kra_pin VARCHAR(11) NULL AFTER company_name;
+ALTER TABLE customers
+  ADD COLUMN payment_contact_name VARCHAR(120) NULL;
+ALTER TABLE customers
+  ADD COLUMN payment_contact_phone VARCHAR(30) NULL;
+ALTER TABLE customers
+  ADD COLUMN payment_location VARCHAR(255) NULL;
+ALTER TABLE customers
+  ADD INDEX ix_cust_kra (kra_pin);
+
+-- Existing customers: Company when a company name is filled in, otherwise Private
+UPDATE customers SET customer_type = 'Company' WHERE company_name IS NOT NULL AND TRIM(company_name) <> '';
+
+-- A site can have its own payment contact / collection place (empty = same as the customer)
+ALTER TABLE customer_sites
+  ADD COLUMN payment_contact_name VARCHAR(120) NULL;
+ALTER TABLE customer_sites
+  ADD COLUMN payment_contact_phone VARCHAR(30) NULL;
+ALTER TABLE customer_sites
+  ADD COLUMN payment_location VARCHAR(255) NULL;
+
 -- ---------------------------------------------------------------------
 -- Migration log (see database/migrate.php). Everything below is already
 -- part of this schema, so a fresh install has no pending migrations.
@@ -457,4 +484,5 @@ INSERT INTO schema_migrations (filename) VALUES
   ('002_customer_feedback.sql'),
   ('003_customer_generators.sql'),
   ('004_sites_jobcards_daily.sql'),
-  ('005_user_permissions.sql');
+  ('005_user_permissions.sql'),
+  ('006_customer_type_kra_payment.sql');

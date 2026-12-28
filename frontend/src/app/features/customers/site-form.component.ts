@@ -45,6 +45,17 @@ import { IconComponent } from '../../shared/icon.component';
             <div class="field full"><label for="s-notes">Notes</label>
               <textarea id="s-notes" name="notes" class="input" rows="2" [(ngModel)]="m.notes" placeholder="Access hours, gate pass, security contact…"></textarea></div>
           </div>
+          <h4 class="sec">Payment for this site <span class="muted small">(leave empty to use the customer's payment details)</span></h4>
+          <div class="form-grid">
+            <div class="field"><label for="s-pcn">Contact person for payment</label>
+              <input id="s-pcn" name="payment_contact_name" [attr.name]="'payment_contact_name'" class="input" [(ngModel)]="m.payment_contact_name" /></div>
+            <div class="field"><label for="s-pcp">Payment contact phone</label>
+              <input id="s-pcp" name="payment_contact_phone" [attr.name]="'payment_contact_phone'" class="input" type="tel" [(ngModel)]="m.payment_contact_phone"
+                [class.invalid]="errors()['payment_contact_phone']" (input)="clear('payment_contact_phone')" />
+              @if (errors()['payment_contact_phone']) { <span class="error">{{ errors()['payment_contact_phone'] }}</span> }</div>
+            <div class="field full"><label for="s-pl">Location to collect payment</label>
+              <input id="s-pl" name="payment_location" [attr.name]="'payment_location'" class="input" [(ngModel)]="m.payment_location" placeholder="e.g. Branch office, ask for the cashier" /></div>
+          </div>
         </div>
         <div class="modal-foot">
           <button type="button" class="btn" (click)="cancelled.emit()">Cancel</button>
@@ -52,6 +63,7 @@ import { IconComponent } from '../../shared/icon.component';
         </div>
       </form>
     </div>`,
+  styles: `.sec { margin: 18px 0 8px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 14px; color: var(--green-800); }`,
 })
 export class SiteFormComponent implements OnInit {
   readonly customerId = input.required<number>();
@@ -75,6 +87,7 @@ export class SiteFormComponent implements OnInit {
     if (!this.m.site_name?.trim()) err['site_name'] = 'Site name is required';
     if (this.m.maps_url && !/^https?:\/\//i.test(this.m.maps_url)) err['maps_url'] = 'Paste a full link starting with https://';
     if (this.m.contact_phone && !/^\+?[0-9\s\-()]{7,20}$/.test(this.m.contact_phone)) err['contact_phone'] = 'Enter a valid phone number';
+    if (this.m.payment_contact_phone && !/^\+?[0-9\s\-()]{7,20}$/.test(this.m.payment_contact_phone)) err['payment_contact_phone'] = 'Enter a valid phone number';
     this.errors.set(err);
     if (Object.keys(err).length) return;
     this.busy.set(true);

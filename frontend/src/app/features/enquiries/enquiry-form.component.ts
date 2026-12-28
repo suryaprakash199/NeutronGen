@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, of } from 'rxjs';
 import { ApiService } from '../../core/api.service';
+import { CUSTOMER_TYPES, CustomerModel, blankCustomer, normaliseKra, validateCustomer } from '../../core/customer-rules';
 import { toLocalInput, todayISO } from '../../core/download';
 import { CATEGORIES, Customer, Employee, Generator, PRIORITIES, Site } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
@@ -37,7 +38,9 @@ export class EnquiryFormComponent implements OnInit {
   protected results = signal<Customer[]>([]);
   protected selected = signal<Customer | null>(null);
   protected phoneMatch = signal<Customer | null>(null);
-  protected customer = { customer_name: '', company_name: '', phone_number: '', email: '', location: '', address: '' };
+  protected customer: CustomerModel = blankCustomer();
+  protected customerTypes = CUSTOMER_TYPES;
+  protected kra = normaliseKra;
   private search$ = new Subject<string>();
   private phone$ = new Subject<string>();
 
@@ -130,10 +133,7 @@ export class EnquiryFormComponent implements OnInit {
     const err: Record<string, string> = {};
     if (this.mode() === 'existing' && !this.selected()) err['customer_id'] = 'Select a customer or register a new one';
     if (this.mode() === 'new') {
-      if (!this.customer.customer_name.trim()) err['customer_name'] = 'Customer name is required';
-      if (!this.customer.phone_number.trim()) err['phone_number'] = 'Phone number is required';
-      else if (!/^\+?[0-9\s\-()]{7,20}$/.test(this.customer.phone_number.trim())) err['phone_number'] = 'Enter a valid phone number';
-      if (this.customer.email && !/^\S+@\S+\.\S+$/.test(this.customer.email)) err['email'] = 'Enter a valid email';
+      Object.assign(err, validateCustomer(this.customer));
     }
     if (!this.e.category) err['category'] = 'Choose a category';
     if (!this.e.reason_for_call.trim()) err['reason_for_call'] = 'Reason for call is required';

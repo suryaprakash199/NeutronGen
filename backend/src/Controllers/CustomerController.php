@@ -7,14 +7,24 @@ use App\Core\{Database, HttpException, Request, Response, Validator};
 
 final class CustomerController
 {
+    public const TYPES = ['Private', 'Company'];
+
     public const RULES = [
-        'customer_name' => 'required|string|max:120',
+        'customer_type' => 'required|in:Private,Company',
+        'customer_name' => 'string|max:120',
         'company_name'  => 'string|max:150',
+        'kra_pin'       => 'required|string|max:20',
         'phone_number'  => 'required|phone|max:30',
         'email'         => 'email|max:150',
         'location'      => 'string|max:120',
         'address'       => 'string|max:255',
+        'payment_contact_name'  => 'string|max:120',
+        'payment_contact_phone' => 'phone|max:30',
+        'payment_location'      => 'string|max:255',
     ];
+
+    /** KRA PIN: one letter, 9 digits, one letter (e.g. A123456789Z). */
+    public const KRA_PIN = '/^[A-Z][0-9]{9}[A-Z]$/';
 
     /** GET /api/customers?search=&page=&page_size= */
     public function index(Request $req): void
@@ -22,8 +32,8 @@ final class CustomerController
         $where = '';
         $params = [];
         if ($s = $req->query('search')) {
-            $where = 'WHERE c.customer_name LIKE :s1 OR c.phone_number LIKE :s2 OR c.company_name LIKE :s3 OR c.email LIKE :s4';
-            $params = ['s1' => "%$s%", 's2' => self::phoneLike($s), 's3' => "%$s%", 's4' => "%$s%"];
+            $where = 'WHERE c.customer_name LIKE :s1 OR c.phone_number LIKE :s2 OR c.company_name LIKE :s3 OR c.email LIKE :s4 OR c.kra_pin LIKE :s5';
+            $params = ['s1' => "%$s%", 's2' => self::phoneLike($s), 's3' => "%$s%", 's4' => "%$s%", 's5' => '%' . strtoupper(preg_replace('/\s+/', '', $s)) . '%'];
         }
         $page = max(1, (int) $req->query('page', 1));
         $size = min(100, max(5, (int) $req->query('page_size', 20)));
@@ -122,8 +132,39 @@ final class CustomerController
 
     public static function validated(array $input): array
     {
+        $input['customer_type'] = ($input['customer_type'] ?? '') ?: 'Private';
         $data = Validator::validate($input, self::RULES);
+        $errors = [];
+
+        // Private: "Name of client" is required. Company: "Company name" is required;
+        // the contact person is optional and falls back to the company name.
+        $name = trim((string) ($data['customer_name'] ?? ''));
+        $company = trim((string) ($data['company_name'] ?? ''));
+        if ($data['customer_type'] === 'Company') {
+            if ($company === '') {
+                $errors['company_name'] = 'Company name is required';
+            }
+            $data['customer_name'] = $name !== '' ? $name : $company;
+        } else {
+            if ($name === '') {
+                $errors['customer_name'] = 'Name of client is required';
+            }
+            $data['company_name'] = null;
+        }
+
+        $pin = strtoupper(preg_replace('/\s+/', '', (string) ($data['kra_pin'] ?? '')));
+        if (!preg_match(self::KRA_PIN, $pin)) {
+            $errors['kra_pin'] = 'Enter a valid KRA PIN: 1 letter, 9 digits, 1 letter (e.g. A123456789Z)';
+        }
+        $data['kra_pin'] = $pin;
+
+        if ($errors) {
+            throw new HttpException(422, 'Please correct the highlighted fields', $errors);
+        }
         $data['phone_number'] = self::normalisePhone((string) $data['phone_number']);
+        if (!empty($data['payment_contact_phone'])) {
+            $data['payment_contact_phone'] = self::normalisePhone((string) $data['payment_contact_phone']);
+        }
         return $data;
     }
 

@@ -51,9 +51,13 @@ $customers = [
     ['Samuel Mutua',   'Mutua Construction',        '+254712345607', 'sam@mutuaconstruction.co.ke',  'Machakos','Mlolongo, Machakos'],
     ['Esther Chebet',  'GreenLeaf Supermarket',     '+254712345608', 'esther@greenleaf.co.ke',       'Nairobi', 'Ngong Road, Nairobi'],
 ];
-foreach ($customers as [$n, $co, $ph, $em, $loc, $addr]) {
-    Database::insert('customers', ['customer_name' => $n, 'company_name' => $co, 'phone_number' => $ph,
-        'email' => $em, 'location' => $loc, 'address' => $addr,
+foreach ($customers as $ci => [$n, $co, $ph, $em, $loc, $addr]) {
+    $isCo = $co !== null && $co !== '';
+    Database::insert('customers', ['customer_type' => $isCo ? 'Company' : 'Private', 'customer_name' => $n, 'company_name' => $co ?: null,
+        'kra_pin' => sprintf('%s%09d%s', $isCo ? 'P' : 'A', 51234000 + $ci * 7311, chr(65 + ($ci * 5) % 26)),
+        'phone_number' => $ph, 'email' => $em, 'location' => $loc, 'address' => $addr,
+        'payment_contact_name' => $isCo ? 'Accounts office' : $n, 'payment_contact_phone' => $ph,
+        'payment_location' => $isCo ? "$co accounts office, $loc" : "$loc (pay on site)",
         'created_at' => date('Y-m-d H:i:s', strtotime('-' . rand(10, 60) . ' days'))]);
 }
 
