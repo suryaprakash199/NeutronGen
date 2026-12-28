@@ -374,6 +374,7 @@ It asks you to type `RESTORE`, takes a safety backup of the current data first, 
 | Refreshing a page gives 404 | The Apache site is missing `FallbackResource`. Re-copy `deploy/apache-neutrongen.conf` |
 | Everything returns "Authentication required" | The `SetEnvIf Authorization` line is missing from the Apache config |
 | `update.sh`: "Not possible to fast-forward" | Someone edited files on the server. Run `git status`, then `git stash`, then rerun |
+| A page shows *The database needs updating* (or the browser console shows 500/503 errors on new pages) | The code was updated but not the database: run `php backend/database/migrate.php` (Windows XAMPP: `C:\xampp\php\php.exe database\migrate.php` in the backend folder). The message lists the pending migration files |
 | Reminders never arrive | The cron line is missing or failing: `crontab -l` and `tail /var/log/neutrongen-cron.log` |
 | Site shows the old version after an update | Hard-refresh the browser (`Ctrl+F5`) |
 

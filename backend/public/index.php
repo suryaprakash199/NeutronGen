@@ -41,6 +41,21 @@ try {
     Response::json($body, $e->getCode());
 } catch (PDOException $e) {
     error_log('[NeutronGen] DB error: ' . $e->getMessage());
+    // 42S02 = table missing, 42S22 = column missing: the code is newer than the database
+    if (in_array($e->getCode(), ['42S02', '42S22'], true)) {
+        $pending = [];
+        try {
+            $dir = dirname(__DIR__) . '/database/migrations';
+            $done = App\Core\Database::pdo()->query('SELECT filename FROM schema_migrations')->fetchAll(PDO::FETCH_COLUMN);
+            foreach (glob($dir . '/*.sql') ?: [] as $f) {
+                if (preg_match('/^\d{3}_[A-Za-z0-9_]+\.sql$/', basename($f)) && !in_array(basename($f), $done, true)) {
+                    $pending[] = basename($f);
+                }
+            }
+        } catch (Throwable) { /* migration log not readable */ }
+        Response::json(['message' => 'The database needs updating. Run backend/database/migrate.php'
+            . ($pending ? ' (pending: ' . implode(', ', $pending) . ')' : '') . '.', 'pending_migrations' => $pending], 503);
+    }
     $msg = Env::bool('APP_DEBUG') ? $e->getMessage() : 'A database error occurred';
     Response::json(['message' => $msg], 500);
 } catch (Throwable $e) {

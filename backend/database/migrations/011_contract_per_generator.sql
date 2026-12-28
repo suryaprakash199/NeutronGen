@@ -9,6 +9,13 @@ ALTER TABLE contracts
   ADD CONSTRAINT fk_ct_generator FOREIGN KEY (generator_id) REFERENCES customer_generators(generator_id) ON DELETE RESTRICT,
   ADD INDEX ix_ct_generator (generator_id);
 
+-- (Re-run safety: if an earlier attempt already removed the old table, recreate it empty so the steps below still work)
+CREATE TABLE IF NOT EXISTS contract_generators (
+  contract_id    INT UNSIGNED NOT NULL,
+  generator_id   INT UNSIGNED NOT NULL,
+  PRIMARY KEY (contract_id, generator_id)
+) ENGINE=InnoDB;
+
 -- Existing contracts keep their first generator; the others are noted so separate contracts can be made for them
 UPDATE contracts c
    SET c.generator_id = (SELECT MIN(cg.generator_id) FROM contract_generators cg WHERE cg.contract_id = c.contract_id)
