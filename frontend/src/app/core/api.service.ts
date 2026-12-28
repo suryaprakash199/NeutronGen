@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  AppNotification, Contract, ContractPage, UpcomingVisit, Customer, DailyUpdate, DailyUpdatePage, Dashboard, Employee, EmployeeProfile, Enquiry, Generator, GeneratorPage,
+  AppNotification, ScheduleEvent, Contract, ContractPage, UpcomingVisit, Customer, DailyUpdate, DailyUpdatePage, Dashboard, Employee, EmployeeProfile, Enquiry, Generator, GeneratorPage,
   Quotation, QuotationPage, QuotationSettings, DeliveryNote, DeliveryNotePage, DnEnquiryOption, HistoryEntry, JobCard, JobCardPage, JobCardPhoto, JobCardTemplate, Paged, Reminder, Report, Site, Task,
 } from './models';
 
@@ -66,6 +66,11 @@ export class ApiService {
   reviseQuotation(id: number) { return this.http.post<Quotation>(`${this.base}/quotations/${id}/revise`, {}); }
   duplicateQuotation(id: number) { return this.http.post<Quotation>(`${this.base}/quotations/${id}/duplicate`, {}); }
   deleteQuotation(id: number) { return this.http.delete<{ message: string }>(`${this.base}/quotations/${id}`); }
+  // Schedule calendar
+  schedule(from: string, to: string, types = 'visit,followup,task') {
+    return this.http.get<{ from: string; to: string; events: ScheduleEvent[] }>(`${this.base}/schedule`, { params: this.params({ from, to, types }) });
+  }
+
   // Annual service contracts
   contracts(q: Query) { return this.http.get<ContractPage>(`${this.base}/contracts`, { params: this.params(q) }); }
   contract(id: number) { return this.http.get<Contract>(`${this.base}/contracts/${id}`); }

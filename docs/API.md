@@ -93,6 +93,11 @@ Generators now need `site_id*` (the site decides the customer) and accept `year_
 | GET / PUT | `/settings/quotations` | defaults (signatory, payment terms, delivery, validity, exclusions, closing), `quote_start_seq`, `next_number`; PUT is Super Admin |
 | GET / POST / DELETE | `/settings/quotations/signature`, `/settings/quotations/stamp` | signature and stamp images (upload/delete: Super Admin) |
 
+## Schedule calendar (Admin/Manager/Super Admin)
+| Method | Path | Notes |
+|--------|------|-------|
+| GET | `/schedule` | `from`, `to` (YYYY-MM-DD, at most 62 days), `types` (visit,followup,task). Returns `{ from, to, events: [{ type, id, date, time, title, sub, state (planned/scheduled/done/overdue), link }] }`. Done visits are on the date they were done |
+
 ## Annual service contracts (Admin/Manager/Super Admin)
 | Method | Path | Notes |
 |--------|------|-------|
@@ -109,7 +114,7 @@ Generators now need `site_id*` (the site decides the customer) and accept `year_
 | POST | `/contract-visits/{id}/status` | `status` Done (`done_date`) / Skipped (`notes` required) / Planned (undo) |
 | PUT | `/contract-billings/{id}` | `status` Due/Invoiced/Paid, `invoice_ref`, `invoiced_at`, `paid_at` |
 
-The reminder engine (`cron/process_reminders.php`, `POST /notifications/process`) creates the job cards `lead_days` before each planned visit and sends the "Contract service overdue", "Invoice due" and "Contract ending" (30 days before) notifications once each. A visit becomes Done when all its job cards are approved.
+The reminder engine (`cron/process_reminders.php`, `POST /notifications/process`) creates the job cards `lead_days` before each planned visit and sends the "Contract service overdue", "Invoice due" and "Contract ending" (30 days before) notifications once each. A visit becomes Done when all its job cards are approved (or with *Mark done*); the later Planned visits then move to `done_date` + n × interval. The number of visits is kept; `after_end` = 1 marks a visit that now falls after the contract end date.
 
 ## E-mailing documents
 | Method | Path | Notes |

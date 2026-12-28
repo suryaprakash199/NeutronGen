@@ -269,6 +269,7 @@ final class ContractController
                     throw new HttpException(422, 'Please correct the highlighted fields', ['done_date' => 'The date cannot be in the future']);
                 }
                 Database::exec("UPDATE contract_visits SET status = 'Done', done_date = ?, notes = ? WHERE visit_id = ?", [$date, $d['notes'], $v['visit_id']]);
+                ContractService::shiftAfterDone((int) $v['visit_id']);
                 break;
             case 'Skipped':
                 if ($v['status'] === 'Done') {
@@ -377,8 +378,9 @@ final class ContractController
                LEFT JOIN contract_generators cg ON cg.generator_id = g.generator_id AND cg.contract_id = ?
               WHERE g.customer_id = ? ORDER BY covered DESC, s.site_name, g.generator_name", [$id, $c['customer_id']]);
         $c['visits'] = Database::all(
-            "SELECT v.*, en.enquiry_code, (v.status IN ('Planned','Scheduled') AND v.planned_date < CURDATE()) AS overdue
-               FROM contract_visits v LEFT JOIN enquiries en ON en.enquiry_id = v.enquiry_id
+            "SELECT v.*, en.enquiry_code, (v.status IN ('Planned','Scheduled') AND v.planned_date < CURDATE()) AS overdue,
+                    (v.planned_date > c.end_date) AS after_end
+               FROM contract_visits v JOIN contracts c ON c.contract_id = v.contract_id LEFT JOIN enquiries en ON en.enquiry_id = v.enquiry_id
               WHERE v.contract_id = ? ORDER BY v.visit_no", [$id]);
         $jobs = Database::all(
             "SELECT j.job_card_id, j.job_no, j.status, j.job_date, j.contract_visit_id, g.generator_name, e.full_name AS engineer

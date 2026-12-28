@@ -16,7 +16,7 @@ import { DtPipe } from '../../shared/pipes';
   imports: [FormsModule, RouterLink, IconComponent, DtPipe],
   template: `
     <div class="page-head">
-      <div><h1>Contracts</h1><p>Annual service contracts. GenTrack plans the visits, creates the job cards a week before each one and reminds you about invoices and renewals.</p></div>
+      <div><h1>Contracts</h1><p>Annual service contracts. GenTrack plans the visits, creates the job cards a week before each one, moves the next visit to follow each completed service and reminds you about invoices and renewals.</p></div>
       <div class="actions"><a class="btn primary" routerLink="/contracts/new"><app-icon name="plus" [size]="16" /> New Contract</a></div>
     </div>
 

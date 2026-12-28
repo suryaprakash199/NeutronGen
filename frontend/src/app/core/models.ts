@@ -615,6 +615,7 @@ export interface ContractGenerator {
 }
 export interface ContractVisitJob { job_card_id: number; job_no: string; status: string; job_date: string; generator_name: string; engineer?: string | null; }
 export interface ContractVisit {
+  after_end?: number | string;
   visit_id: number; visit_no: number; planned_date: string; status: 'Planned' | 'Scheduled' | 'Done' | 'Skipped';
   enquiry_id?: number | null; enquiry_code?: string | null; done_date?: string | null; notes?: string | null; overdue: number | string;
   job_cards: ContractVisitJob[];
@@ -633,4 +634,16 @@ export interface ContractPage extends Paged<ContractSummary> { counts: { label: 
 export interface UpcomingVisit {
   visit_id: number; visit_no: number; planned_date: string; status: string; enquiry_id?: number | null;
   contract_id: number; contract_no: string; customer: string; visit_count: number | string; overdue: number | string;
+}
+
+// ---- Schedule calendar ----
+export interface ScheduleEvent {
+  type: 'visit' | 'followup' | 'task';
+  id: number;
+  date: string;
+  time: string | null;
+  title: string;
+  sub: string;
+  state: 'planned' | 'scheduled' | 'done' | 'overdue';
+  link: string;
 }
