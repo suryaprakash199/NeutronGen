@@ -10,7 +10,10 @@ USE neutrongen;
 -- Roles: existing Admins become Super Admin, Staff becomes Employee
 ALTER TABLE employees
   MODIFY COLUMN role ENUM('Super Admin','Admin','Manager','Employee','Staff') NOT NULL DEFAULT 'Employee';
-UPDATE employees SET role = 'Super Admin' WHERE role = 'Admin';
+-- Only the first time (no Super Admin yet): safe to run this file again
+UPDATE employees SET role = 'Super Admin'
+ WHERE role = 'Admin'
+   AND NOT EXISTS (SELECT 1 FROM (SELECT employee_id FROM employees WHERE role = 'Super Admin') AS sa);
 UPDATE employees SET role = 'Employee'    WHERE role = 'Staff';
 ALTER TABLE employees
   MODIFY COLUMN role ENUM('Super Admin','Admin','Manager','Employee') NOT NULL DEFAULT 'Employee';

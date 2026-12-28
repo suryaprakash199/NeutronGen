@@ -35,6 +35,12 @@ $pdo->exec('CREATE TABLE IF NOT EXISTS schema_migrations (
 ) ENGINE=InnoDB');
 
 $files = glob(__DIR__ . '/migrations/*.sql') ?: [];
+// Only real migration files ("004_name.sql"). Copies such as "004_name - Copy.sql" or "004_name (1).sql" are ignored.
+$ignored = array_filter($files, fn($f) => !preg_match('/^\d{3}_[A-Za-z0-9_]+\.sql$/', basename($f)));
+foreach ($ignored as $f) {
+    echo "Ignoring " . basename($f) . " (not a migration file name; delete copies like this)\n";
+}
+$files = array_values(array_diff($files, $ignored));
 sort($files, SORT_NATURAL);
 $applied = array_column(Database::all('SELECT filename FROM schema_migrations'), 'filename');
 
@@ -71,7 +77,9 @@ foreach ($pending as $file) {
             $pdo->exec($sql);
         } catch (PDOException $e) {
             $code = (int) ($e->errorInfo[1] ?? 0);
-            if (in_array($code, ALREADY_DONE, true)) {
+            // 1005 with errno 121 = a constraint (foreign key) with that name already exists
+            $dupConstraint = $code === 1005 && str_contains((string) ($e->errorInfo[2] ?? ''), 'errno: 121');
+            if (in_array($code, ALREADY_DONE, true) || $dupConstraint) {
                 echo "  - already present, skipped: " . trim(strtok($e->errorInfo[2] ?? $e->getMessage(), "\n")) . "\n";
                 continue;
             }
