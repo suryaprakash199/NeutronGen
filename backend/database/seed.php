@@ -20,7 +20,7 @@ if (\App\Core\Env::get('APP_ENV', 'development') === 'production' && !in_array('
 }
 
 $pdo = Database::pdo();
-foreach (['daily_update_replies', 'daily_updates', 'job_card_photos', 'job_cards', 'customer_generators', 'customer_sites', 'notifications', 'reminders', 'enquiry_history', 'tasks', 'enquiries', 'customers', 'auth_tokens', 'employees'] as $t) {
+foreach (['delivery_note_items', 'delivery_notes', 'daily_update_replies', 'daily_updates', 'job_card_photos', 'job_cards', 'customer_generators', 'customer_sites', 'notifications', 'reminders', 'enquiry_history', 'tasks', 'enquiries', 'customers', 'auth_tokens', 'employees'] as $t) {
     $pdo->exec("DELETE FROM $t");
     $pdo->exec("ALTER TABLE $t AUTO_INCREMENT = 1");
 }
@@ -282,3 +282,24 @@ Database::insert('notifications', ['employee_id' => 1, 'enquiry_id' => 7, 'type'
 
 echo "Seeded. Run reminders: " . json_encode(ReminderService::process()) . PHP_EOL;
 echo "Login with admin@neutrongen.com / Password@123 (Super Admin; also office@ = Admin, manager@, brian@, faith@, kevin@)\n";
+
+// ---- Delivery notes: one delivered (signed), one draft ----
+$enqForDn = Database::one("SELECT e.enquiry_id, e.customer_id, e.site_id, e.generator_id FROM enquiries e WHERE e.generator_id IS NOT NULL ORDER BY e.enquiry_id LIMIT 1")
+    ?? Database::one('SELECT enquiry_id, customer_id, site_id, generator_id FROM enquiries ORDER BY enquiry_id LIMIT 1');
+if ($enqForDn) {
+    $mk = function (array $e, string $status, int $by, array $items, ?string $receiver) {
+        $id = Database::insert('delivery_notes', [
+            'dn_no' => 'TMP-' . bin2hex(random_bytes(3)), 'enquiry_id' => $e['enquiry_id'], 'customer_id' => $e['customer_id'],
+            'site_id' => $e['site_id'], 'generator_id' => $e['generator_id'], 'dn_date' => date('Y-m-d'), 'status' => $status,
+            'delivered_by' => $by, 'created_by' => 2, 'vehicle_no' => 'KDA 123X', 'received_by_name' => $receiver,
+            'delivered_at' => $status === 'Delivered' ? date('Y-m-d H:i:s') : null,
+        ]);
+        Database::exec('UPDATE delivery_notes SET dn_no = ? WHERE dn_id = ?', [sprintf('DN-%s-%05d', date('Y'), $id), $id]);
+        foreach ($items as $i => [$d, $pn, $q, $u]) {
+            Database::insert('delivery_note_items', ['dn_id' => $id, 'line_no' => $i + 1, 'description' => $d, 'part_number' => $pn, 'quantity' => $q, 'unit' => $u]);
+        }
+        return $id;
+    };
+    $mk($enqForDn, 'Delivered', 5, [['Oil filter', '2654407', 1, 'pcs'], ['Engine oil 15W-40', null, 18, 'litres'], ['Fuel filter', '26560201', 2, 'pcs']], 'Site supervisor');
+    $mk($enqForDn, 'Draft', 5, [['Battery 12V 100Ah', null, 1, 'pcs']], null);
+}

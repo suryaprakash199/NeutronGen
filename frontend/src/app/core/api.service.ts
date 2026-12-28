@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   AppNotification, Customer, DailyUpdate, DailyUpdatePage, Dashboard, Employee, EmployeeProfile, Enquiry, Generator, GeneratorPage,
-  HistoryEntry, JobCard, JobCardPage, JobCardPhoto, JobCardTemplate, Paged, Reminder, Report, Site, Task,
+  DeliveryNote, DeliveryNotePage, DnEnquiryOption, HistoryEntry, JobCard, JobCardPage, JobCardPhoto, JobCardTemplate, Paged, Reminder, Report, Site, Task,
 } from './models';
 
 type Query = Record<string, string | number | boolean | null | undefined>;
@@ -46,6 +46,22 @@ export class ApiService {
   deleteSite(id: number) { return this.http.delete<{ message: string }>(`${this.base}/sites/${id}`); }
 
   // Job cards
+  // Delivery notes
+  deliveryNotes(q: Query) { return this.http.get<DeliveryNotePage>(`${this.base}/delivery-notes`, { params: this.params(q) }); }
+  deliveryNote(id: number) { return this.http.get<DeliveryNote>(`${this.base}/delivery-notes/${id}`); }
+  dnEnquiryOptions(search = '') { return this.http.get<DnEnquiryOption[]>(`${this.base}/delivery-notes/enquiry-options`, { params: this.params({ search }) }); }
+  createDeliveryNote(body: Record<string, unknown>) { return this.http.post<DeliveryNote>(`${this.base}/delivery-notes`, body); }
+  saveDeliveryNote(id: number, body: Record<string, unknown>) { return this.http.put<DeliveryNote>(`${this.base}/delivery-notes/${id}`, body); }
+  deliverDeliveryNote(id: number) { return this.http.post<DeliveryNote>(`${this.base}/delivery-notes/${id}/deliver`, {}); }
+  reopenDeliveryNote(id: number) { return this.http.post<DeliveryNote>(`${this.base}/delivery-notes/${id}/reopen`, {}); }
+  deleteDeliveryNote(id: number) { return this.http.delete<{ message: string }>(`${this.base}/delivery-notes/${id}`); }
+  uploadDnStamp(id: number, file: Blob) {
+    const fd = new FormData(); fd.append('photo', file, 'stamp.jpg');
+    return this.http.post<DeliveryNote>(`${this.base}/delivery-notes/${id}/stamp`, fd);
+  }
+  deleteDnStamp(id: number) { return this.http.delete<DeliveryNote>(`${this.base}/delivery-notes/${id}/stamp`); }
+  dnStampUrl(id: number, token: string | null, v = '') { return `${this.base}/delivery-notes/${id}/stamp?token=${token ?? ''}${v ? '&v=' + v : ''}`; }
+
   jobCardTemplate() { return this.http.get<JobCardTemplate>(`${this.base}/job-cards/template`); }
   jobCards(q: Query) { return this.http.get<JobCardPage>(`${this.base}/job-cards`, { params: this.params(q) }); }
   jobCard(id: number) { return this.http.get<JobCard>(`${this.base}/job-cards/${id}`); }

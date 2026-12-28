@@ -1,0 +1,88 @@
+<div class="toolbar no-print">
+  <b>Delivery note print preview</b>
+  <span>Use <b>Print → Save as PDF</b> to send it to the customer.</span>
+  <button (click)="print()">🖨 Print / Save as PDF</button>
+  <button class="ghost" (click)="close()">Close</button>
+</div>
+
+@if (error()) { <p class="err no-print">{{ error() }}</p> }
+
+@if (dn(); as d) {
+  <section class="sheet">
+    <ng-container *ngTemplateOutlet="letterhead" />
+    <div class="body">
+      <div class="title-row"><h1>DELIVERY NOTE</h1><span class="no">{{ d.dn_no }}</span></div>
+      <table class="kv">
+        <tr><th>Date:</th><td>{{ d.dn_date | dt:'date' }}</td><th class="r">Vehicle No.:</th><td class="w">{{ d.vehicle_no }}</td></tr>
+        <tr><th>Customer:</th><td colspan="3">{{ custName(d) }}{{ d.customer_type === 'Company' && d.customer_name !== d.company_name ? ' · Attn: ' + d.customer_name : '' }}</td></tr>
+        <tr><th>KRA PIN:</th><td>{{ d.kra_pin }}</td><th class="r">Tel:</th><td class="w">{{ d.customer_phone }}</td></tr>
+        <tr><th>Site / Address:</th><td colspan="3">{{ d.site_name || '' }}{{ d.site_address ? ', ' + d.site_address : '' }}{{ d.site_town ? ', ' + d.site_town : '' }}{{ !d.site_name ? (d.customer_address || d.customer_location || '') : '' }}</td></tr>
+        <tr><th>Generator:</th><td colspan="3">{{ d.generator_name || '' }}{{ d.brand ? ' · ' + d.brand : '' }} {{ d.model || '' }}{{ d.kva_rating ? ' · ' + (+d.kva_rating) + ' kVA' : '' }}{{ d.serial_number ? ' · S/N ' + d.serial_number : '' }}</td></tr>
+        <tr><th>Reference:</th><td colspan="3">{{ d.enquiry_code }} ({{ d.enquiry_category }}){{ d.job_no ? ' · Job card ' + d.job_no : '' }}</td></tr>
+      </table>
+
+      <table class="items">
+        <thead><tr><th class="n">#</th><th>DESCRIPTION</th><th class="pn">PART NUMBER</th><th class="q">QTY</th><th class="u">UNIT</th><th class="rm">REMARKS</th></tr></thead>
+        <tbody>
+          @for (it of rows(); track $index) {
+            <tr><td class="n">{{ it ? $index + 1 : '' }}</td><td>{{ it?.description }}</td><td class="pn">{{ it?.part_number }}</td>
+              <td class="q">{{ it ? +it.quantity : '' }}</td><td class="u">{{ it?.unit }}</td><td class="rm">{{ it?.remarks }}</td></tr>
+          }
+        </tbody>
+      </table>
+      @if (d.notes) { <p class="notes"><b>Notes:</b> {{ d.notes }}</p> }
+      <p class="ack">Received the above items in good order and condition.</p>
+
+      <div class="sign-grid">
+        <div class="sg">
+          <h3>DELIVERED BY (NEK)</h3>
+          <div class="ln"><span>Name</span><b>{{ d.delivered_by_name }}</b></div>
+          <div class="ln sig"><span>Signature</span>@if (d.employee_signature) { <img [src]="d.employee_signature" alt="Employee signature" /> }</div>
+        </div>
+        <div class="sg">
+          <h3>RECEIVED BY (CUSTOMER)</h3>
+          <div class="ln"><span>Name</span><b>{{ d.received_by_name }}</b></div>
+          <div class="ln"><span>Phone</span><b>{{ d.received_by_phone }}</b></div>
+          <div class="ln sig"><span>Signature</span>@if (d.customer_signature) { <img [src]="d.customer_signature" alt="Customer signature" /> }</div>
+          <div class="ln"><span>Date</span><b>{{ d.delivered_at ? (d.delivered_at | dt) : '' }}</b></div>
+        </div>
+      </div>
+      @if (d.has_stamp) { <img class="stamp" [src]="stampUrl()" alt="Customer stamp" /> }
+      @if (d.status !== 'Delivered') { <p class="draft">DRAFT · not yet signed</p> }
+    </div>
+    <ng-container *ngTemplateOutlet="footer" />
+  </section>
+} @else if (!error()) {
+  <p class="no-print loading">Loading delivery note…</p>
+}
+
+<!-- ======================= Letterhead (header / footer) ======================= -->
+<ng-template #letterhead>
+  <header class="lh">
+    <svg class="corner tl" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 0 H300 C200 10 80 70 0 200 Z" fill="#b5251c" />
+      <path d="M300 0 C200 10 80 70 0 200" fill="none" stroke="#f2b8a8" stroke-width="5" />
+    </svg>
+    <div class="lh-right">
+      <div class="lh-name"><img src="nek-logo.svg" alt="" class="lh-logo" /><span><b>N</b>eutron <b>E</b>nergy <b>K</b>enya Ltd.</span></div>
+      <div class="lh-addr">
+        Gdn 20, Omega Business Park, Babadogo<br />
+        P.O. Box 205 - 00623 Nairobi, Kenya<br />
+        Contact No.: +254 722 402 550 / +254 797 300 003<br />
+        Email: kumar&#64;nek.co.ke / p.kumar&#64;nek.co.ke<br />
+        accounts&#64;nek.co.ke
+      </div>
+    </div>
+  </header>
+</ng-template>
+<ng-template #footer>
+  <footer class="lf">
+    <svg class="corner bl" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 0 C70 80 170 110 300 120 H0 Z" fill="#b5251c" /><path d="M0 0 C70 80 170 110 300 120" fill="none" stroke="#f2b8a8" stroke-width="5" />
+    </svg>
+    <svg class="corner br" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M300 0 C230 80 130 110 0 120 H300 Z" fill="#b5251c" /><path d="M300 0 C230 80 130 110 0 120" fill="none" stroke="#f2b8a8" stroke-width="5" />
+    </svg>
+    <div class="lf-text"><b>Generator Sales, Services and Spares</b><a href="https://www.nek.co.ke" target="_blank" rel="noopener">www.nek.co.ke</a></div>
+  </footer>
+</ng-template>

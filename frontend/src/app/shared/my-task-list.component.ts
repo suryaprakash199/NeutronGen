@@ -26,6 +26,7 @@ import { TaskProgressDialogComponent } from './task-progress-dialog.component';
             <div class="acts">
               @if (auth.canEdit(t.created_by, t.assigned_employee_id)) { <button class="btn sm" (click)="editing.set(t)">Update</button> }
               <a class="btn ghost sm" routerLink="/job-cards/new" [queryParams]="{ task: t.task_id, enquiry: t.enquiry_id }"><app-icon name="clipboard" [size]="14" /> Job card</a>
+              <a class="btn ghost sm" routerLink="/delivery-notes/new" [queryParams]="{ enquiry: t.enquiry_id }"><app-icon name="truck" [size]="14" /> Delivery note</a>
             </div>
           }
         </li>

@@ -50,3 +50,7 @@ Photos are **files**, not database rows: they are saved under `backend/storage/`
 
 ### Customer type, KRA PIN and payment (migration 006)
 `customers.customer_type` (`Private`/`Company`, existing rows: Company when `company_name` is filled), `kra_pin` (indexed), `payment_contact_name`, `payment_contact_phone`, `payment_location`. `customer_sites` gets the same three payment columns; empty means "same as the customer".
+
+### Delivery notes (migration 007)
+`delivery_notes`: `dn_no` UNIQUE (DN-YYYY-00001), FK enquiry (restrict), `job_card_id`, `customer_id`, `site_id`, `generator_id`, `dn_date`, `status` (Draft/Delivered), `delivered_by`, `vehicle_no`, `received_by_name/phone`, `notes`, `customer_signature` / `employee_signature` (PNG data URL), `stamp_path` (file in storage), `delivered_at`, `created_by`.
+`delivery_note_items`: `dn_id` (cascade), `line_no`, `description`, `part_number`, `quantity` DECIMAL(10,2), `unit`, `remarks`. No prices.

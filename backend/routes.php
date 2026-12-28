@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use App\Controllers\{AuthController, CustomerController, DailyUpdateController, DashboardController, EmployeeController, EnquiryController,
+use App\Controllers\{DeliveryNoteController, AuthController, CustomerController, DailyUpdateController, DashboardController, EmployeeController, EnquiryController,
     GeneratorController, JobCardController, SiteController,
     NotificationController, ReminderController, ReportController, TaskController};
 use App\Core\Router;
@@ -42,6 +42,19 @@ $r->put('/api/sites/{id}',     [SiteController::class, 'update']);
 $r->delete('/api/sites/{id}',  [SiteController::class, 'destroy'], $super);
 
 // Job cards
+// Delivery notes (parts handed to the customer; Draft -> Delivered after both signatures)
+$r->get('/api/delivery-notes/enquiry-options',     [DeliveryNoteController::class, 'enquiryOptions']);
+$r->get('/api/delivery-notes',                     [DeliveryNoteController::class, 'index']);
+$r->get('/api/delivery-notes/{id}',                [DeliveryNoteController::class, 'show']);
+$r->post('/api/delivery-notes',                    [DeliveryNoteController::class, 'store']);
+$r->put('/api/delivery-notes/{id}',                [DeliveryNoteController::class, 'update']);
+$r->post('/api/delivery-notes/{id}/deliver',       [DeliveryNoteController::class, 'deliver']);
+$r->post('/api/delivery-notes/{id}/reopen',        [DeliveryNoteController::class, 'reopen'], $super);
+$r->get('/api/delivery-notes/{id}/stamp',          [DeliveryNoteController::class, 'stamp']);
+$r->post('/api/delivery-notes/{id}/stamp',         [DeliveryNoteController::class, 'uploadStamp']);
+$r->delete('/api/delivery-notes/{id}/stamp',       [DeliveryNoteController::class, 'deleteStamp']);
+$r->delete('/api/delivery-notes/{id}',             [DeliveryNoteController::class, 'destroy'], $super);
+
 $r->get('/api/job-cards/template',                  [JobCardController::class, 'template']);
 $r->get('/api/job-cards/photos/{photoId}',          [JobCardController::class, 'photo']);
 $r->get('/api/job-cards',                           [JobCardController::class, 'index']);

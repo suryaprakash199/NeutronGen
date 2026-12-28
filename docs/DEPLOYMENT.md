@@ -217,6 +217,9 @@ That's it. `update.sh`:
 
 Users may need to refresh their browser once to get the new version.
 
+### Update 007: delivery notes (December 2026)
+Migration `007_delivery_notes.sql` adds the `delivery_notes` and `delivery_note_items` tables. Stamp photos are saved in `backend/storage/delivery-notes/`, so keep backing up the storage folder.
+
 ### Update 006: customer type, KRA PIN and payment details (December 2026)
 Migration `006_customer_type_kra_payment.sql` (run `migrate.php`, or import it in phpMyAdmin after deleting the `USE` line):
 - adds Customer type (Private/Company), KRA PIN and payment contact/phone/collection place to customers, and payment fields to sites;
@@ -348,7 +351,7 @@ This is possible but more manual:
 5. Use cPanel's backup tools for the database **and** the `neutrongen-backend/storage/` folder (job card and daily work photos).
 
 **Updating a cPanel install (e.g. crm.nek.co.ke) to a new version:**
-1. **Database:** in cPanel → Terminal run `php ~/neutrongen-backend/database/migrate.php`. If you have no Terminal: open phpMyAdmin, select your database, then *Import* each new file from `backend/database/migrations/` (e.g. `004_sites_jobcards_daily.sql`, then `005_user_permissions.sql`, then `006_customer_type_kra_payment.sql`). Delete its `USE neutrongen;` line first.
+1. **Database:** in cPanel → Terminal run `php ~/neutrongen-backend/database/migrate.php`. If you have no Terminal: open phpMyAdmin, select your database, then *Import* each new file from `backend/database/migrations/` (e.g. `004_sites_jobcards_daily.sql`, then `005_user_permissions.sql`, then `006_customer_type_kra_payment.sql`, then `007_delivery_notes.sql`). Delete its `USE neutrongen;` line first.
 2. **Backend:** upload the changed `backend/src/`, `backend/routes.php` and `backend/database/` to `~/neutrongen-backend/`. Create `~/neutrongen-backend/storage/` (permissions 755) if it doesn't exist.
 3. **Frontend:** on your PC run `npm run build`, then upload the contents of `frontend/dist/frontend/browser/` to the subdomain's folder (keep its `.htaccess` and `api/` folder).
 4. In cPanel → *Select PHP Version* → *Options*, set `upload_max_filesize` to 10M and `post_max_size` to 12M.

@@ -59,6 +59,7 @@ export interface Enquiry {
   generator_name?: string | null;
   generator_kva?: number | string | null;
   job_cards?: JobCardSummary[];
+  delivery_notes?: DeliveryNoteSummary[];
   call_datetime: string;
   category: string;
   reason_for_call: string;
@@ -399,4 +400,85 @@ export interface EmployeeProfile extends Employee {
     tasks_open: number; tasks_overdue: number;
   };
   last_update_at?: string | null;
+}
+
+// ---------------- Delivery notes ----------------
+export type DeliveryNoteStatus = 'Draft' | 'Delivered';
+
+export interface DeliveryNoteItem {
+  item_id?: number;
+  line_no?: number;
+  description: string;
+  part_number?: string | null;
+  quantity: number | string;
+  unit: string;
+  remarks?: string | null;
+}
+
+export interface DeliveryNoteSummary {
+  dn_id: number;
+  dn_no: string;
+  dn_date: string;
+  status: DeliveryNoteStatus;
+  received_by_name?: string | null;
+  delivered_by?: number | null;
+  created_by?: number | null;
+  delivered_by_name?: string | null;
+  item_count?: number;
+}
+
+export interface DeliveryNote extends DeliveryNoteSummary {
+  enquiry_id: number;
+  enquiry_code: string;
+  enquiry_category?: string;
+  reason_for_call?: string;
+  job_card_id?: number | null;
+  job_no?: string | null;
+  customer_id: number;
+  customer_type?: 'Private' | 'Company';
+  customer_name: string;
+  company_name?: string | null;
+  kra_pin?: string | null;
+  customer_phone?: string;
+  customer_address?: string | null;
+  customer_location?: string | null;
+  site_id?: number | null;
+  site_name?: string | null;
+  site_address?: string | null;
+  site_town?: string | null;
+  generator_id?: number | null;
+  generator_name?: string | null;
+  brand?: string | null;
+  model?: string | null;
+  kva_rating?: number | string | null;
+  serial_number?: string | null;
+  vehicle_no?: string | null;
+  received_by_phone?: string | null;
+  notes?: string | null;
+  customer_signature?: string | null;
+  employee_signature?: string | null;
+  has_stamp?: boolean;
+  delivered_at?: string | null;
+  created_by_name?: string | null;
+  created_at?: string;
+  items?: DeliveryNoteItem[];
+  suggestions?: { description: string; part_number: string; unit: string }[];
+}
+
+export interface DeliveryNotePage extends Paged<DeliveryNote> { counts: LabelValue[]; }
+
+export interface DnEnquiryOption {
+  enquiry_id: number;
+  enquiry_code: string;
+  category: string;
+  reason_for_call: string;
+  status: string;
+  customer_id: number;
+  customer_name: string;
+  company_name?: string | null;
+  customer_type?: 'Private' | 'Company';
+  site_id?: number | null;
+  site_name?: string | null;
+  generator_id?: number | null;
+  generator_name?: string | null;
 }

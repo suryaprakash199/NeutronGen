@@ -123,6 +123,11 @@ final class EnquiryController
             'SELECT r.*, emp.full_name AS employee_name FROM reminders r
                JOIN employees emp ON emp.employee_id = r.employee_id
               WHERE r.enquiry_id = ? ORDER BY r.remind_at DESC', [$id]);
+        $e['delivery_notes'] = Database::all(
+            'SELECT d.dn_id, d.dn_no, d.dn_date, d.status, d.received_by_name, d.delivered_by, d.created_by, em.full_name AS delivered_by_name,
+                    (SELECT COUNT(*) FROM delivery_note_items i WHERE i.dn_id = d.dn_id) AS item_count
+               FROM delivery_notes d LEFT JOIN employees em ON em.employee_id = d.delivered_by
+              WHERE d.enquiry_id = ? ORDER BY d.dn_id DESC', [$id]);
         $e['job_cards'] = Database::all(
             'SELECT j.job_card_id, j.job_no, j.job_date, j.visit_type, j.status, g.generator_name, emp.full_name AS assigned_employee
                FROM job_cards j JOIN customer_generators g ON g.generator_id = j.generator_id
