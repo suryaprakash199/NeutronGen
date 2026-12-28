@@ -6,6 +6,10 @@
         <h1>{{ j.job_no }}</h1>
         <span class="badge" [class]="'badge jc-' + j.status.toLowerCase().replace(' ', '-')">{{ j.status }}</span>
         <span class="badge plain s-closed">{{ j.visit_type }}</span>
+        @if (j.contract; as k) {
+          @if (auth.isManager()) { <a class="badge ct-active" [routerLink]="['/contracts', k.contract_id]" title="Open the contract">Contract {{ k.contract_no }} · visit {{ k.visit_no }}/{{ k.visit_count }}</a> }
+          @else { <span class="badge ct-active">Contract service · visit {{ k.visit_no }}/{{ k.visit_count }}</span> }
+        }
       </div>
       <p>{{ j.customer_name }} · {{ j.site_name || 'No site' }} · {{ j.generator_name }}</p>
     </div>

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use App\Controllers\{DocumentEmailController, QuotationController, SettingsController, DeliveryNoteController, AuthController, CustomerController, DailyUpdateController, DashboardController, EmployeeController, EnquiryController,
+use App\Controllers\{ContractController, DocumentEmailController, QuotationController, SettingsController, DeliveryNoteController, AuthController, CustomerController, DailyUpdateController, DashboardController, EmployeeController, EnquiryController,
     GeneratorController, JobCardController, SiteController,
     NotificationController, ReminderController, ReportController, TaskController};
 use App\Core\Router;
@@ -55,6 +55,22 @@ $r->post('/api/quotations/{id}/status',       [QuotationController::class, 'setS
 $r->post('/api/quotations/{id}/revise',       [QuotationController::class, 'revise'], $managers);
 $r->post('/api/quotations/{id}/duplicate',    [QuotationController::class, 'duplicate'], $managers);
 $r->delete('/api/quotations/{id}',            [QuotationController::class, 'destroy'], $super);
+// Annual service contracts
+$r->get('/api/contracts',                     [ContractController::class, 'index'], $managers);
+$r->get('/api/contracts/visits',              [ContractController::class, 'upcomingVisits'], $managers);
+$r->get('/api/contracts/{id}',                [ContractController::class, 'show'], $managers);
+$r->post('/api/contracts',                    [ContractController::class, 'store'], $managers);
+$r->put('/api/contracts/{id}',                [ContractController::class, 'update'], $managers);
+$r->post('/api/contracts/{id}/renew',         [ContractController::class, 'renew'], $managers);
+$r->post('/api/contracts/{id}/cancel',        [ContractController::class, 'cancel'], $managers);
+$r->delete('/api/contracts/{id}',             [ContractController::class, 'destroy'], $super);
+$r->get('/api/contracts/{id}/document',       [ContractController::class, 'document'], $managers);
+$r->post('/api/contracts/{id}/document',      [ContractController::class, 'uploadDocument'], $managers);
+$r->delete('/api/contracts/{id}/document',    [ContractController::class, 'deleteDocument'], $managers);
+$r->post('/api/contract-visits/{id}/create-jobs', [ContractController::class, 'createVisitJobs'], $managers);
+$r->post('/api/contract-visits/{id}/status',  [ContractController::class, 'visitStatus'], $managers);
+$r->put('/api/contract-billings/{id}',        [ContractController::class, 'billing'], $managers);
+
 $r->get('/api/settings/quotations',           [SettingsController::class, 'quotations'], $managers);
 $r->put('/api/settings/quotations',           [SettingsController::class, 'saveQuotations'], $super);
 foreach (['signature', 'stamp'] as $kind) {

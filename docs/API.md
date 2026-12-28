@@ -93,6 +93,24 @@ Generators now need `site_id*` (the site decides the customer) and accept `year_
 | GET / PUT | `/settings/quotations` | defaults (signatory, payment terms, delivery, validity, exclusions, closing), `quote_start_seq`, `next_number`; PUT is Super Admin |
 | GET / POST / DELETE | `/settings/quotations/signature`, `/settings/quotations/stamp` | signature and stamp images (upload/delete: Super Admin) |
 
+## Annual service contracts (Admin/Manager/Super Admin)
+| Method | Path | Notes |
+|--------|------|-------|
+| GET | `/contracts` | `state` (Current, Upcoming, Active, Expiring, Expired, Renewed, Cancelled), `search`, `customer_id`, `page`. Returns `{ data, total, counts }` |
+| GET | `/contracts/visits` | `days` (default 30): overdue and upcoming visits, for the dashboard |
+| GET | `/contracts/{id}` | contract with `generators` (all of the customer's, `covered` flag), `visits` (with `job_cards`), `billings`, `has_document` |
+| POST | `/contracts` | `customer_id`*, `start_date`*, `end_date` (default one year), `interval_months`* (1–12), `lead_days` (default 7), `contract_value`*, `currency`, `vat_mode` (Excluded/Included), `billing_cycle` (Yearly/Half-yearly/Quarterly/Monthly), `default_employee_id`, `title`, `notes`, `generator_ids`* |
+| PUT | `/contracts/{id}` | same body; re-plans visits without job cards and instalments not invoiced |
+| POST | `/contracts/{id}/renew` | same body; new contract with the same number and the new year (`NEK/AMC/001/2028`); the old one becomes Renewed |
+| POST | `/contracts/{id}/cancel` | `reason`; planned visits are skipped |
+| DELETE | `/contracts/{id}` | Super Admin only |
+| GET / POST / DELETE | `/contracts/{id}/document` | signed contract (multipart `file`: PDF/JPG/PNG/WebP, max 10 MB; GET accepts `?token=`) |
+| POST | `/contract-visits/{id}/create-jobs` | create the Maintenance enquiry and one Service job card per covered generator now |
+| POST | `/contract-visits/{id}/status` | `status` Done (`done_date`) / Skipped (`notes` required) / Planned (undo) |
+| PUT | `/contract-billings/{id}` | `status` Due/Invoiced/Paid, `invoice_ref`, `invoiced_at`, `paid_at` |
+
+The reminder engine (`cron/process_reminders.php`, `POST /notifications/process`) creates the job cards `lead_days` before each planned visit and sends the "Contract service overdue", "Invoice due" and "Contract ending" (30 days before) notifications once each. A visit becomes Done when all its job cards are approved.
+
 ## E-mailing documents
 | Method | Path | Notes |
 |--------|------|-------|

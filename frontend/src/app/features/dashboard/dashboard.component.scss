@@ -120,3 +120,5 @@
 :host ::ng-deep .flag svg { fill: currentColor; }
 
 .hello { margin: 0 0 14px; h1 { font-size: 22px; } p { margin: 3px 0 0; color: var(--muted); } }
+
+.list.cvs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }

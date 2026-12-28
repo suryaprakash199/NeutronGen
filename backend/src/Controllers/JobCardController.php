@@ -418,6 +418,7 @@ final class JobCardController
         if (!empty($jc['enquiry_id'])) {
             HistoryService::log((int) $jc['enquiry_id'], 'Job Card Approved', "Job card {$jc['job_no']} approved", $req->userId());
         }
+        \App\Services\ContractService::jobCardApproved($jc);
         Response::json($this->full($this->find((int) $jc['job_card_id'])));
     }
 
@@ -498,6 +499,10 @@ final class JobCardController
             'SELECT p.photo_id, p.kind, p.caption, p.width, p.height, p.size_bytes, p.created_at, e.full_name AS uploaded_by_name
                FROM job_card_photos p LEFT JOIN employees e ON e.employee_id = p.uploaded_by
               WHERE p.job_card_id = ? ORDER BY p.kind DESC, p.photo_id', [$jc['job_card_id']]);
+        $jc['contract'] = empty($jc['contract_visit_id']) ? null : Database::one(
+            'SELECT c.contract_id, c.contract_no, v.visit_no, v.planned_date,
+                    (SELECT COUNT(*) FROM contract_visits x WHERE x.contract_id = c.contract_id) AS visit_count
+               FROM contract_visits v JOIN contracts c ON c.contract_id = v.contract_id WHERE v.visit_id = ?', [$jc['contract_visit_id']]);
         return $jc;
     }
 

@@ -3,13 +3,13 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { Activity, Dashboard, Employee, Enquiry, PERIOD_LABELS, PeriodKey, Task } from '../../core/models';
+import { Activity, Dashboard, Employee, Enquiry, PERIOD_LABELS, PeriodKey, Task, UpcomingVisit } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { BandChartComponent } from '../../shared/charts';
 import { IconComponent } from '../../shared/icon.component';
 import { EmployeeHomeComponent } from './employee-home.component';
 import { greeting } from '../../core/greeting';
-import { AgoPipe, InitialsPipe, parseApiDate } from '../../shared/pipes';
+import { AgoPipe, InitialsPipe, parseApiDate, DtPipe } from '../../shared/pipes';
 
 type CardKey = 'total' | 'today' | 'pending' | 'tasks' | 'followups' | 'reminders' | 'overdue' | 'completed';
 interface Card {
@@ -23,7 +23,7 @@ interface Card {
 @Component({
   selector: 'app-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, IconComponent, BandChartComponent, AgoPipe, InitialsPipe, EmployeeHomeComponent],
+  imports: [FormsModule, RouterLink, IconComponent, BandChartComponent, AgoPipe, InitialsPipe, DtPipe, EmployeeHomeComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
@@ -36,6 +36,7 @@ export class DashboardComponent implements OnInit {
   protected firstName = computed(() => (this.auth.user()?.full_name ?? '').split(' ')[0]);
 
   protected data = signal<Dashboard | null>(null);
+  protected contractVisits = signal<UpcomingVisit[]>([]);
   protected loading = signal(true);
   protected periodLabels = PERIOD_LABELS;
   protected periodKeys = Object.keys(PERIOD_LABELS) as PeriodKey[];
@@ -97,6 +98,7 @@ export class DashboardComponent implements OnInit {
     if (this.auth.isEmployee()) return; // employees get their own home page
     this.load();
     this.api.employees(true).subscribe(e => this.employees.set(e));
+    if (this.auth.isManager()) this.api.contractVisitsDue(30).subscribe({ next: v => this.contractVisits.set(v), error: () => {} });
   }
 
   load() {
