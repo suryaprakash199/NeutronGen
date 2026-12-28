@@ -55,6 +55,9 @@ Photos are **files**, not database rows: they are saved under `backend/storage/`
 `delivery_notes`: `dn_no` UNIQUE (DN-YYYY-00001), FK enquiry (restrict), `job_card_id`, `customer_id`, `site_id`, `generator_id`, `dn_date`, `status` (Draft/Delivered), `delivered_by`, `vehicle_no`, `received_by_name/phone`, `notes`, `customer_signature` / `employee_signature` (PNG data URL), `stamp_path` (file in storage), `delivered_at`, `created_by`.
 `delivery_note_items`: `dn_id` (cascade), `line_no`, `description`, `part_number`, `quantity` DECIMAL(10,2), `unit`, `remarks`. No prices.
 
+### E-mail log (migration 009)
+`document_emails`: `doc_type` (quotation/job_card/delivery_note), `doc_id`, `doc_no`, `enquiry_id` (set null), `to_addresses`, `cc_addresses`, `subject`, `message`, `file_name`, `size_bytes`, `status` (Sent/Failed), `error`, `sent_by` (set null), `sent_at`. One row per send attempt.
+
 ### Quotations (migration 008)
 `quotations`: `quote_year`, `quote_seq`, `revision` (UNIQUE together) and `quote_no` UNIQUE (`NEK/Q291/2026`, `NEK/Q291R1/2026`), `parent_id` (original of a revision), FK enquiry (restrict), `job_card_id`, `customer_id`, `site_id`, `generator_id`, `quote_date`, `status` (Draft/Sent/Accepted/Rejected/Superseded), `currency` (KES/USD), `vat_mode` (Excluded = "+VAT" / Added) and `vat_rate`, letter fields (`to_block`, `attn_*`, `salutation`, `subject`, `notes_title`, `notes`, `delivery`, `payment_terms`, `validity`, `exclusions`, `closing`, `signatory_*`), `subtotal`, `vat_amount`, `total`, `sent_at`, `decided_at`, `decision_note`, `created_by`.
 `quotation_items`: `quotation_id` (cascade), `line_no`, `description`, `quantity` (NULL = lump sum), `unit`, `unit_price`, `line_total`.

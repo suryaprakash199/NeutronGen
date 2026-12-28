@@ -53,6 +53,15 @@
             ],
             "styles": [
               "src/styles.scss"
+            ],
+            "allowedCommonJsDependencies": [
+              "canvg",
+              "core-js",
+              "dompurify",
+              "html2canvas",
+              "raf",
+              "rgbcolor",
+              "stackblur-canvas"
             ]
           },
           "configurations": {

@@ -25,7 +25,7 @@ final class Auth
             throw new HttpException(401, 'Authentication required');
         }
         $user = Database::one(
-            'SELECT e.employee_id, e.full_name, e.email, e.role, e.department
+            'SELECT e.employee_id, e.full_name, e.email, e.phone, e.role, e.department
                FROM auth_tokens t JOIN employees e ON e.employee_id = t.employee_id
               WHERE t.token_hash = ? AND t.expires_at > NOW() AND e.is_active = 1',
             [hash('sha256', $token)]

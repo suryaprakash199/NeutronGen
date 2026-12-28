@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { ApiService } from '../../core/api.service';
+import { exposePdfForEmbed } from '../../core/pdf';
 import { AuthService } from '../../core/auth.service';
 import { DeliveryNote, DeliveryNoteItem } from '../../core/models';
 import { DtPipe } from '../../shared/pipes';
@@ -29,7 +30,7 @@ export class DeliveryNotePrintComponent implements OnInit {
 
   ngOnInit() {
     this.api.deliveryNote(Number(this.id())).subscribe({
-      next: d => { this.dn.set(d); document.title = `${d.dn_no} · ${this.custName(d)}`; },
+      next: d => { this.dn.set(d); document.title = `${d.dn_no} · ${this.custName(d)}`; exposePdfForEmbed(); },
       error: e => this.error.set(e?.error?.message ?? 'Could not load the delivery note'),
     });
   }

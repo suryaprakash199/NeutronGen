@@ -223,6 +223,28 @@ Migration `008_quotations.sql` adds `quotations`, `quotation_items` and `app_set
 ### Update 007: delivery notes (December 2026)
 Migration `007_delivery_notes.sql` adds the `delivery_notes` and `delivery_note_items` tables. Stamp photos are saved in `backend/storage/delivery-notes/`, so keep backing up the storage folder.
 
+### Update 009: e-mail quotations, job cards and delivery notes (December 2026)
+1. **Create the mailbox** in cPanel: *Email Accounts* → **Create** → `quotes@nek.co.ke`, with a strong password.
+2. In the same list click **Connect Devices** next to it and note the **Outgoing server**, its **SMTP port** (465 = SSL) and the user name.
+3. Run migration `009_document_emails.sql` (`migrate.php`, or import it in phpMyAdmin after deleting the `USE` line).
+4. Add to `backend/.env` on the server (not in git):
+   ```ini
+   MAIL_ENABLED=true
+   MAIL_FROM=quotes@nek.co.ke
+   MAIL_FROM_NAME="Neutron Energy Kenya Ltd"
+   MAIL_TRANSPORT=smtp
+   SMTP_HOST=mail.nek.co.ke
+   SMTP_PORT=465
+   SMTP_SECURE=ssl
+   SMTP_USER=quotes@nek.co.ke
+   SMTP_PASS=the-mailbox-password
+   SMTP_ALLOW_SELF_SIGNED=false
+   ```
+   If the server's certificate name doesn't match `mail.nek.co.ke`, use the outgoing server name that *Connect Devices* shows (often the cPanel server's own name).
+5. The frontend has two new packages (`html2canvas`, `jspdf`): run `npm install` before `npm run build`.
+6. Test: open a job card → **Email** → send it to your own address. If it fails, the dialog shows the mail server's reason (wrong password, port blocked, …) and the attempt is listed under *Sent before*.
+7. To help customers' mail systems trust the mails, check in cPanel *Email Deliverability* that SPF and DKIM for nek.co.ke show **Valid**.
+
 ### Update 006: customer type, KRA PIN and payment details (December 2026)
 Migration `006_customer_type_kra_payment.sql` (run `migrate.php`, or import it in phpMyAdmin after deleting the `USE` line):
 - adds Customer type (Private/Company), KRA PIN and payment contact/phone/collection place to customers, and payment fields to sites;

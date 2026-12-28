@@ -46,6 +46,17 @@ export class ApiService {
   deleteSite(id: number) { return this.http.delete<{ message: string }>(`${this.base}/sites/${id}`); }
 
   // Job cards
+  // E-mail documents (PDF made in the browser)
+  emailInfo(docType: string, docId: number) {
+    return this.http.get<any>(`${this.base}/documents/email-info`, { params: this.params({ doc_type: docType, doc_id: docId }) });
+  }
+  emailDocument(f: { doc_type: string; doc_id: number; to: string; cc: string; copy_me: boolean; subject: string; message: string }, pdf: Blob, fileName: string) {
+    const fd = new FormData();
+    Object.entries(f).forEach(([k, v]) => fd.append(k, typeof v === 'boolean' ? (v ? '1' : '') : String(v)));
+    fd.append('pdf', pdf, fileName);
+    return this.http.post<{ message: string }>(`${this.base}/documents/email`, fd);
+  }
+
   // Quotations
   quotations(q: Query) { return this.http.get<QuotationPage>(`${this.base}/quotations`, { params: this.params(q) }); }
   quotation(id: number) { return this.http.get<Quotation>(`${this.base}/quotations/${id}`); }
