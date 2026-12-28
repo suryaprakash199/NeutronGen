@@ -235,4 +235,18 @@ table.table {
 .qs-sent       { color: var(--blue); background: var(--blue-bg); }
 .qs-accepted   { color: #17663F; background: var(--ok-bg); }
 .qs-rejected   { color: var(--red); background: var(--red-bg); }
+.ct-active    { color: #17663F; background: var(--ok-bg); }
+.ct-upcoming  { color: var(--blue); background: var(--blue-bg); }
+.ct-expiring  { color: var(--amber); background: var(--amber-bg); }
+.ct-expired   { color: var(--red); background: var(--red-bg); }
+.ct-renewed   { color: var(--violet); background: var(--violet-bg); }
+.ct-cancelled { color: var(--gray); background: var(--gray-bg); }
+.cv-planned   { color: var(--gray); background: var(--gray-bg); }
+.cv-scheduled { color: var(--blue); background: var(--blue-bg); }
+.cv-done      { color: #17663F; background: var(--ok-bg); }
+.cv-skipped   { color: var(--faint); background: var(--gray-bg); }
+.cv-overdue   { color: var(--red); background: var(--red-bg); }
+.cb-due       { color: var(--amber); background: var(--amber-bg); }
+.cb-invoiced  { color: var(--blue); background: var(--blue-bg); }
+.cb-paid      { color: #17663F; background: var(--ok-bg); }
 .qs-superseded { color: var(--faint); background: var(--gray-bg); text-decoration: line-through; }

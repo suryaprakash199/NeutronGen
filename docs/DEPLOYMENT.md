@@ -223,6 +223,16 @@ Migration `008_quotations.sql` adds `quotations`, `quotation_items` and `app_set
 ### Update 007: delivery notes (December 2026)
 Migration `007_delivery_notes.sql` adds the `delivery_notes` and `delivery_note_items` tables. Stamp photos are saved in `backend/storage/delivery-notes/`, so keep backing up the storage folder.
 
+### Update 010: annual service contracts (December 2026)
+1. Run migration `010_service_contracts.sql` (`migrate.php`, or import it in phpMyAdmin after deleting the `USE` line).
+2. **Make sure the reminder cron job runs** (cPanel → *Cron Jobs*, every 15 minutes is enough):
+   ```
+   */15 * * * * php /home/YOURUSER/neutrongen-backend/cron/process_reminders.php >/dev/null 2>&1
+   ```
+   It now also creates the contract job cards before each planned visit and sends the overdue, invoice and renewal reminders. (Without cron this still happens, but only when someone opens the dashboard or notifications.)
+3. Signed contracts are saved in `backend/storage/contracts/`. Include the storage folder in your backups.
+4. Try it: *Contracts* → **New Contract**, choose a customer, a start date and "Service every 3 months", and save. The visit plan and billing appear on the contract page.
+
 ### Update 009: e-mail quotations, job cards and delivery notes (December 2026)
 1. **Create the mailbox** in cPanel: *Email Accounts* → **Create** → `quotes@nek.co.ke`, with a strong password.
 2. In the same list click **Connect Devices** next to it and note the **Outgoing server**, its **SMTP port** (465 = SSL) and the user name.
@@ -376,7 +386,7 @@ This is possible but more manual:
 5. Use cPanel's backup tools for the database **and** the `neutrongen-backend/storage/` folder (job card and daily work photos).
 
 **Updating a cPanel install (e.g. crm.nek.co.ke) to a new version:**
-1. **Database:** in cPanel → Terminal run `php ~/neutrongen-backend/database/migrate.php`. If you have no Terminal: open phpMyAdmin, select your database, then *Import* each new file from `backend/database/migrations/` (e.g. `004_sites_jobcards_daily.sql`, then `005_user_permissions.sql`, then `006_customer_type_kra_payment.sql`, then `007_delivery_notes.sql`, then `008_quotations.sql`). Delete its `USE neutrongen;` line first.
+1. **Database:** in cPanel → Terminal run `php ~/neutrongen-backend/database/migrate.php`. If you have no Terminal: open phpMyAdmin, select your database, then *Import* each new file from `backend/database/migrations/` (e.g. `004_sites_jobcards_daily.sql`, then `005_user_permissions.sql`, then `006_customer_type_kra_payment.sql`, then `007_delivery_notes.sql`, then `008_quotations.sql`, `009_document_emails.sql`, `010_service_contracts.sql`). Delete its `USE neutrongen;` line first.
 2. **Backend:** upload the changed `backend/src/`, `backend/routes.php` and `backend/database/` to `~/neutrongen-backend/`. Create `~/neutrongen-backend/storage/` (permissions 755) if it doesn't exist.
 3. **Frontend:** on your PC run `npm run build`, then upload the contents of `frontend/dist/frontend/browser/` to the subdomain's folder (keep its `.htaccess` and `api/` folder).
 4. In cPanel → *Select PHP Version* → *Options*, set `upload_max_filesize` to 10M and `post_max_size` to 12M.

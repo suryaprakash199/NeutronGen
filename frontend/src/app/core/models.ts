@@ -316,6 +316,7 @@ export interface JobCardPhoto {
 }
 
 export interface JobCard extends JobCardSummary {
+  contract?: { contract_id: number; contract_no: string; visit_no: number; visit_count: number | string; planned_date: string } | null;
   generator_id: number;
   site_id?: number | null;
   customer_id: number;
@@ -567,4 +568,69 @@ export interface QuotationSettings {
   has_signature: boolean;
   has_stamp: boolean;
   next_number: string;
+}
+
+// ---- Annual service contracts ----
+export type ContractState = 'Upcoming' | 'Active' | 'Expiring' | 'Expired' | 'Renewed' | 'Cancelled';
+export interface ContractSummary {
+  contract_id: number;
+  contract_no: string;
+  contract_seq: number;
+  contract_year: number;
+  customer_id: number;
+  customer: string;
+  customer_name: string;
+  company_name?: string | null;
+  customer_phone?: string;
+  title: string;
+  start_date: string;
+  end_date: string;
+  interval_months: number;
+  lead_days: number;
+  currency: 'KES' | 'USD';
+  contract_value: number | string;
+  vat_mode: 'Excluded' | 'Included';
+  billing_cycle: 'Yearly' | 'Half-yearly' | 'Quarterly' | 'Monthly';
+  status: 'Active' | 'Cancelled' | 'Renewed';
+  state: ContractState;
+  default_employee_id?: number | null;
+  default_employee_name?: string | null;
+  notes?: string | null;
+  document_name?: string | null;
+  generator_count: number | string;
+  visit_count: number | string;
+  visits_done: number | string;
+  next_visit?: string | null;
+  overdue_visits: number | string;
+  renewed_from_id?: number | null;
+  renewed_from_no?: string | null;
+  renewed_to_id?: number | null;
+  renewed_to_no?: string | null;
+  created_by_name?: string | null;
+  created_at: string;
+}
+export interface ContractGenerator {
+  generator_id: number; generator_name: string; brand?: string | null; model?: string | null; kva_rating?: number | string | null;
+  serial_number?: string | null; status: string; site_name?: string | null; covered: number | string | boolean;
+}
+export interface ContractVisitJob { job_card_id: number; job_no: string; status: string; job_date: string; generator_name: string; engineer?: string | null; }
+export interface ContractVisit {
+  visit_id: number; visit_no: number; planned_date: string; status: 'Planned' | 'Scheduled' | 'Done' | 'Skipped';
+  enquiry_id?: number | null; enquiry_code?: string | null; done_date?: string | null; notes?: string | null; overdue: number | string;
+  job_cards: ContractVisitJob[];
+}
+export interface ContractBilling {
+  billing_id: number; bill_no: number; due_date: string; amount: number | string; status: 'Due' | 'Invoiced' | 'Paid';
+  invoice_ref?: string | null; invoiced_at?: string | null; paid_at?: string | null;
+}
+export interface Contract extends ContractSummary {
+  generators: ContractGenerator[];
+  visits: ContractVisit[];
+  billings: ContractBilling[];
+  has_document: boolean;
+}
+export interface ContractPage extends Paged<ContractSummary> { counts: { label: string; value: number | string }[]; }
+export interface UpcomingVisit {
+  visit_id: number; visit_no: number; planned_date: string; status: string; enquiry_id?: number | null;
+  contract_id: number; contract_no: string; customer: string; visit_count: number | string; overdue: number | string;
 }

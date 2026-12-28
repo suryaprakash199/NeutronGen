@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  AppNotification, Customer, DailyUpdate, DailyUpdatePage, Dashboard, Employee, EmployeeProfile, Enquiry, Generator, GeneratorPage,
+  AppNotification, Contract, ContractPage, UpcomingVisit, Customer, DailyUpdate, DailyUpdatePage, Dashboard, Employee, EmployeeProfile, Enquiry, Generator, GeneratorPage,
   Quotation, QuotationPage, QuotationSettings, DeliveryNote, DeliveryNotePage, DnEnquiryOption, HistoryEntry, JobCard, JobCardPage, JobCardPhoto, JobCardTemplate, Paged, Reminder, Report, Site, Task,
 } from './models';
 
@@ -66,6 +66,25 @@ export class ApiService {
   reviseQuotation(id: number) { return this.http.post<Quotation>(`${this.base}/quotations/${id}/revise`, {}); }
   duplicateQuotation(id: number) { return this.http.post<Quotation>(`${this.base}/quotations/${id}/duplicate`, {}); }
   deleteQuotation(id: number) { return this.http.delete<{ message: string }>(`${this.base}/quotations/${id}`); }
+  // Annual service contracts
+  contracts(q: Query) { return this.http.get<ContractPage>(`${this.base}/contracts`, { params: this.params(q) }); }
+  contract(id: number) { return this.http.get<Contract>(`${this.base}/contracts/${id}`); }
+  contractVisitsDue(days = 30) { return this.http.get<UpcomingVisit[]>(`${this.base}/contracts/visits`, { params: this.params({ days }) }); }
+  createContract(body: Record<string, unknown>) { return this.http.post<Contract>(`${this.base}/contracts`, body); }
+  saveContract(id: number, body: Record<string, unknown>) { return this.http.put<Contract>(`${this.base}/contracts/${id}`, body); }
+  renewContract(id: number, body: Record<string, unknown>) { return this.http.post<Contract>(`${this.base}/contracts/${id}/renew`, body); }
+  cancelContract(id: number, reason: string) { return this.http.post<Contract>(`${this.base}/contracts/${id}/cancel`, { reason }); }
+  deleteContract(id: number) { return this.http.delete<{ message: string }>(`${this.base}/contracts/${id}`); }
+  uploadContractDocument(id: number, file: File) {
+    const f = new FormData(); f.append('file', file, file.name);
+    return this.http.post<Contract>(`${this.base}/contracts/${id}/document`, f);
+  }
+  deleteContractDocument(id: number) { return this.http.delete<Contract>(`${this.base}/contracts/${id}/document`); }
+  contractDocumentUrl(id: number, token: string | null) { return `${this.base}/contracts/${id}/document?token=${token ?? ''}`; }
+  createVisitJobs(visitId: number) { return this.http.post<Contract>(`${this.base}/contract-visits/${visitId}/create-jobs`, {}); }
+  setVisitStatus(visitId: number, body: { status: string; done_date?: string; notes?: string }) { return this.http.post<Contract>(`${this.base}/contract-visits/${visitId}/status`, body); }
+  saveBilling(billingId: number, body: Record<string, unknown>) { return this.http.put<Contract>(`${this.base}/contract-billings/${billingId}`, body); }
+
   quotationSettings() { return this.http.get<QuotationSettings>(`${this.base}/settings/quotations`); }
   saveQuotationSettings(body: Record<string, unknown>) { return this.http.put<QuotationSettings>(`${this.base}/settings/quotations`, body); }
   uploadQuotationImage(kind: 'signature' | 'stamp', file: Blob) {

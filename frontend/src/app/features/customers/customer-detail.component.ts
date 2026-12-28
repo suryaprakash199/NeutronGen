@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
-import { Customer } from '../../core/models';
+import { Customer, ContractSummary } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { BadgeComponent } from '../../shared/badge.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -114,6 +114,31 @@ import { AuthService } from '../../core/auth.service';
         </div>
       </div>
 
+      @if (auth.isManager()) {
+        <div class="card">
+          <div class="card-head"><h2><app-icon name="repeat" [size]="18" /> Service contracts</h2>
+            <a class="btn sm" routerLink="/contracts/new" [queryParams]="{ customer_id: c.customer_id }"><app-icon name="plus" [size]="14" /> New contract</a></div>
+          @if (contracts().length) {
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Contract</th><th>Period</th><th>Visits</th><th>Next visit</th><th>Status</th></tr></thead>
+                <tbody>
+                  @for (k of contracts(); track k.contract_id) {
+                    <tr class="clickable" (click)="router.navigate(['/contracts', k.contract_id])">
+                      <td class="nowrap"><b>{{ k.contract_no }}</b><div class="sub">{{ k.title }}</div></td>
+                      <td class="nowrap">{{ k.start_date | dt:'date' }} – {{ k.end_date | dt:'date' }}</td>
+                      <td class="nowrap">{{ k.visits_done }} / {{ k.visit_count }} done</td>
+                      <td class="nowrap">@if (+k.overdue_visits > 0) { <span class="badge cv-overdue">{{ k.overdue_visits }} overdue</span> } @else { {{ k.next_visit ? (k.next_visit | dt:'date') : '–' }} }</td>
+                      <td><span [class]="'badge ct-' + k.state.toLowerCase()">{{ k.state === 'Expiring' ? 'Ending soon' : k.state }}</span></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else { <p class="muted small">No annual service contract yet.</p> }
+        </div>
+      }
+
       <div class="card">
         <div class="card-head"><h2><app-icon name="history" [size]="18" /> Enquiry history</h2></div>
         <div class="table-wrap">
@@ -189,7 +214,12 @@ export class CustomerDetailComponent implements OnInit {
   protected editSite = signal<Site | null>(null);
   protected addGenAt = signal<Site | null>(null);
 
-  ngOnInit() { this.load(); }
+  protected contracts = signal<ContractSummary[]>([]);
+
+  ngOnInit() {
+    this.load();
+    if (this.auth.isManager()) this.api.contracts({ customer_id: this.id(), page_size: 50 }).subscribe({ next: r => this.contracts.set(r.data), error: () => {} });
+  }
 
   protected withCustomer(g: Generator, c: Customer): Generator {
     return { ...g, customer_name: c.customer_name, phone_number: c.phone_number, company_name: c.company_name };

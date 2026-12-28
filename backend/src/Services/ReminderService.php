@@ -14,6 +14,7 @@ use App\Core\Database;
  *  2. Sends "due soon" alerts for tasks due in the next 24 h (once per task).
  *  3. Marks tasks past their deadline as Overdue (never closes them) and
  *     notifies the assignee + managers once.
+ *  4. Annual contracts: creates job cards before planned visits; overdue, invoice and renewal reminders.
  */
 final class ReminderService
 {
@@ -23,7 +24,10 @@ final class ReminderService
         $dueSoon = self::dueSoonAlerts();
         $overdue = self::flagOverdueTasks();
         $daily = self::dailyUpdateReminders();
-        return ['reminders_sent' => $fired, 'due_soon_alerts' => $dueSoon, 'tasks_marked_overdue' => $overdue, 'daily_update_reminders' => $daily];
+        $visits = ContractService::scheduleDueVisits();
+        $contract = ContractService::reminders();
+        return ['reminders_sent' => $fired, 'due_soon_alerts' => $dueSoon, 'tasks_marked_overdue' => $overdue, 'daily_update_reminders' => $daily,
+            'contract_visits_scheduled' => $visits, 'contract_reminders' => $contract];
     }
 
     /** Throttled variant for use inside web requests (max once per minute). */

@@ -55,6 +55,13 @@ Photos are **files**, not database rows: they are saved under `backend/storage/`
 `delivery_notes`: `dn_no` UNIQUE (DN-YYYY-00001), FK enquiry (restrict), `job_card_id`, `customer_id`, `site_id`, `generator_id`, `dn_date`, `status` (Draft/Delivered), `delivered_by`, `vehicle_no`, `received_by_name/phone`, `notes`, `customer_signature` / `employee_signature` (PNG data URL), `stamp_path` (file in storage), `delivered_at`, `created_by`.
 `delivery_note_items`: `dn_id` (cascade), `line_no`, `description`, `part_number`, `quantity` DECIMAL(10,2), `unit`, `remarks`. No prices.
 
+### Annual service contracts (migration 010)
+`contracts`: `contract_no` UNIQUE (`NEK/AMC/001/2027`) from `contract_seq` + `contract_year` (UNIQUE together; a renewal keeps the seq), FK customer (restrict), `title`, `start_date`, `end_date`, `interval_months`, `lead_days`, `currency`, `contract_value`, `vat_mode`, `billing_cycle`, `status` (Active/Cancelled/Renewed; Upcoming/Expiring/Expired are worked out from the dates), `default_employee_id`, `notes`, signed `document_*` (file in storage), `renewed_from_id`, `renewal_notified_at`, `cancelled_at`, `created_by`.
+`contract_generators`: generators covered (contract_id, generator_id).
+`contract_visits`: `visit_no`, `planned_date` (fixed plan), `status` Planned → Scheduled (enquiry + job cards made) → Done / Skipped, `enquiry_id`, `done_date`, `notes`, `overdue_notified_at`.
+`contract_billings`: `bill_no`, `due_date`, `amount`, `status` Due/Invoiced/Paid, `invoice_ref`, `invoiced_at`, `paid_at`, `notified_at`.
+`job_cards.contract_visit_id` links a job card to its visit. Notification type `Contract` added.
+
 ### E-mail log (migration 009)
 `document_emails`: `doc_type` (quotation/job_card/delivery_note), `doc_id`, `doc_no`, `enquiry_id` (set null), `to_addresses`, `cc_addresses`, `subject`, `message`, `file_name`, `size_bytes`, `status` (Sent/Failed), `error`, `sent_by` (set null), `sent_at`. One row per send attempt.
 
