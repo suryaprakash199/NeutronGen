@@ -109,6 +109,25 @@
         </ul>
       </section>
 
+      <!-- Quotations (managers) -->
+      @if (auth.isManager()) {
+        <section class="card">
+          <div class="card-head">
+            <h2><app-icon name="quote" [size]="18" /> Quotations <span class="muted small">({{ e.quotations?.length ?? 0 }})</span></h2>
+            <a class="btn sm" routerLink="/quotations/new" [queryParams]="{ enquiry: e.enquiry_id }"><app-icon name="plus" [size]="14" /> Create quotation</a>
+          </div>
+          <ul class="jcs">
+            @for (q of e.quotations; track q.quotation_id) {
+              <li><a [routerLink]="['/quotations', q.quotation_id]">
+                <b>{{ q.quote_no }}</b>
+                <span class="muted small">{{ q.quote_date | dt:'date' }} · {{ q.subject }} · {{ q.currency === 'USD' ? 'USD' : 'Kshs' }} {{ money(q.total) }}{{ q.vat_mode === 'Added' ? '' : ' +VAT' }}</span>
+                <span class="badge" [class]="'badge qs-' + q.status.toLowerCase()">{{ q.status }}</span>
+              </a></li>
+            } @empty { <li class="muted small">No quotations yet. Create one after the job card or site visit; you can make several options.</li> }
+          </ul>
+        </section>
+      }
+
       <!-- Delivery notes -->
       <section class="card">
         <div class="card-head">

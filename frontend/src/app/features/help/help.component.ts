@@ -43,6 +43,7 @@ import { IconComponent } from '../../shared/icon.component';
           <li><app-icon name="lock" [size]="16" /> <b>Permissions:</b> you can edit only the records you created (and the work assigned to you). Only the <b>Super Admin</b> can delete, and can edit everyone's data.</li>
           <li><app-icon name="mapPin" [size]="16" /> A customer can have several <b>sites</b>; every generator belongs to one site.</li>
           <li><app-icon name="clipboard" [size]="16" /> A <b>job card</b> can only be marked completed with the work done, at least one photo, the engineer's signature and the customer's signature or stamp photo. Service and Maintenance visits also need the full checklist. A manager then approves it or returns it for correction.</li>
+          <li><app-icon name="quote" [size]="16" /> <b>Quotations</b> (managers): create from the enquiry or job card. Use <b>Copy as new</b> for another option, and <b>Revise</b> to change a sent quotation (R1, R2). Mark it Accepted or Rejected when the customer answers.</li>
           <li><app-icon name="truck" [size]="16" /> When you hand parts to a customer, make a <b>Delivery Note</b> (from the enquiry, job card or your task). The customer and you sign on screen; after <b>Mark delivered</b> it is locked.</li>
           <li><app-icon name="edit" [size]="16" /> Post your <b>Daily Work</b> update every working day. You can edit it the same day only. If you haven't posted by 6:00 PM you get a reminder.</li>
         </ul>

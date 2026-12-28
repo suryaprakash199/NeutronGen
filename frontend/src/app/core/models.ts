@@ -60,6 +60,7 @@ export interface Enquiry {
   generator_kva?: number | string | null;
   job_cards?: JobCardSummary[];
   delivery_notes?: DeliveryNoteSummary[];
+  quotations?: QuotationSummary[];
   call_datetime: string;
   category: string;
   reason_for_call: string;
@@ -481,4 +482,89 @@ export interface DnEnquiryOption {
   site_name?: string | null;
   generator_id?: number | null;
   generator_name?: string | null;
+}
+
+// ---------------- Quotations ----------------
+export type QuotationStatus = 'Draft' | 'Sent' | 'Accepted' | 'Rejected' | 'Superseded';
+
+export interface QuotationItem {
+  item_id?: number;
+  line_no?: number;
+  description: string;
+  quantity: number | string | null;
+  unit: string | null;
+  unit_price: number | string;
+  line_total?: number | string;
+}
+
+export interface QuotationSummary {
+  quotation_id: number;
+  quote_no: string;
+  revision: number;
+  quote_date: string;
+  subject: string;
+  currency: 'KES' | 'USD';
+  vat_mode: 'Excluded' | 'Added';
+  total: number | string;
+  status: QuotationStatus;
+  created_by?: number | null;
+}
+
+export interface Quotation extends QuotationSummary {
+  quote_year: number;
+  quote_seq: number;
+  parent_id?: number | null;
+  enquiry_id: number;
+  enquiry_code: string;
+  enquiry_category?: string;
+  job_card_id?: number | null;
+  job_no?: string | null;
+  customer_id: number;
+  customer_type?: 'Private' | 'Company';
+  customer_name: string;
+  company_name?: string | null;
+  kra_pin?: string | null;
+  site_name?: string | null;
+  generator_name?: string | null;
+  vat_rate: number | string;
+  to_block?: string | null;
+  attn_name?: string | null;
+  attn_email?: string | null;
+  attn_phone?: string | null;
+  salutation: string;
+  notes_title: string;
+  notes?: string | null;
+  delivery?: string | null;
+  payment_terms?: string | null;
+  validity?: string | null;
+  exclusions?: string | null;
+  closing?: string | null;
+  signatory_name?: string | null;
+  signatory_title?: string | null;
+  subtotal: number | string;
+  vat_amount: number | string;
+  sent_at?: string | null;
+  decided_at?: string | null;
+  decision_note?: string | null;
+  created_by_name?: string | null;
+  items?: QuotationItem[];
+  versions?: { quotation_id: number; quote_no: string; revision: number; status: QuotationStatus; quote_date: string; total: number | string }[];
+  has_signature?: boolean;
+  has_stamp?: boolean;
+}
+
+export interface QuotationPage extends Paged<Quotation> { counts: LabelValue[]; }
+
+export interface QuotationSettings {
+  quote_signatory_name: string;
+  quote_signatory_title: string;
+  quote_closing: string;
+  quote_payment_terms: string;
+  quote_delivery: string;
+  quote_validity: string;
+  quote_exclusions: string;
+  quote_start_seq: string;
+  has_signature: boolean;
+  has_stamp: boolean;
+  next_number: string;
 }

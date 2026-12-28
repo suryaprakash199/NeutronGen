@@ -79,6 +79,20 @@ Generators now need `site_id*` (the site decides the customer) and accept `year_
 | POST | `/job-cards/{id}/return` | **Admin/Manager**, `{ notes* }`: back to In Progress |
 | DELETE | `/job-cards/{id}` | **Admin/Manager** |
 
+## Quotations (Admin/Manager/Super Admin)
+| Method | Path | Notes |
+|--------|------|-------|
+| GET | `/quotations` | `status`, `search`, `enquiry_id`, `customer_id`, `from`, `to`, `include_superseded`, `page`. Returns `{ data, total, counts }` |
+| GET | `/quotations/{id}` | full quotation with `items[]`, `versions[]` (all revisions of this number), `has_signature`, `has_stamp` |
+| POST | `/quotations` | `{ enquiry_id*, job_card_id, generator_id, subject, currency (KES/USD), vat_mode (Excluded/Added) }` → Draft `NEK/Q###/YYYY`, pre-filled with the customer address and default terms |
+| PUT | `/quotations/{id}` | Draft only, creator or Super Admin: header, terms and `items[]` (`description`, `quantity` (empty = lump sum "-"), `unit`, `unit_price`); totals are recalculated |
+| POST | `/quotations/{id}/status` | `{ status: Sent / Accepted / Rejected / Draft (Super Admin unlock), note }`. Sending a revision marks older versions Superseded |
+| POST | `/quotations/{id}/revise` | copy as next revision (`…R1`, `…R2`) in Draft |
+| POST | `/quotations/{id}/duplicate` | copy as a new quotation number (another option for the same enquiry) |
+| DELETE | `/quotations/{id}` | **Super Admin** |
+| GET / PUT | `/settings/quotations` | defaults (signatory, payment terms, delivery, validity, exclusions, closing), `quote_start_seq`, `next_number`; PUT is Super Admin |
+| GET / POST / DELETE | `/settings/quotations/signature`, `/settings/quotations/stamp` | signature and stamp images (upload/delete: Super Admin) |
+
 ## Delivery notes
 | Method | Path | Notes |
 |--------|------|-------|

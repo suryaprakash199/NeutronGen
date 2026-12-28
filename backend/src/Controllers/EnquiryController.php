@@ -123,6 +123,9 @@ final class EnquiryController
             'SELECT r.*, emp.full_name AS employee_name FROM reminders r
                JOIN employees emp ON emp.employee_id = r.employee_id
               WHERE r.enquiry_id = ? ORDER BY r.remind_at DESC', [$id]);
+        $e['quotations'] = $req->isManager() ? Database::all(
+            "SELECT quotation_id, quote_no, revision, quote_date, subject, currency, vat_mode, total, status, created_by
+               FROM quotations WHERE enquiry_id = ? ORDER BY quote_year DESC, quote_seq DESC, revision DESC", [$id]) : [];
         $e['delivery_notes'] = Database::all(
             'SELECT d.dn_id, d.dn_no, d.dn_date, d.status, d.received_by_name, d.delivered_by, d.created_by, em.full_name AS delivered_by_name,
                     (SELECT COUNT(*) FROM delivery_note_items i WHERE i.dn_id = d.dn_id) AS item_count

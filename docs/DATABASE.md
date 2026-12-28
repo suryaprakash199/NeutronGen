@@ -54,3 +54,8 @@ Photos are **files**, not database rows: they are saved under `backend/storage/`
 ### Delivery notes (migration 007)
 `delivery_notes`: `dn_no` UNIQUE (DN-YYYY-00001), FK enquiry (restrict), `job_card_id`, `customer_id`, `site_id`, `generator_id`, `dn_date`, `status` (Draft/Delivered), `delivered_by`, `vehicle_no`, `received_by_name/phone`, `notes`, `customer_signature` / `employee_signature` (PNG data URL), `stamp_path` (file in storage), `delivered_at`, `created_by`.
 `delivery_note_items`: `dn_id` (cascade), `line_no`, `description`, `part_number`, `quantity` DECIMAL(10,2), `unit`, `remarks`. No prices.
+
+### Quotations (migration 008)
+`quotations`: `quote_year`, `quote_seq`, `revision` (UNIQUE together) and `quote_no` UNIQUE (`NEK/Q291/2026`, `NEK/Q291R1/2026`), `parent_id` (original of a revision), FK enquiry (restrict), `job_card_id`, `customer_id`, `site_id`, `generator_id`, `quote_date`, `status` (Draft/Sent/Accepted/Rejected/Superseded), `currency` (KES/USD), `vat_mode` (Excluded = "+VAT" / Added) and `vat_rate`, letter fields (`to_block`, `attn_*`, `salutation`, `subject`, `notes_title`, `notes`, `delivery`, `payment_terms`, `validity`, `exclusions`, `closing`, `signatory_*`), `subtotal`, `vat_amount`, `total`, `sent_at`, `decided_at`, `decision_note`, `created_by`.
+`quotation_items`: `quotation_id` (cascade), `line_no`, `description`, `quantity` (NULL = lump sum), `unit`, `unit_price`, `line_total`.
+`app_settings`: key/value store for quotation defaults, the starting number and the signature/stamp image paths (files in storage).

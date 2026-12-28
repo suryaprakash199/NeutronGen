@@ -40,6 +40,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     { path: '/customers', label: 'Customers', icon: 'users', notEmployee: true },
     { path: '/generators', label: 'Generators', icon: 'generator' },
     { path: '/job-cards', label: 'Job Cards', icon: 'clipboard' },
+    { path: '/quotations', label: 'Quotations', icon: 'quote', manager: true },
     { path: '/delivery-notes', label: 'Delivery Notes', icon: 'truck' },
     { path: '/daily-work', label: 'Daily Work', icon: 'edit' },
     { path: '/tasks', label: 'Tasks', icon: 'tasks', notEmployee: true },
