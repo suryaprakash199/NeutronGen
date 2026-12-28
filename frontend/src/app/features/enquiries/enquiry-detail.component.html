@@ -109,6 +109,23 @@
         </ul>
       </section>
 
+      <!-- Delivery notes -->
+      <section class="card">
+        <div class="card-head">
+          <h2><app-icon name="truck" [size]="18" /> Delivery notes <span class="muted small">({{ e.delivery_notes?.length ?? 0 }})</span></h2>
+          <a class="btn sm" routerLink="/delivery-notes/new" [queryParams]="{ enquiry: e.enquiry_id }"><app-icon name="plus" [size]="14" /> Create delivery note</a>
+        </div>
+        <ul class="jcs">
+          @for (d of e.delivery_notes; track d.dn_id) {
+            <li><a [routerLink]="['/delivery-notes', d.dn_id]">
+              <b>{{ d.dn_no }}</b>
+              <span class="muted small">{{ d.dn_date | dt:'date' }} · {{ d.item_count }} part{{ d.item_count === 1 ? '' : 's' }} · {{ d.delivered_by_name || '—' }}{{ d.received_by_name ? ' → ' + d.received_by_name : '' }}</span>
+              <span class="badge" [class.jc-open]="d.status === 'Draft'" [class.jc-approved]="d.status === 'Delivered'">{{ d.status }}</span>
+            </a></li>
+          } @empty { <li class="muted small">No delivery notes yet. Create one when you hand parts to the customer.</li> }
+        </ul>
+      </section>
+
       <!-- Completion record -->
       @if (e.work_performed) {
         <section class="card">

@@ -79,6 +79,19 @@ Generators now need `site_id*` (the site decides the customer) and accept `year_
 | POST | `/job-cards/{id}/return` | **Admin/Manager**, `{ notes* }`: back to In Progress |
 | DELETE | `/job-cards/{id}` | **Admin/Manager** |
 
+## Delivery notes
+| Method | Path | Notes |
+|--------|------|-------|
+| GET | `/delivery-notes` | `status` (Draft/Delivered), `search`, `enquiry_id`, `employee_id`, `customer_id`, `from`, `to`, `page`. Employees see their own. Returns `{ data, total, counts }` |
+| GET | `/delivery-notes/enquiry-options` | `search`; enquiries a note can be created for (employees: only theirs) |
+| GET | `/delivery-notes/{id}` | full note with `items[]`, `has_stamp`, and `suggestions[]` (the generator's filter part numbers) |
+| POST | `/delivery-notes` | `{ enquiry_id*, job_card_id, generator_id, dn_date, delivered_by (managers), vehicle_no }` → `DN-YYYY-#####` (Draft) |
+| PUT | `/delivery-notes/{id}` | Draft only, delivering employee/creator/Super Admin: header fields, `items[]` (replaces all lines; blank lines ignored), `received_by_name`, `received_by_phone`, `notes`, `customer_signature`, `employee_signature` |
+| POST | `/delivery-notes/{id}/deliver` | needs ≥1 part, receiver name, both signatures → Delivered (locked); notifies managers |
+| POST | `/delivery-notes/{id}/reopen` | **Super Admin**: back to Draft, signatures cleared |
+| GET / POST / DELETE | `/delivery-notes/{id}/stamp` | optional customer stamp photo (multipart `photo`) |
+| DELETE | `/delivery-notes/{id}` | **Super Admin** |
+
 ## Daily updates
 | Method | Path | Notes |
 |--------|------|-------|
