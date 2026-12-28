@@ -11,6 +11,7 @@
     </div>
     <div class="actions">
       <button class="btn" (click)="print()"><app-icon name="printer" [size]="16" /> Print / PDF</button>
+      <button class="btn" (click)="emailing.set(true)"><app-icon name="mail" [size]="16" /> Email</button>
       @if (j.enquiry_id && auth.isManager()) { <a class="btn" routerLink="/quotations/new" [queryParams]="{ enquiry: j.enquiry_id, job_card: j.job_card_id }"><app-icon name="quote" [size]="16" /> Quotation</a> }
       @if (j.enquiry_id) { <a class="btn" routerLink="/delivery-notes/new" [queryParams]="{ enquiry: j.enquiry_id, job_card: j.job_card_id }"><app-icon name="truck" [size]="16" /> Delivery note</a> }
       @if (auth.isManager() && j.status === 'Completed') {
@@ -285,4 +286,9 @@
 @if (camera(); as kind) {
   <app-camera-capture [title]="kind === 'Work' ? 'Take work photos' : 'Photo of customer stamp'" [remaining]="remainingFor(kind)"
     (captured)="uploadFiles([$event], kind)" (closed)="camera.set(null)" />
+}
+
+@if (emailing() && jc(); as j) {
+  <app-email-dialog docType="job_card" [docId]="j.job_card_id" [printPath]="'/job-cards/' + j.job_card_id + '/print'"
+    [note]="j.status === 'Approved' ? '' : 'This job card is ' + j.status + ' (not yet approved by a manager).'" (closed)="emailing.set(false)" />
 }

@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { ApiService } from '../../core/api.service';
+import { exposePdfForEmbed } from '../../core/pdf';
 import { AuthService } from '../../core/auth.service';
 import { Quotation } from '../../core/models';
 import { money, qtyLabel } from '../../core/money';
@@ -24,7 +25,7 @@ export class QuotationPrintComponent implements OnInit {
 
   ngOnInit() {
     this.api.quotation(Number(this.id())).subscribe({
-      next: d => { this.q.set(d); document.title = `${d.quote_no.replace(/\//g, '-')} ${d.subject}`; },
+      next: d => { this.q.set(d); document.title = `${d.quote_no.replace(/\//g, '-')} ${d.subject}`; exposePdfForEmbed(); },
       error: e => this.error.set(e?.error?.message ?? 'Could not load the quotation'),
     });
   }

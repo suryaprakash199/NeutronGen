@@ -10,6 +10,7 @@ import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
 import { DtPipe } from '../../shared/pipes';
 import { CameraCaptureComponent } from '../../shared/camera-capture.component';
+import { EmailDialogComponent } from '../../shared/email-dialog.component';
 import { SignaturePadComponent } from '../../shared/signature-pad.component';
 
 interface Reading { key: string; label: string; unit?: string; }
@@ -17,7 +18,7 @@ interface Reading { key: string; label: string; unit?: string; }
 @Component({
   selector: 'app-job-card-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, IconComponent, DtPipe, SignaturePadComponent, CameraCaptureComponent],
+  imports: [FormsModule, RouterLink, IconComponent, DtPipe, SignaturePadComponent, CameraCaptureComponent, EmailDialogComponent],
   templateUrl: './job-card-detail.component.html',
   styleUrl: './job-card-detail.component.scss',
 })
@@ -172,6 +173,7 @@ export class JobCardDetailComponent implements OnInit {
 
   /** Which camera is open (Work photos or customer Stamp), if any. */
   protected camera = signal<'Work' | 'Stamp' | null>(null);
+  protected emailing = signal(false);
 
   protected remainingFor(kind: 'Work' | 'Stamp') {
     return kind === 'Work' ? (this.tpl()?.max_work_photos ?? 10) - this.workPhotos().length : 2 - this.stampPhotos().length;

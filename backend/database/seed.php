@@ -20,7 +20,7 @@ if (\App\Core\Env::get('APP_ENV', 'development') === 'production' && !in_array('
 }
 
 $pdo = Database::pdo();
-foreach (['quotation_items', 'quotations', 'delivery_note_items', 'delivery_notes', 'daily_update_replies', 'daily_updates', 'job_card_photos', 'job_cards', 'customer_generators', 'customer_sites', 'notifications', 'reminders', 'enquiry_history', 'tasks', 'enquiries', 'customers', 'auth_tokens', 'employees'] as $t) {
+foreach (['document_emails', 'quotation_items', 'quotations', 'delivery_note_items', 'delivery_notes', 'daily_update_replies', 'daily_updates', 'job_card_photos', 'job_cards', 'customer_generators', 'customer_sites', 'notifications', 'reminders', 'enquiry_history', 'tasks', 'enquiries', 'customers', 'auth_tokens', 'employees'] as $t) {
     $pdo->exec("DELETE FROM $t");
     $pdo->exec("ALTER TABLE $t AUTO_INCREMENT = 1");
 }

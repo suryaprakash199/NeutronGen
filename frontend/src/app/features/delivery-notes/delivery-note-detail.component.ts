@@ -8,6 +8,7 @@ import { DeliveryNote, DeliveryNoteItem, Employee } from '../../core/models';
 import { goBack } from '../../core/back';
 import { ToastService } from '../../core/toast.service';
 import { CameraCaptureComponent } from '../../shared/camera-capture.component';
+import { EmailDialogComponent } from '../../shared/email-dialog.component';
 import { IconComponent } from '../../shared/icon.component';
 import { DtPipe } from '../../shared/pipes';
 import { SignaturePadComponent } from '../../shared/signature-pad.component';
@@ -18,7 +19,7 @@ const UNITS = ['pcs', 'set', 'pair', 'litres', 'kg', 'metres', 'box', 'roll', 'c
 @Component({
   selector: 'app-delivery-note-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, IconComponent, DtPipe, SignaturePadComponent, CameraCaptureComponent],
+  imports: [FormsModule, RouterLink, IconComponent, DtPipe, SignaturePadComponent, CameraCaptureComponent, EmailDialogComponent],
   template: `
     @if (dn(); as d) {
       <div class="page-head">
@@ -30,6 +31,7 @@ const UNITS = ['pcs', 'set', 'pair', 'litres', 'kg', 'metres', 'box', 'roll', 'c
         </div>
         <div class="actions">
           <button class="btn" (click)="print()"><app-icon name="printer" [size]="16" /> Print / PDF</button>
+          <button class="btn" (click)="openEmail()"><app-icon name="mail" [size]="16" /> Email</button>
           @if (auth.isSuperAdmin() && d.status === 'Delivered') { <button class="btn" (click)="reopen()"><app-icon name="refresh" [size]="16" /> Reopen</button> }
           @if (auth.canDelete()) { <button class="btn danger icon" (click)="remove()" title="Delete delivery note" aria-label="Delete delivery note"><app-icon name="trash" [size]="16" /></button> }
         </div>
@@ -152,6 +154,10 @@ const UNITS = ['pcs', 'set', 'pair', 'litres', 'kg', 'metres', 'box', 'roll', 'c
       }
     } @else { <div class="spinner"></div> }
 
+    @if (emailing() && dn(); as d) {
+      <app-email-dialog docType="delivery_note" [docId]="d.dn_id" [printPath]="'/delivery-notes/' + d.dn_id + '/print'"
+        [note]="d.status === 'Draft' ? 'This delivery note is not signed yet; the PDF will show DRAFT.' : ''" (closed)="emailing.set(false)" />
+    }
     @if (camera()) {
       <app-camera-capture title="Photo of customer stamp" [remaining]="1" (captured)="uploadStamp($event)" (closed)="camera.set(false)" />
     }`,
@@ -188,6 +194,7 @@ export class DeliveryNoteDetailComponent implements OnInit {
   protected busy = signal(false);
   protected dirty = signal(false);
   protected camera = signal(false);
+  protected emailing = signal(false);
   protected errors = signal<Record<string, string>>({});
   protected rowErr = signal<Record<string, boolean>>({});
   protected stampVer = signal('');
@@ -328,6 +335,11 @@ export class DeliveryNoteDetailComponent implements OnInit {
       next: d => this.dn.update(x => (x ? { ...x, has_stamp: d.has_stamp } : x)),
       error: e => this.toast.fromError(e),
     });
+  }
+
+  openEmail() {
+    const go = () => this.emailing.set(true);
+    if (this.editable() && this.dirty()) this.save(go); else go();
   }
 
   print() {

@@ -9,6 +9,7 @@ CREATE DATABASE IF NOT EXISTS neutrongen
 USE neutrongen;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS document_emails;
 DROP TABLE IF EXISTS quotation_items;
 DROP TABLE IF EXISTS quotations;
 DROP TABLE IF EXISTS app_settings;
@@ -622,6 +623,30 @@ INSERT IGNORE INTO app_settings (setting_key, setting_value) VALUES
 ALTER TABLE notifications
   MODIFY COLUMN type ENUM('Assignment','Reminder','Due','Overdue','Follow-up','Status','System','JobCard','DailyUpdate','DeliveryNote','Quotation') NOT NULL;
 
+-- =====================================================================
+-- 009: e-mailed documents log
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS document_emails (
+  email_id      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  doc_type      ENUM('quotation','job_card','delivery_note') NOT NULL,
+  doc_id        INT UNSIGNED  NOT NULL,
+  doc_no        VARCHAR(40)   NOT NULL,
+  enquiry_id    INT UNSIGNED  NULL,
+  to_addresses  VARCHAR(600)  NOT NULL,
+  cc_addresses  VARCHAR(600)  NULL,
+  subject       VARCHAR(255)  NOT NULL,
+  message       TEXT          NULL,
+  file_name     VARCHAR(150)  NOT NULL,
+  size_bytes    INT UNSIGNED  NOT NULL DEFAULT 0,
+  status        ENUM('Sent','Failed') NOT NULL,
+  error         VARCHAR(255)  NULL,
+  sent_by       INT UNSIGNED  NULL,
+  sent_at       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_de_enquiry FOREIGN KEY (enquiry_id) REFERENCES enquiries(enquiry_id) ON DELETE SET NULL,
+  CONSTRAINT fk_de_sender  FOREIGN KEY (sent_by)    REFERENCES employees(employee_id) ON DELETE SET NULL,
+  INDEX ix_de_doc (doc_type, doc_id)
+) ENGINE=InnoDB;
+
 -- ---------------------------------------------------------------------
 -- Migration log (see database/migrate.php). Everything below is already
 -- part of this schema, so a fresh install has no pending migrations.
@@ -638,4 +663,5 @@ INSERT INTO schema_migrations (filename) VALUES
   ('005_user_permissions.sql'),
   ('006_customer_type_kra_payment.sql'),
   ('007_delivery_notes.sql'),
-  ('008_quotations.sql');
+  ('008_quotations.sql'),
+  ('009_document_emails.sql');

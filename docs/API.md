@@ -93,6 +93,12 @@ Generators now need `site_id*` (the site decides the customer) and accept `year_
 | GET / PUT | `/settings/quotations` | defaults (signatory, payment terms, delivery, validity, exclusions, closing), `quote_start_seq`, `next_number`; PUT is Super Admin |
 | GET / POST / DELETE | `/settings/quotations/signature`, `/settings/quotations/stamp` | signature and stamp images (upload/delete: Super Admin) |
 
+## E-mailing documents
+| Method | Path | Notes |
+|--------|------|-------|
+| GET | `/documents/email-info` | `doc_type` (quotation / job_card / delivery_note), `doc_id`. Returns `enabled`, `from`, suggested `to`, `subject`, `message`, `file_name`, `my_email` and `history` (last 20 sends) |
+| POST | `/documents/email` | multipart: `doc_type`, `doc_id`, `to` and `cc` (comma separated, max 10 in total), `copy_me` (1/0), `subject`, `message`, `pdf` (the PDF file, max 12 MB). Quotations: managers only, and not Draft or Superseded (409). Job cards / delivery notes: managers or the assigned employee. Mail server errors return 502 with a readable `message`; every attempt is logged |
+
 ## Delivery notes
 | Method | Path | Notes |
 |--------|------|-------|

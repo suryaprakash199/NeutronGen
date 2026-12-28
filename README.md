@@ -27,7 +27,7 @@ A web application for a generator sales & service business: log every incoming c
 - **Customer details**: every customer is **Type A · Private** (name of client) or **Type B · Company** (company name, optional contact person), with a required **KRA / iTax PIN** (checked as 1 letter + 9 digits + 1 letter, e.g. `A123456789Z`; searchable), and **payment details**: contact person for payment, payment phone and location to collect payment. A site can override the payment contact and collection place.
 - **Customer sites** (Customers → open a customer → *Sites & generators*): one customer can have several sites (branches, plant rooms). Each site has an address, town, Google Maps link, contact person and phone. Every generator now belongs to a site.
 - **Job Cards** (left panel → Job Cards): one job card per generator visit, following the Field Service Report and Technical Service Checklist forms. The technician fills it in on their phone: readings, work done, a 35-point SAT/UNSAT/N/A checklist (required for Service and Maintenance visits), test and load readings, **1–10 work photos** (taken with the built-in camera on phone or laptop, or picked from the gallery), and an optional customer stamp photo. The customer and the engineer sign on screen. *Mark completed* checks that everything is there, updates the generator's running hours and next service, completes the linked task, and notifies the managers. A manager then **approves** it or **returns it for correction**. **Print / PDF** produces the card on the NEK letterhead (A4: report, checklist, photos).
-- **Quotations** (Managers, Admin, Super Admin; left panel → Quotations, or *Create quotation* on an enquiry or job card): quotations in the NEK format (letterhead, To / Kind Attn, Subject, No. / Description / Qty / Unit Price / Total, NOTE or Features, Delivery, Payment Terms, Validity, Exclusive of our offer, signature and company stamp). Numbered `NEK/Q291/2026`; **several per enquiry** (*Copy as new*) and **revisions** `NEK/Q291R1/2026` (*Revise*; older versions are kept and become Superseded when the revision is sent). KES or USD, and either "+VAT" or 16% VAT calculated. Draft → Sent (locked) → Accepted / Rejected. The Super Admin uploads the signature and stamp once and sets default terms and the starting number under *Quotation settings*.
+- **Quotations** (Managers, Admin, Super Admin; left panel → Quotations, or *Create quotation* on an enquiry or job card): quotations in the NEK format (letterhead, To / Kind Attn, Subject, No. / Description / Qty / Unit Price / Total, NOTE or Features, Delivery, Payment Terms, Validity, Exclusive of our offer, signature and company stamp). Numbered `NEK/Q291/2026`; **several per enquiry** (*Copy as new*) and **revisions** `NEK/Q291R1/2026` (*Revise*; older versions are kept and become Superseded when the revision is sent). KES or USD, and either "+VAT" or 16% VAT calculated. Draft → Sent (locked) → Accepted / Rejected. **Email** sends it to the customer with the PDF attached. The Super Admin uploads the signature and stamp once and sets default terms and the starting number under *Quotation settings*.
 - **Delivery Notes** (left panel → Delivery Notes, or from an enquiry, job card or task): a numbered delivery note (DN-2026-00001) for the parts handed to the customer for a service, maintenance or repair enquiry. Parts list (description, part number, quantity, unit, remarks; the generator's filter part numbers are suggested), receiver's name and phone, **customer and employee signatures** on screen and an optional stamp photo. *Mark delivered* locks it (no prices, no approval step); only the Super Admin can reopen or delete it. **Print / PDF** on the NEK letterhead.
 - **Daily Work** (left panel → Daily Work): staff post short updates (sites visited, work done, issues, plan for tomorrow, optional photo). They can post several a day and edit only on the same day. Managers see the whole team, reply, can see who hasn't posted today, and can export to Excel. Staff who haven't posted get a reminder at 6:00 PM (Mon–Sat).
 - **Employee work page** (Employees → click a name; staff: *My work*): stats, plus the employee's daily-update timeline, job cards and open tasks.
@@ -158,8 +158,21 @@ The app runs the reminder check automatically when users load the dashboard or n
 ```
 Windows: Task Scheduler → every 5 minutes → `php.exe C:\path\NeutronGen\backend\cron\process_reminders.php`.
 
-### 6. Optional email notifications
-Set `MAIL_ENABLED=true` and `MAIL_FROM=...` in `backend/.env`. Emails go out through PHP `mail()`, so the server needs sendmail or an SMTP relay configured.
+### 6. E-mail (send quotations, job cards and delivery notes)
+The **Email** button on a quotation, job card or delivery note sends it to the customer with the PDF attached, from the company mailbox (e.g. `quotes@nek.co.ke`). Replies go to the user who sent it. Every send is listed under *Sent before* in the dialog and in the enquiry history. A draft quotation is marked **Sent** (locked) automatically when e-mailed.
+Settings in `backend/.env`:
+```ini
+MAIL_ENABLED=true
+MAIL_FROM=quotes@nek.co.ke
+MAIL_FROM_NAME="Neutron Energy Kenya Ltd"
+MAIL_TRANSPORT=smtp          # or "mail" for PHP mail()
+SMTP_HOST=mail.nek.co.ke
+SMTP_PORT=465
+SMTP_SECURE=ssl              # ssl (465), tls (587, STARTTLS) or none
+SMTP_USER=quotes@nek.co.ke
+SMTP_PASS=the-mailbox-password
+```
+The same settings also send the reminder/notification e-mails.
 
 ---
 

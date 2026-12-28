@@ -9,12 +9,13 @@ import { money } from '../../core/money';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
 import { DtPipe } from '../../shared/pipes';
+import { EmailDialogComponent } from '../../shared/email-dialog.component';
 
 /** Quotation editor: letter header, priced lines, notes/features, terms, signatory; Draft -> Sent -> Accepted/Rejected. */
 @Component({
   selector: 'app-quotation-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, IconComponent, DtPipe],
+  imports: [FormsModule, RouterLink, IconComponent, DtPipe, EmailDialogComponent],
   template: `
     @if (q(); as d) {
       <div class="page-head">
@@ -34,6 +35,7 @@ import { DtPipe } from '../../shared/pipes';
         </div>
         <div class="actions">
           <button class="btn" (click)="print()"><app-icon name="printer" [size]="16" /> Print / PDF</button>
+          @if (d.status !== 'Superseded' && (d.status !== 'Draft' || editable())) { <button class="btn" (click)="openEmail()"><app-icon name="mail" [size]="16" /> Email</button> }
           @if (d.status !== 'Draft') { <button class="btn" (click)="revise()" title="Make a new version (R{{ nextRev() }}) to change prices or lines"><app-icon name="edit" [size]="16" /> Revise</button> }
           <button class="btn" (click)="duplicate()" title="Another quotation (new number) for the same enquiry"><app-icon name="plus" [size]="16" /> Copy as new</button>
           @if (d.status === 'Sent') {
@@ -165,6 +167,11 @@ import { DtPipe } from '../../shared/pipes';
       }
     } @else { <div class="spinner"></div> }
 
+    @if (emailing() && q(); as d) {
+      <app-email-dialog docType="quotation" [docId]="d.quotation_id" [printPath]="'/quotations/' + d.quotation_id + '/print'"
+        [note]="d.status === 'Draft' ? 'This draft will be saved and marked as Sent (locked, with signature and stamp) before it is e-mailed.' : ''"
+        [beforeSend]="d.status === 'Draft' ? markSentForEmail : null" (closed)="emailing.set(false)" (sent)="reload()" />
+    }
     @if (deciding(); as k) {
       <div class="modal-backdrop" (click)="deciding.set(null)">
         <div class="modal" (click)="$event.stopPropagation()">
@@ -212,6 +219,7 @@ export class QuotationDetailComponent {
   protected rowErr = signal<Record<string, boolean>>({});
   protected deciding = signal<'Accepted' | 'Rejected' | null>(null);
   protected decisionNote = '';
+  protected emailing = signal(false);
   protected items: QuotationItem[] = [];
   protected f = this.blankForm();
 
@@ -298,6 +306,24 @@ export class QuotationDetailComponent {
     if (!confirm('Mark this quotation as sent to the customer? It will be locked; changes then need a revision.')) return;
     this.save(() => this.setStatus('Sent'));
   }
+
+  openEmail() {
+    if (this.editable() && !this.filled().length) { this.toast.error('Add at least one line first'); return; }
+    this.emailing.set(true);
+  }
+
+  reload() { this.load(Number(this.id())); }
+
+  /** Before e-mailing a draft: save it and mark it Sent, so the PDF carries the signature and stamp. */
+  protected markSentForEmail = (): Promise<boolean> => new Promise(resolve => {
+    this.api.saveQuotation(Number(this.id()), this.body()).subscribe({
+      next: () => this.api.quotationStatus(Number(this.id()), 'Sent').subscribe({
+        next: d => { this.apply(d); resolve(true); },
+        error: e => { this.toast.fromError(e); resolve(false); },
+      }),
+      error: e => { this.toast.fromError(e); resolve(false); },
+    });
+  });
 
   decide(k: 'Accepted' | 'Rejected') { this.decisionNote = ''; this.deciding.set(k); }
 

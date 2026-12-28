@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use App\Controllers\{QuotationController, SettingsController, DeliveryNoteController, AuthController, CustomerController, DailyUpdateController, DashboardController, EmployeeController, EnquiryController,
+use App\Controllers\{DocumentEmailController, QuotationController, SettingsController, DeliveryNoteController, AuthController, CustomerController, DailyUpdateController, DashboardController, EmployeeController, EnquiryController,
     GeneratorController, JobCardController, SiteController,
     NotificationController, ReminderController, ReportController, TaskController};
 use App\Core\Router;
@@ -42,6 +42,10 @@ $r->put('/api/sites/{id}',     [SiteController::class, 'update']);
 $r->delete('/api/sites/{id}',  [SiteController::class, 'destroy'], $super);
 
 // Job cards
+// E-mail a quotation / job card / delivery note as PDF (access checked per document)
+$r->get('/api/documents/email-info',          [DocumentEmailController::class, 'info']);
+$r->post('/api/documents/email',              [DocumentEmailController::class, 'send']);
+
 // Quotations (Managers, Admin, Super Admin). Several per enquiry; revisions R1, R2 ...
 $r->get('/api/quotations',                    [QuotationController::class, 'index'], $managers);
 $r->get('/api/quotations/{id}',               [QuotationController::class, 'show'], $managers);
