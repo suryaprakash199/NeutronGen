@@ -9,7 +9,9 @@ use App\Core\Database;
  * Annual service contracts (AMC).
  *
  *  - Plans the visits (every N months from the start date) and the billing schedule.
- *    Late visits do not move the plan: the dates stay as agreed in the contract.
+ *    When a visit is done, the later planned visits move to follow the actual date
+ *    (done 7 Jan, every 3 months -> next 7 Apr, 7 Jul …). The number of visits is kept,
+ *    so the last one may fall after the contract end date.
  *  - LEAD days before a planned visit, creates a Maintenance enquiry and one Service job card per covered
  *    generator, and tells the managers (and the default engineer) — see scheduleDueVisits().
  *  - A visit is Done when all its job cards are approved.
@@ -56,46 +58,43 @@ final class ContractService
     }
 
     /**
-     * (Re)build the visit plan. Visits that were already acted on (Scheduled / Done / or Skipped with a reason)
-     * are kept; untouched Planned visits are replaced by the new plan.
+     * (Re)build the visit plan. Visits already acted on (Scheduled / Done / Skipped) are kept and count towards
+     * the number of visits; the remaining visits follow the last of them (its done date, or its planned date),
+     * one interval apart. With nothing acted on yet, the plan starts at the contract start date.
      */
     public static function planVisits(int $contractId): void
     {
         $c = Database::one('SELECT * FROM contracts WHERE contract_id = ?', [$contractId]);
-        $kept = Database::all("SELECT * FROM contract_visits WHERE contract_id = ? AND status <> 'Planned'", [$contractId]);
+        $isNew = !Database::scalar('SELECT COUNT(*) FROM contract_visits WHERE contract_id = ?', [$contractId]);
+        $kept = Database::all("SELECT * FROM contract_visits WHERE contract_id = ? AND status <> 'Planned' ORDER BY visit_no", [$contractId]);
         Database::exec("DELETE FROM contract_visits WHERE contract_id = ? AND status = 'Planned'", [$contractId]);
-        $keptDates = array_column($kept, 'planned_date');
-        $today = date('Y-m-d');
-        $isNew = !$kept && !Database::scalar('SELECT COUNT(*) FROM contract_visits WHERE contract_id = ?', [$contractId]);
-        $rows = [];
-        foreach (self::visitDates($c['start_date'], $c['end_date'], (int) $c['interval_months']) as $d) {
-            if (!in_array($d, $keptDates, true)) {
-                $rows[] = $d;
+        $interval = (int) $c['interval_months'];
+        $total = count(self::visitDates($c['start_date'], $c['end_date'], $interval));
+        if (!$kept) {
+            $dates = self::visitDates($c['start_date'], $c['end_date'], $interval);
+        } else {
+            $last = end($kept);
+            $anchor = $last['status'] === 'Done' && $last['done_date'] ? $last['done_date'] : $last['planned_date'];
+            $dates = [];
+            for ($k = 1; $k <= $total - count($kept); $k++) {
+                $dates[] = self::addMonths($anchor, $k * $interval);
             }
         }
-        // Renumber: kept visits and new dates in date order
-        $all = [];
-        foreach ($kept as $k) {
-            $all[] = ['date' => $k['planned_date'], 'id' => (int) $k['visit_id']];
-        }
-        foreach ($rows as $d) {
-            $all[] = ['date' => $d, 'id' => null];
-        }
-        usort($all, fn($a, $b) => strcmp($a['date'], $b['date']));
         Database::exec('UPDATE contract_visits SET visit_no = visit_no + 100 WHERE contract_id = ?', [$contractId]);
-        foreach ($all as $i => $v) {
-            if ($v['id']) {
-                Database::exec('UPDATE contract_visits SET visit_no = ? WHERE visit_id = ?', [$i + 1, $v['id']]);
-            } else {
-                // A visit date already in the past is not scheduled automatically
-                $past = $v['date'] < $today;
-                Database::insert('contract_visits', [
-                    'contract_id' => $contractId, 'visit_no' => $i + 1, 'planned_date' => $v['date'],
-                    'status' => $past ? 'Skipped' : 'Planned',
-                    'notes' => $past ? ($isNew ? 'Before the contract was added to GenTrack.' : 'Date already past when the plan was changed.')
-                        . ' Mark it done if it was carried out.' : null,
-                ]);
-            }
+        $no = 0;
+        foreach ($kept as $k) {
+            Database::exec('UPDATE contract_visits SET visit_no = ? WHERE visit_id = ?', [++$no, $k['visit_id']]);
+        }
+        $today = date('Y-m-d');
+        foreach ($dates as $d) {
+            // A visit date already in the past is not scheduled automatically
+            $past = $d < $today;
+            Database::insert('contract_visits', [
+                'contract_id' => $contractId, 'visit_no' => ++$no, 'planned_date' => $d,
+                'status' => $past ? 'Skipped' : 'Planned',
+                'notes' => $past ? ($isNew ? 'Before the contract was added to GenTrack.' : 'Date already past when the plan was changed.')
+                    . ' Mark it done if it was carried out.' : null,
+            ]);
         }
     }
 
@@ -218,8 +217,35 @@ final class ContractService
         $open = (int) Database::scalar("SELECT COUNT(*) FROM job_cards WHERE contract_visit_id = ? AND status <> 'Approved'", [$visitId]);
         if ($open === 0) {
             $done = Database::scalar('SELECT MAX(DATE(COALESCE(completed_at, approved_at))) FROM job_cards WHERE contract_visit_id = ?', [$visitId]);
-            Database::exec("UPDATE contract_visits SET status = 'Done', done_date = ? WHERE visit_id = ? AND status <> 'Done'", [$done ?: date('Y-m-d'), $visitId]);
+            $n = Database::exec("UPDATE contract_visits SET status = 'Done', done_date = ? WHERE visit_id = ? AND status <> 'Done'", [$done ?: date('Y-m-d'), $visitId]);
+            if ($n) {
+                self::shiftAfterDone($visitId);
+            }
         }
+    }
+
+    /**
+     * Re-time the visits after a done visit from its done date: visit k+n is planned n intervals after it.
+     * Only visits still Planned move (those with job cards keep their date). The number of visits never changes.
+     */
+    public static function shiftAfterDone(int $visitId): int
+    {
+        $v = Database::one(
+            'SELECT v.visit_id, v.visit_no, v.done_date, v.contract_id, c.interval_months
+               FROM contract_visits v JOIN contracts c ON c.contract_id = v.contract_id WHERE v.visit_id = ?', [$visitId]);
+        if (!$v || !$v['done_date']) {
+            return 0;
+        }
+        $moved = 0;
+        foreach (Database::all("SELECT visit_id, visit_no, planned_date FROM contract_visits
+                                 WHERE contract_id = ? AND visit_no > ? AND status = 'Planned' ORDER BY visit_no", [$v['contract_id'], $v['visit_no']]) as $next) {
+            $date = self::addMonths($v['done_date'], ((int) $next['visit_no'] - (int) $v['visit_no']) * (int) $v['interval_months']);
+            if ($date !== $next['planned_date']) {
+                Database::exec('UPDATE contract_visits SET planned_date = ?, overdue_notified_at = NULL WHERE visit_id = ?', [$date, $next['visit_id']]);
+                $moved++;
+            }
+        }
+        return $moved;
     }
 
     /** Scheduler step: create job cards LEAD days before each planned visit. */

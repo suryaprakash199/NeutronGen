@@ -46,12 +46,12 @@ const CYCLE: Record<string, number> = { Yearly: 12, 'Half-yearly': 6, Quarterly:
         <a href="/contracts" class="back" (click)="$event.preventDefault(); back()"><app-icon name="chevronLeft" [size]="14" /> Back</a>
         <h1>{{ mode === 'new' ? 'New contract' : mode === 'edit' ? 'Edit ' + (old()?.contract_no ?? '') : 'Renew ' + (old()?.contract_no ?? '') }}</h1>
         <p>{{ mode === 'renew' ? 'A new contract for the next period with the same number. Change the price or frequency if needed.'
-          : 'GenTrack plans the service visits and the billing from these details.' }}</p>
+          : 'GenTrack plans the service visits and the billing from these details. When a visit is done, the next ones follow that date.' }}</p>
       </div>
     </div>
 
     @if (mode === 'edit') {
-      <div class="alert info"><app-icon name="alert" [size]="16" /> Changing the dates or frequency re-plans only the visits that have no job cards yet; done visits and invoiced or paid instalments are kept.</div>
+      <div class="alert info"><app-icon name="alert" [size]="16" /> Changing the dates or frequency re-plans only the visits that have no job cards yet (from the last visit done); done visits and invoiced or paid instalments are kept.</div>
     }
 
     <form class="layout" (ngSubmit)="save()" novalidate>

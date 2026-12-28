@@ -356,10 +356,12 @@ $mkc = function (int $customer, array $gens, string $start, int $interval, float
     return $id;
 };
 $c1 = $mkc(2, [2, 3], date('Y-m-01', strtotime('first day of -11 months')), 3, 480000, 'Quarterly', 'Annual maintenance contract – standby generators', 5);
+Database::exec("UPDATE contract_visits SET status = 'Planned', notes = NULL WHERE contract_id IN (?, ?)", [$c1, $c1]);
 $visits = Database::all('SELECT * FROM contract_visits WHERE contract_id = ? ORDER BY visit_no', [$c1]);
 foreach ($visits as $i => $v) {
     if ($i < count($visits) - 1) {
         Database::exec("UPDATE contract_visits SET status = 'Done', notes = NULL, done_date = DATE_ADD(planned_date, INTERVAL 3 DAY) WHERE visit_id = ?", [$v['visit_id']]);
+        App\Services\ContractService::shiftAfterDone((int) $v['visit_id']);   // next visits follow the real date
     } else {
         App\Services\ContractService::createVisitJobs((int) $v['visit_id'], 2);   // last visit: job cards created, not done yet (overdue)
     }
@@ -367,6 +369,8 @@ foreach ($visits as $i => $v) {
 Database::exec("UPDATE contract_billings SET status = 'Paid', invoice_ref = CONCAT('INV-', 1040 + bill_no), invoiced_at = due_date, paid_at = DATE_ADD(due_date, INTERVAL 12 DAY)
                  WHERE contract_id = ? AND bill_no < 4", [$c1]);
 $c2 = $mkc(1, [1, 9], date('Y-m-01', strtotime('first day of -5 months')), 6, 150000, 'Yearly', 'Annual maintenance contract', 4);
+Database::exec("UPDATE contract_visits SET status = 'Planned', notes = NULL WHERE contract_id = ?", [$c2]);
 Database::exec("UPDATE contract_visits SET status = 'Done', notes = NULL, done_date = DATE_ADD(planned_date, INTERVAL 1 DAY) WHERE contract_id = ? AND visit_no = 1", [$c2]);
+App\Services\ContractService::shiftAfterDone((int) Database::scalar('SELECT visit_id FROM contract_visits WHERE contract_id = ? AND visit_no = 1', [$c2]));
 Database::exec("UPDATE contract_billings SET status = 'Paid', invoice_ref = 'INV-1061', invoiced_at = due_date, paid_at = DATE_ADD(due_date, INTERVAL 20 DAY) WHERE contract_id = ?", [$c2]);
 echo "Contracts: " . Database::scalar('SELECT GROUP_CONCAT(contract_no) FROM contracts') . PHP_EOL;

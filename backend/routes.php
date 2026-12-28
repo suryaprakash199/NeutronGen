@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use App\Controllers\{ContractController, DocumentEmailController, QuotationController, SettingsController, DeliveryNoteController, AuthController, CustomerController, DailyUpdateController, DashboardController, EmployeeController, EnquiryController,
+use App\Controllers\{ContractController, ScheduleController, DocumentEmailController, QuotationController, SettingsController, DeliveryNoteController, AuthController, CustomerController, DailyUpdateController, DashboardController, EmployeeController, EnquiryController,
     GeneratorController, JobCardController, SiteController,
     NotificationController, ReminderController, ReportController, TaskController};
 use App\Core\Router;
@@ -55,6 +55,9 @@ $r->post('/api/quotations/{id}/status',       [QuotationController::class, 'setS
 $r->post('/api/quotations/{id}/revise',       [QuotationController::class, 'revise'], $managers);
 $r->post('/api/quotations/{id}/duplicate',    [QuotationController::class, 'duplicate'], $managers);
 $r->delete('/api/quotations/{id}',            [QuotationController::class, 'destroy'], $super);
+// Service calendar
+$r->get('/api/schedule',                      [ScheduleController::class, 'index'], $managers);
+
 // Annual service contracts
 $r->get('/api/contracts',                     [ContractController::class, 'index'], $managers);
 $r->get('/api/contracts/visits',              [ContractController::class, 'upcomingVisits'], $managers);

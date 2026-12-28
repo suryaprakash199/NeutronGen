@@ -48,7 +48,7 @@ type Dialog =
       @switch (d.state) {
         @case ('Expiring') { <div class="alert warn"><app-icon name="alert" [size]="16" /> This contract ends on {{ d.end_date | dt:'date' }}. Press <b>Renew for {{ nextYear() }}</b> to plan next year's visits.</div> }
         @case ('Expired') { <div class="alert danger"><app-icon name="alert" [size]="16" /> This contract ended on {{ d.end_date | dt:'date' }}. No more visits are planned. Renew it if the customer continues.</div> }
-        @case ('Renewed') { <div class="alert ok"><app-icon name="check" [size]="16" /> Renewed as <a [routerLink]="['/contracts', d.renewed_to_id]" [replaceUrl]="true"><b>{{ d.renewed_to_no }}</b></a>. Visits still planned below continue until {{ d.end_date | dt:'date' }}.</div> }
+        @case ('Renewed') { <div class="alert ok"><app-icon name="check" [size]="16" /> Renewed as <a [routerLink]="['/contracts', d.renewed_to_id]" [replaceUrl]="true"><b>{{ d.renewed_to_no }}</b></a>. Visits still planned below are still carried out.</div> }
         @case ('Cancelled') { <div class="alert warn"><app-icon name="close" [size]="16" /> This contract was cancelled. No more job cards will be created.</div> }
         @case ('Upcoming') { <div class="alert info"><app-icon name="calendar" [size]="16" /> Starts on {{ d.start_date | dt:'date' }}.</div> }
       }
@@ -62,7 +62,7 @@ type Dialog =
 
       <section class="card">
         <div class="card-head"><h2><app-icon name="calendar" [size]="18" /> Visit schedule</h2>
-          <span class="muted small">Dates stay as planned even if a visit is done late.</span></div>
+          <span class="muted small">When a visit is done, the next ones move to follow that date. <a routerLink="/schedule">Open calendar</a></span></div>
         <div class="table-wrap">
           <table class="table">
             <thead><tr><th>#</th><th>Planned</th><th>Status</th><th>Job cards</th><th>Notes</th><th></th></tr></thead>
@@ -70,7 +70,7 @@ type Dialog =
               @for (v of d.visits; track v.visit_id) {
                 <tr [class.dim]="v.status === 'Skipped'">
                   <td>{{ v.visit_no }}</td>
-                  <td class="nowrap"><b>{{ v.planned_date | dt:'date' }}</b></td>
+                  <td class="nowrap"><b>{{ v.planned_date | dt:'date' }}</b>@if (+(v.after_end ?? 0) && v.status !== 'Done') { <div class="sub warnt">after contract end</div> }</td>
                   <td class="nowrap">
                     @if (+v.overdue) { <span class="badge cv-overdue">Overdue {{ daysLate(v) }}d</span> }
                     @else { <span [class]="'badge cv-' + v.status.toLowerCase()">{{ v.status === 'Done' ? 'Done' : v.status }}</span> }
@@ -201,6 +201,7 @@ type Dialog =
     tr.dim td { color: var(--faint); }
     .jc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; font-weight: 500;
       small { width: 100%; color: var(--muted); font-weight: 400; } }
+    .warnt { color: var(--amber); font-weight: 500; }
     .notes { font-size: 12.5px; color: var(--muted); max-width: 260px; }
     td .btn + .btn { margin-left: 4px; }
     .gens { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;
