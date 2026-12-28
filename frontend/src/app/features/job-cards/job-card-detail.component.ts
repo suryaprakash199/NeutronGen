@@ -238,7 +238,7 @@ export class JobCardDetailComponent implements OnInit {
     const j = this.jc(); if (!j) return;
     if (!confirm(`Delete job card ${j.job_no} and its photos? This can't be undone.`)) return;
     this.api.deleteJobCard(j.job_card_id).subscribe({
-      next: r => { this.toast.success(r.message); this.router.navigate(['/job-cards']); },
+      next: r => { this.toast.success(r.message); this.router.navigate(['/job-cards'], { replaceUrl: true }); },
       error: e => this.toast.fromError(e),
     });
   }

@@ -163,7 +163,7 @@ export class EnquiryFormComponent implements OnInit {
     this.api.createEnquiry(body).subscribe({
       next: enq => {
         this.toast.success(`Enquiry ${enq.enquiry_code} created`);
-        this.router.navigate(['/enquiries', enq.enquiry_id]);
+        this.router.navigate(['/enquiries', enq.enquiry_id], { replaceUrl: true });
       },
       error: err => {
         this.saving.set(false);

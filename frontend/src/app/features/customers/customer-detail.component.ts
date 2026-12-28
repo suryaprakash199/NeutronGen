@@ -200,7 +200,7 @@ export class CustomerDetailComponent implements OnInit {
   protected deleteCustomer(c: Customer) {
     if (!confirm(`Delete customer "${c.customer_name}"? This can't be undone.`)) return;
     this.api.deleteCustomer(c.customer_id).subscribe({
-      next: r => { this.toast.success(r.message); this.router.navigate(['/customers']); },
+      next: r => { this.toast.success(r.message); this.router.navigate(['/customers'], { replaceUrl: true }); },
       error: e => this.toast.fromError(e),
     });
   }

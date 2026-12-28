@@ -5,6 +5,7 @@ import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { compressImage } from '../../core/image';
 import { DeliveryNote, DeliveryNoteItem, Employee } from '../../core/models';
+import { goBack } from '../../core/back';
 import { ToastService } from '../../core/toast.service';
 import { CameraCaptureComponent } from '../../shared/camera-capture.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -22,7 +23,7 @@ const UNITS = ['pcs', 'set', 'pair', 'litres', 'kg', 'metres', 'box', 'roll', 'c
     @if (dn(); as d) {
       <div class="page-head">
         <div>
-          <a routerLink="/delivery-notes" class="back"><app-icon name="chevronLeft" [size]="14" /> Delivery notes</a>
+          <a href="/delivery-notes" class="back" (click)="$event.preventDefault(); back()"><app-icon name="chevronLeft" [size]="14" /> Back</a>
           <h1>{{ d.dn_no }} <span class="badge" [class.jc-open]="d.status === 'Draft'" [class.jc-approved]="d.status === 'Delivered'">{{ d.status === 'Draft' ? 'Draft · not signed' : 'Delivered' }}</span></h1>
           <p>{{ custName(d) }}{{ d.site_name ? ' · ' + d.site_name : '' }} · {{ d.dn_date | dt:'date' }}
             @if (d.delivered_at) { · signed {{ d.delivered_at | dt }} }</p>
@@ -207,6 +208,8 @@ export class DeliveryNoteDetailComponent implements OnInit {
   });
   protected stampUrl = computed(() => this.api.dnStampUrl(Number(this.id()), this.auth.token, this.stampVer()));
 
+  back() { goBack(this.router, ['/delivery-notes']); }
+
   ngOnInit() {
     this.load();
     if (this.auth.isManager()) this.api.employees(true).subscribe(e => this.employees.set(e));
@@ -215,7 +218,7 @@ export class DeliveryNoteDetailComponent implements OnInit {
   private load() {
     this.api.deliveryNote(Number(this.id())).subscribe({
       next: d => this.apply(d),
-      error: e => { this.toast.fromError(e); this.router.navigate(['/delivery-notes']); },
+      error: e => { this.toast.fromError(e); this.router.navigate(['/delivery-notes'], { replaceUrl: true }); },
     });
   }
 

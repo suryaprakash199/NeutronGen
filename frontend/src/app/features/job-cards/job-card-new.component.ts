@@ -212,7 +212,7 @@ export class JobCardNewComponent implements OnInit {
       assigned_employee_id: this.employeeId, customer_complaint: this.complaint || null,
       enquiry_id: this.enquiryId, task_id: this.taskId,
     }).subscribe({
-      next: jc => { this.toast.success(`Job card ${jc.job_no} created`); this.router.navigate(['/job-cards', jc.job_card_id]); },
+      next: jc => { this.toast.success(`Job card ${jc.job_no} created`); this.router.navigate(['/job-cards', jc.job_card_id], { replaceUrl: true }); },
       error: e => { this.busy.set(false); this.errors.set(this.toast.fromError(e)); },
     });
   }

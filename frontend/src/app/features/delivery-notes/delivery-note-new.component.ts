@@ -6,6 +6,7 @@ import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { todayISO } from '../../core/download';
 import { DnEnquiryOption, Employee } from '../../core/models';
+import { goBack } from '../../core/back';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
 
@@ -16,7 +17,7 @@ import { IconComponent } from '../../shared/icon.component';
   imports: [FormsModule, RouterLink, IconComponent],
   template: `
     <div class="page-head">
-      <div><a routerLink="/delivery-notes" class="back"><app-icon name="chevronLeft" [size]="14" /> Delivery notes</a>
+      <div><a href="/delivery-notes" class="back" (click)="$event.preventDefault(); back()"><app-icon name="chevronLeft" [size]="14" /> Back</a>
         <h1>New delivery note</h1><p>Choose the enquiry the parts are for. You add the parts and signatures on the next page.</p></div>
     </div>
     <div class="card form-card">
@@ -51,7 +52,7 @@ import { IconComponent } from '../../shared/icon.component';
             </select></div>
         }
       </div>
-      <div class="foot"><a class="btn" routerLink="/delivery-notes">Cancel</a>
+      <div class="foot"><button type="button" class="btn" (click)="back()">Cancel</button>
         <button class="btn primary" [disabled]="busy()" (click)="create()"><app-icon name="truck" [size]="16" /> Create delivery note</button></div>
     </div>`,
   styles: `
@@ -85,6 +86,8 @@ export class DeliveryNoteNewComponent implements OnInit {
   protected vehicle = '';
   protected deliveredBy = '';
   private jobCardId: number | null = null;
+
+  back() { goBack(this.router, ['/delivery-notes']); }
 
   ngOnInit() {
     const qp = this.route.snapshot.queryParamMap;
@@ -125,7 +128,7 @@ export class DeliveryNoteNewComponent implements OnInit {
       enquiry_id: e.enquiry_id, job_card_id: this.jobCardId, dn_date: this.date, vehicle_no: this.vehicle,
       delivered_by: this.auth.isManager() ? Number(this.deliveredBy) || null : null,
     }).subscribe({
-      next: dn => { this.toast.success(`${dn.dn_no} created. Add the parts`); this.router.navigate(['/delivery-notes', dn.dn_id]); },
+      next: dn => { this.toast.success(`${dn.dn_no} created. Add the parts`); this.router.navigate(['/delivery-notes', dn.dn_id], { replaceUrl: true }); },
       error: x => { this.busy.set(false); const fe = this.toast.fromError(x); this.err.set(fe['enquiry_id'] ?? fe['job_card_id'] ?? ''); },
     });
   }
