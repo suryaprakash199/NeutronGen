@@ -12,8 +12,8 @@ use App\Core\Database;
  *    When a visit is done, the later planned visits move to follow the actual date
  *    (done 7 Jan, every 3 months -> next 7 Apr, 7 Jul …). The number of visits is kept,
  *    so the last one may fall after the contract end date.
- *  - LEAD days before a planned visit, creates a Maintenance enquiry and one Service job card per covered
- *    generator, and tells the managers (and the default engineer) — see scheduleDueVisits().
+ *  - One contract per generator. LEAD days before a planned visit, creates a Maintenance enquiry and a
+ *    Service job card for the generator, and tells the managers (and the default engineer) — see scheduleDueVisits().
  *  - A visit is Done when all its job cards are approved.
  *  - Reminds managers about overdue visits, invoices due and contracts ending in 30 days.
  */
@@ -148,9 +148,9 @@ final class ContractService
             }
             $gens = Database::all(
                 "SELECT g.generator_id, g.generator_name, g.site_id, s.site_name
-                   FROM contract_generators cg JOIN customer_generators g ON g.generator_id = cg.generator_id
+                   FROM contracts c JOIN customer_generators g ON g.generator_id = c.generator_id
                    LEFT JOIN customer_sites s ON s.site_id = g.site_id
-                  WHERE cg.contract_id = ? AND g.status <> 'Decommissioned' ORDER BY s.site_name, g.generator_name", [$v['contract_id']]);
+                  WHERE c.contract_id = ? AND g.status <> 'Decommissioned'", [$v['contract_id']]);
             $emp = $v['default_employee_id'] && Database::scalar('SELECT is_active FROM employees WHERE employee_id = ?', [$v['default_employee_id']])
                 ? (int) $v['default_employee_id'] : null;
             $label = "visit {$v['visit_no']} of {$v['visit_count']}";
@@ -166,8 +166,8 @@ final class ContractService
                 'category' => 'Maintenance',
                 'reason_for_call' => mb_substr("Contract service $label · {$v['contract_no']}", 0, 255),
                 'description' => "Scheduled service under contract {$v['contract_no']} ({$v['title']}), planned for "
-                    . date('d M Y', strtotime($v['planned_date'])) . ".\nGenerators: "
-                    . ($gens ? implode(', ', array_map(fn($g) => $g['generator_name'] . ($g['site_name'] ? " ({$g['site_name']})" : ''), $gens)) : 'none listed'),
+                    . date('d M Y', strtotime($v['planned_date'])) . ".\nGenerator: "
+                    . ($gens ? $gens[0]['generator_name'] . ($gens[0]['site_name'] ? " ({$gens[0]['site_name']})" : '') : 'decommissioned'),
                 'priority' => 'Medium',
                 'assigned_employee_id' => $emp,
                 'status' => $emp ? 'Assigned' : 'New',
@@ -196,8 +196,9 @@ final class ContractService
             Database::exec("UPDATE contract_visits SET status = 'Scheduled', enquiry_id = ?, notes = NULL WHERE visit_id = ?", [$enqId, $visitId]);
 
             $when = date('d M Y', strtotime($v['planned_date']));
-            $msg = "{$v['customer']}: $label planned for $when. "
-                . ($jobs ? count($jobs) . ' job card(s) created' . ($emp ? '.' : '; please assign an engineer.') : 'No generators are listed on the contract; add the job card by hand.');
+            $genName = $gens[0]['generator_name'] ?? 'generator';
+            $msg = "{$v['customer']} · $genName: $label planned for $when. "
+                . ($jobs ? 'Job card ' . $jobs[0]['no'] . ' created' . ($emp ? '.' : '; please assign an engineer.') : 'The generator is decommissioned, so no job card was made.');
             NotificationService::notifyManagers('Contract', "Contract service due · {$v['contract_no']}", $msg, $enqId, $byUser, "/contracts/{$v['contract_id']}");
             if ($emp && $emp !== $byUser) {
                 NotificationService::notify($emp, 'JobCard', 'Contract service · ' . ($jobs[0]['no'] ?? $code),

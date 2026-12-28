@@ -28,7 +28,7 @@ type Dialog =
         <div>
           <a href="/contracts" class="back" (click)="$event.preventDefault(); back()"><app-icon name="chevronLeft" [size]="14" /> Back</a>
           <h1>{{ d.contract_no }} <span [class]="'badge ct-' + d.state.toLowerCase()">{{ d.state === 'Expiring' ? 'Ending soon' : d.state }}</span></h1>
-          <p><a [routerLink]="['/customers', d.customer_id]">{{ d.customer }}</a> · {{ d.title }} · {{ d.start_date | dt:'date' }} – {{ d.end_date | dt:'date' }}
+          <p><a [routerLink]="['/customers', d.customer_id]">{{ d.customer }}</a> · <a [routerLink]="['/generators', d.generator_id]"><b>{{ d.generator_name }}</b></a> · {{ d.start_date | dt:'date' }} – {{ d.end_date | dt:'date' }}
             @if (d.renewed_from_id) { · renewal of <a [routerLink]="['/contracts', d.renewed_from_id]" [replaceUrl]="true">{{ d.renewed_from_no }}</a> }</p>
         </div>
         <div class="actions">
@@ -79,7 +79,7 @@ type Dialog =
                   <td>
                     @for (j of v.job_cards; track j.job_card_id) {
                       <a class="jc" [routerLink]="['/job-cards', j.job_card_id]">{{ j.job_no }} <span [class]="'badge jc-' + j.status.toLowerCase().replace(' ', '-')">{{ j.status }}</span>
-                        <small>{{ j.generator_name }}{{ j.engineer ? ' · ' + j.engineer : ' · no engineer yet' }}</small></a>
+                        <small>{{ j.engineer ? j.engineer : 'no engineer yet' }}</small></a>
                     } @empty {
                       @if (v.status === 'Planned') { <span class="muted small">Created {{ createOn(v) | dt:'date' }}</span> } @else { <span class="muted">–</span> }
                     }
@@ -128,13 +128,14 @@ type Dialog =
           </div>
         </section>
         <section class="card">
-          <div class="card-head"><h2><app-icon name="generator" [size]="18" /> Generators covered</h2></div>
-          <ul class="gens">
-            @for (g of coveredGens(); track g.generator_id) {
-              <li><a [routerLink]="['/generators', g.generator_id]"><b>{{ g.generator_name }}</b></a>
-                <span>{{ g.site_name }}{{ g.kva_rating ? ' · ' + (+g.kva_rating) + ' kVA' : '' }}{{ g.brand ? ' · ' + g.brand : '' }}</span></li>
-            }
-          </ul>
+          <div class="card-head"><h2><app-icon name="generator" [size]="18" /> Generator</h2></div>
+          <a class="gencard" [routerLink]="['/generators', d.generator_id]">
+            <b>{{ d.generator_name }}</b>
+            <span>{{ d.site_name || 'No site' }}{{ d.kva_rating ? ' · ' + (+d.kva_rating) + ' kVA' : '' }}{{ d.brand ? ' · ' + d.brand : '' }}{{ d.model ? ' ' + d.model : '' }}</span>
+            @if (d.serial_number) { <span>Serial {{ d.serial_number }}</span> }
+            @if (d.generator_status && d.generator_status !== 'Active') { <span class="warnt">{{ d.generator_status }}</span> }
+          </a>
+          <p class="small muted">{{ d.title }}</p>
           @if (d.notes) { <h3 class="nh">Notes</h3><p class="pre">{{ d.notes }}</p> }
           @if (d.has_document && d.status !== 'Cancelled') {
             <p class="small muted docline">Signed contract: {{ d.document_name }} ·
@@ -204,6 +205,8 @@ type Dialog =
     .warnt { color: var(--amber); font-weight: 500; }
     .notes { font-size: 12.5px; color: var(--muted); max-width: 260px; }
     td .btn + .btn { margin-left: 4px; }
+    .gencard { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; text-decoration: none; color: var(--text);
+      span { font-size: 12px; color: var(--muted); } &:hover { background: var(--green-50); text-decoration: none; } }
     .gens { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;
       li { display: flex; flex-direction: column; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; }
       span { font-size: 12px; color: var(--muted); } }
@@ -227,7 +230,6 @@ export class ContractDetailComponent implements OnInit {
   protected today = new Date().toISOString().slice(0, 10);
   protected dd = { date: '', notes: '', ref: '' };
 
-  protected coveredGens = computed(() => (this.c()?.generators ?? []).filter(g => +g.covered));
   protected paid = computed(() => (this.c()?.billings ?? []).filter(b => b.status === 'Paid').reduce((s, b) => s + +b.amount, 0));
   protected dueNow = computed(() => (this.c()?.billings ?? []).filter(b => b.status !== 'Paid' && b.due_date <= this.today).reduce((s, b) => s + +b.amount, 0));
   protected canRenew = computed(() => { const d = this.c(); return !!d && d.status === 'Active' && !d.renewed_to_id; });

@@ -123,7 +123,7 @@
         <ul class="list cvs">
           @for (v of contractVisits(); track v.visit_id) {
             <li class="appt" (click)="go(['/contracts', v.contract_id])">
-              <div class="appt-top"><b>{{ v.customer }}</b>
+              <div class="appt-top"><b>{{ v.customer }} · {{ v.generator_name }}</b>
                 @if (+v.overdue) { <span class="badge cv-overdue">Overdue</span> } @else { <span [class]="'badge cv-' + v.status.toLowerCase()">{{ v.status === 'Scheduled' ? 'Job cards made' : 'Planned' }}</span> }</div>
               <span class="appt-time"><app-icon name="calendar" [size]="14" /> {{ v.planned_date | dt:'date' }} <i>·</i> visit {{ v.visit_no }} of {{ v.visit_count }} <i>·</i> {{ v.contract_no }}</span>
             </li>

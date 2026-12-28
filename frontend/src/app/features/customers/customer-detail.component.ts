@@ -121,11 +121,12 @@ import { AuthService } from '../../core/auth.service';
           @if (contracts().length) {
             <div class="table-wrap">
               <table class="table">
-                <thead><tr><th>Contract</th><th>Period</th><th>Visits</th><th>Next visit</th><th>Status</th></tr></thead>
+                <thead><tr><th>Contract</th><th>Generator</th><th>Period</th><th>Visits</th><th>Next visit</th><th>Status</th></tr></thead>
                 <tbody>
                   @for (k of contracts(); track k.contract_id) {
                     <tr class="clickable" (click)="router.navigate(['/contracts', k.contract_id])">
                       <td class="nowrap"><b>{{ k.contract_no }}</b><div class="sub">{{ k.title }}</div></td>
+                      <td>{{ k.generator_name }}<div class="sub">every {{ +k.interval_months === 1 ? 'month' : k.interval_months + ' months' }}</div></td>
                       <td class="nowrap">{{ k.start_date | dt:'date' }} – {{ k.end_date | dt:'date' }}</td>
                       <td class="nowrap">{{ k.visits_done }} / {{ k.visit_count }} done</td>
                       <td class="nowrap">@if (+k.overdue_visits > 0) { <span class="badge cv-overdue">{{ k.overdue_visits }} overdue</span> } @else { {{ k.next_visit ? (k.next_visit | dt:'date') : '–' }} }</td>
@@ -135,7 +136,7 @@ import { AuthService } from '../../core/auth.service';
                 </tbody>
               </table>
             </div>
-          } @else { <p class="muted small">No annual service contract yet.</p> }
+          } @else { <p class="muted small">No annual service contract yet. Each generator gets its own contract.</p> }
         </div>
       }
 

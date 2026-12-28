@@ -57,7 +57,7 @@ Photos are **files**, not database rows: they are saved under `backend/storage/`
 
 ### Annual service contracts (migration 010)
 `contracts`: `contract_no` UNIQUE (`NEK/AMC/001/2027`) from `contract_seq` + `contract_year` (UNIQUE together; a renewal keeps the seq), FK customer (restrict), `title`, `start_date`, `end_date`, `interval_months`, `lead_days`, `currency`, `contract_value`, `vat_mode`, `billing_cycle`, `status` (Active/Cancelled/Renewed; Upcoming/Expiring/Expired are worked out from the dates), `default_employee_id`, `notes`, signed `document_*` (file in storage), `renewed_from_id`, `renewal_notified_at`, `cancelled_at`, `created_by`.
-`contract_generators`: generators covered (contract_id, generator_id).
+`contracts.generator_id` (migration 011): the one generator a contract covers (FK restrict). Migration 011 replaced the earlier `contract_generators` table: a contract that covered several generators keeps the first, and the others are listed in its notes.
 `contract_visits`: `visit_no`, `planned_date` (follows the last done visit), `status` Planned → Scheduled (enquiry + job cards made) → Done / Skipped, `enquiry_id`, `done_date`, `notes`, `overdue_notified_at`.
 `contract_billings`: `bill_no`, `due_date`, `amount`, `status` Due/Invoiced/Paid, `invoice_ref`, `invoiced_at`, `paid_at`, `notified_at`.
 `job_cards.contract_visit_id` links a job card to its visit. Notification type `Contract` added.

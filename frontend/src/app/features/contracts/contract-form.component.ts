@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, debounceTime, of, switchMap } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { goBack } from '../../core/back';
-import { Contract, Customer, Employee, Generator } from '../../core/models';
+import { Contract, ContractSummary, Customer, Employee, Generator } from '../../core/models';
 import { money } from '../../core/money';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
@@ -79,6 +79,28 @@ const CYCLE: Record<string, number> = { Yearly: 12, 'Half-yearly': 6, Quarterly:
           </div>
         </section>
 
+        <section class="card" id="err-generator_id">
+          <div class="card-head"><h2><app-icon name="generator" [size]="18" /> Generator</h2>
+            <span class="muted small">One generator per contract</span></div>
+          @if (!customer()) { <p class="muted">Choose the customer first.</p> }
+          @else if (!gens().length) { <p class="muted">This customer has no generators yet. <a [routerLink]="['/customers', customer()!.customer_id]">Add them on the customer page</a>, then come back.</p> }
+          @else {
+            <div class="gens" role="radiogroup" aria-label="Generator">
+              @for (g of gens(); track g.generator_id) {
+                <label class="gen" [class.on]="generatorId() === g.generator_id" [class.taken]="takenBy(g.generator_id)">
+                  <input type="radio" name="gen" [checked]="generatorId() === g.generator_id" (change)="pickGen(g.generator_id)"
+                    [disabled]="mode !== 'new' || !!takenBy(g.generator_id)" />
+                  <div><b>{{ g.generator_name }}</b><span>{{ g.detail }}</span>
+                    @if (takenBy(g.generator_id); as t) { <span class="tk">Has contract {{ t }}</span> }</div>
+                  @if (g.status !== 'Active') { <em>{{ g.status }}</em> }
+                </label>
+              }
+            </div>
+            <p class="hint">@if (mode === 'new') { Each visit makes one job card for this generator. Use <b>Save and add another generator</b> for the customer’s other generators. } @else { The generator of a contract does not change; make a new contract for another generator. }</p>
+          }
+          @if (errors()['generator_id']) { <span class="error">{{ errors()['generator_id'] }}</span> }
+        </section>
+
         <section class="card">
           <div class="card-head"><h2><app-icon name="calendar" [size]="18" /> Period and services</h2></div>
           <div class="form-grid">
@@ -112,25 +134,6 @@ const CYCLE: Record<string, number> = { Yearly: 12, 'Half-yearly': 6, Quarterly:
           }
         </section>
 
-        <section class="card" id="err-generator_ids">
-          <div class="card-head"><h2><app-icon name="generator" [size]="18" /> Generators covered</h2>
-            @if (gens().length > 1) { <button type="button" class="btn ghost sm" (click)="toggleAll()">{{ covered().size === gens().length ? 'Untick all' : 'Tick all' }}</button> }</div>
-          @if (!customer()) { <p class="muted">Choose the customer first.</p> }
-          @else if (!gens().length) { <p class="muted">This customer has no generators yet. <a [routerLink]="['/customers', customer()!.customer_id]">Add them on the customer page</a>, then come back.</p> }
-          @else {
-            <div class="gens">
-              @for (g of gens(); track g.generator_id) {
-                <label class="gen" [class.on]="covered().has(g.generator_id)">
-                  <input type="checkbox" [checked]="covered().has(g.generator_id)" (change)="toggle(g.generator_id)" />
-                  <div><b>{{ g.generator_name }}</b><span>{{ g.detail }}</span></div>
-                  @if (g.status !== 'Active') { <em>{{ g.status }}</em> }
-                </label>
-              }
-            </div>
-            <p class="hint">At each visit, one job card is made for every ticked generator.</p>
-          }
-          @if (errors()['generator_ids']) { <span class="error">{{ errors()['generator_ids'] }}</span> }
-        </section>
       </div>
 
       <div class="col">
@@ -170,6 +173,7 @@ const CYCLE: Record<string, number> = { Yearly: 12, 'Half-yearly': 6, Quarterly:
 
         <div class="foot">
           <button type="button" class="btn" (click)="back()">Cancel</button>
+          @if (mode === 'new') { <button type="button" class="btn" (click)="save(true)" [disabled]="busy()">Save and add another generator</button> }
           <button class="btn primary" type="submit" [disabled]="busy()"><app-icon name="check" [size]="16" />
             {{ busy() ? 'Saving…' : mode === 'renew' ? 'Renew contract' : mode === 'edit' ? 'Save changes' : 'Create contract' }}</button>
         </div>
@@ -191,6 +195,8 @@ const CYCLE: Record<string, number> = { Yearly: 12, 'Half-yearly': 6, Quarterly:
       span.past { color: var(--faint); text-decoration: line-through; } i { color: var(--faint); font-style: normal; margin: 0 4px; } }
     .warnline { color: var(--amber); }
     .gens { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+    .gen.taken { opacity: .6; cursor: not-allowed; }
+    .tk { color: var(--amber) !important; font-weight: 500; }
     .gen { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 11px; cursor: pointer; background: #fff;
       div { display: flex; flex-direction: column; min-width: 0; flex: 1; } span { font-size: 12px; color: var(--muted); }
       em { font-style: normal; font-size: 11px; color: var(--amber); }
@@ -211,7 +217,8 @@ export class ContractFormComponent implements OnInit {
   protected old = signal<Contract | null>(null);
   protected customer = signal<Customer | null>(null);
   protected gens = signal<GenOption[]>([]);
-  protected covered = signal<Set<number>>(new Set());
+  protected generatorId = signal<number | null>(null);
+  protected others = signal<ContractSummary[]>([]);
   protected employees = signal<Employee[]>([]);
   protected results = signal<Customer[]>([]);
   protected errors = signal<Record<string, string>>({});
@@ -266,7 +273,7 @@ export class ContractFormComponent implements OnInit {
         } else {
           this.f.start_date = c.start_date; this.f.end_date = c.end_date; this.endTouched = true;
         }
-        this.covered.set(new Set(c.generators.filter(g => +g.covered).map(g => g.generator_id)));
+        this.generatorId.set(c.generator_id);
         this.pickCustomer(c.customer_id, true);
         this.recalc();
       },
@@ -288,17 +295,32 @@ export class ContractFormComponent implements OnInit {
         detail: [g.site_id ? sites.get(g.site_id) : null, g.kva_rating ? `${+g.kva_rating} kVA` : null, g.brand].filter(Boolean).join(' · '),
       }));
       this.gens.set(list);
-      if (!keepCovered) this.covered.set(new Set(list.filter(g => g.status !== 'Decommissioned').map(g => g.generator_id)));
+      this.api.contracts({ customer_id: customerId, page_size: 100 }).subscribe(r => {
+        this.others.set(r.data);
+        if (!keepCovered) {
+          const free = list.filter(g => g.status !== 'Decommissioned' && !this.takenBy(g.generator_id));
+          this.generatorId.set(free.length === 1 ? free[0].generator_id : null);
+        }
+      });
     });
   }
 
-  resetCustomer() { this.customer.set(null); this.gens.set([]); this.covered.set(new Set()); }
+  resetCustomer() { this.customer.set(null); this.gens.set([]); this.generatorId.set(null); this.others.set([]); }
 
-  toggle(id: number) {
-    const s = new Set(this.covered()); if (s.has(id)) s.delete(id); else s.add(id); this.covered.set(s);
-    this.errors.update(e => { const { generator_ids, ...rest } = e; return rest; });
+  pickGen(id: number) {
+    this.generatorId.set(id);
+    this.errors.update(e => { const { generator_id, ...rest } = e; return rest; });
   }
-  toggleAll() { this.covered.set(this.covered().size === this.gens().length ? new Set() : new Set(this.gens().map(g => g.generator_id))); }
+
+  /** Contract number if this generator already has another contract overlapping the chosen period */
+  takenBy(genId: number): string | null {
+    this.tick();
+    const mine = this.old()?.contract_id;
+    const hit = this.others().find(c => c.generator_id === genId && c.status !== 'Cancelled' && c.contract_id !== mine
+      && (this.mode !== 'renew' || c.contract_id !== mine)
+      && c.start_date <= (this.f.end_date || '9999') && c.end_date >= (this.f.start_date || '0000'));
+    return hit ? hit.contract_no : null;
+  }
 
   startChanged() {
     if (!this.endTouched && this.f.start_date) this.f.end_date = minusDay(addMonths(this.f.start_date, 12));
@@ -313,9 +335,14 @@ export class ContractFormComponent implements OnInit {
     this.file = file;
   }
 
-  save() {
+  save(another = false) {
     if (!this.customer()) { this.errors.set({ customer_id: 'Select a customer' }); return; }
-    const body = { ...this.f, customer_id: this.customer()!.customer_id, generator_ids: [...this.covered()] };
+    if (!this.generatorId()) {
+      this.errors.set({ generator_id: 'Choose the generator for this contract' });
+      document.getElementById('err-generator_id')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const body = { ...this.f, customer_id: this.customer()!.customer_id, generator_id: this.generatorId() };
     this.busy.set(true); this.errors.set({});
     const old = this.old();
     const req = this.mode === 'edit' ? this.api.saveContract(old!.contract_id, body)
@@ -324,6 +351,13 @@ export class ContractFormComponent implements OnInit {
       next: c => {
         const done = () => {
           this.busy.set(false);
+          if (another) {
+            this.toast.success(`Contract ${c.contract_no} created for ${c.generator_name}. Now choose the next generator.`);
+            this.file = null; this.generatorId.set(null);
+            this.pickCustomer(this.customer()!.customer_id, true);
+            document.querySelector('.content, main')?.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
           this.toast.success(this.mode === 'renew' ? `Renewed as ${c.contract_no}` : this.mode === 'edit' ? 'Contract saved' : `Contract ${c.contract_no} created`);
           this.router.navigate(['/contracts', c.contract_id], { replaceUrl: true });
         };

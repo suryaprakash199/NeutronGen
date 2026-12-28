@@ -11,7 +11,6 @@ USE neutrongen;
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS contract_billings;
 DROP TABLE IF EXISTS contract_visits;
-DROP TABLE IF EXISTS contract_generators;
 DROP TABLE IF EXISTS contracts;
 DROP TABLE IF EXISTS document_emails;
 DROP TABLE IF EXISTS quotation_items;
@@ -660,6 +659,7 @@ CREATE TABLE IF NOT EXISTS contracts (
   contract_seq         INT UNSIGNED  NOT NULL,
   contract_year        SMALLINT UNSIGNED NOT NULL,
   customer_id          INT UNSIGNED  NOT NULL,
+  generator_id         INT UNSIGNED  NULL,
   title                VARCHAR(150)  NOT NULL DEFAULT 'Annual maintenance contract',
   start_date           DATE          NOT NULL,
   end_date             DATE          NOT NULL,
@@ -684,21 +684,14 @@ CREATE TABLE IF NOT EXISTS contracts (
   CONSTRAINT uq_contract_no UNIQUE (contract_no),
   CONSTRAINT uq_contract_seq_year UNIQUE (contract_seq, contract_year),
   CONSTRAINT fk_ct_customer FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_ct_generator FOREIGN KEY (generator_id) REFERENCES customer_generators(generator_id) ON DELETE RESTRICT,
   CONSTRAINT fk_ct_employee FOREIGN KEY (default_employee_id) REFERENCES employees(employee_id) ON DELETE SET NULL,
   CONSTRAINT fk_ct_renewed_from FOREIGN KEY (renewed_from_id) REFERENCES contracts(contract_id) ON DELETE SET NULL,
   CONSTRAINT fk_ct_created FOREIGN KEY (created_by) REFERENCES employees(employee_id) ON DELETE SET NULL,
   INDEX ix_ct_customer (customer_id),
+  INDEX ix_ct_generator (generator_id),
   INDEX ix_ct_end (end_date),
   INDEX ix_ct_status (status)
-) ENGINE=InnoDB;
-
--- Generators the contract covers (one job card per generator at each visit)
-CREATE TABLE IF NOT EXISTS contract_generators (
-  contract_id    INT UNSIGNED NOT NULL,
-  generator_id   INT UNSIGNED NOT NULL,
-  PRIMARY KEY (contract_id, generator_id),
-  CONSTRAINT fk_ctg_contract FOREIGN KEY (contract_id) REFERENCES contracts(contract_id) ON DELETE CASCADE,
-  CONSTRAINT fk_ctg_generator FOREIGN KEY (generator_id) REFERENCES customer_generators(generator_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Planned service visits. Planned -> Scheduled (enquiry + job cards created) -> Done | Skipped
@@ -762,4 +755,5 @@ INSERT INTO schema_migrations (filename) VALUES
   ('007_delivery_notes.sql'),
   ('008_quotations.sql'),
   ('009_document_emails.sql'),
-  ('010_service_contracts.sql');
+  ('010_service_contracts.sql'),
+  ('011_contract_per_generator.sql');

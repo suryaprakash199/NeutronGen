@@ -31,16 +31,17 @@ import { DtPipe } from '../../shared/pipes';
     <div class="card">
       <div class="filters">
         <div class="search"><app-icon name="search" [size]="16" />
-          <input class="input" placeholder="Contract no., customer or title" [(ngModel)]="f.search" (ngModelChange)="search$.next($event)" /></div>
+          <input class="input" placeholder="Contract no., customer or generator" [(ngModel)]="f.search" (ngModelChange)="search$.next($event)" /></div>
       </div>
       <div class="table-wrap">
         <table class="table">
-          <thead><tr><th>Contract</th><th>Customer</th><th>Period</th><th>Visits</th><th>Next visit</th><th class="r">Value</th><th>Status</th></tr></thead>
+          <thead><tr><th>Contract</th><th>Customer</th><th>Generator</th><th>Period</th><th>Visits</th><th>Next visit</th><th class="r">Value</th><th>Status</th></tr></thead>
           <tbody>
             @for (c of page()?.data ?? []; track c.contract_id) {
               <tr class="clickable" (click)="router.navigate(['/contracts', c.contract_id])">
                 <td class="nowrap"><div class="primary-cell">{{ c.contract_no }}</div><div class="sub">{{ c.title }}</div></td>
-                <td>{{ c.customer }}<div class="sub">{{ c.generator_count }} generator{{ +c.generator_count === 1 ? '' : 's' }}</div></td>
+                <td>{{ c.customer }}</td>
+                <td>{{ c.generator_name }}<div class="sub">{{ c.site_name }}{{ c.kva_rating ? ' · ' + (+c.kva_rating) + ' kVA' : '' }}</div></td>
                 <td class="nowrap">{{ c.start_date | dt:'date' }}<div class="sub">to {{ c.end_date | dt:'date' }}</div></td>
                 <td class="nowrap">{{ c.visits_done }} / {{ c.visit_count }} done<div class="sub">every {{ every(c) }}</div></td>
                 <td class="nowrap">
@@ -52,7 +53,7 @@ import { DtPipe } from '../../shared/pipes';
                 <td><span [class]="'badge ct-' + c.state.toLowerCase()">{{ stateLabel(c.state) }}</span></td>
               </tr>
             } @empty {
-              <tr><td colspan="7"><div class="empty"><app-icon name="repeat" [size]="32" />{{ loading() ? 'Loading…' : 'No contracts here yet.' }}</div></td></tr>
+              <tr><td colspan="8"><div class="empty"><app-icon name="repeat" [size]="32" />{{ loading() ? 'Loading…' : 'No contracts here yet.' }}</div></td></tr>
             }
           </tbody>
         </table>
