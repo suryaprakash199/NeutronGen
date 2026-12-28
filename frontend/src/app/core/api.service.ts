@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   AppNotification, Customer, DailyUpdate, DailyUpdatePage, Dashboard, Employee, EmployeeProfile, Enquiry, Generator, GeneratorPage,
-  DeliveryNote, DeliveryNotePage, DnEnquiryOption, HistoryEntry, JobCard, JobCardPage, JobCardPhoto, JobCardTemplate, Paged, Reminder, Report, Site, Task,
+  Quotation, QuotationPage, QuotationSettings, DeliveryNote, DeliveryNotePage, DnEnquiryOption, HistoryEntry, JobCard, JobCardPage, JobCardPhoto, JobCardTemplate, Paged, Reminder, Report, Site, Task,
 } from './models';
 
 type Query = Record<string, string | number | boolean | null | undefined>;
@@ -46,6 +46,24 @@ export class ApiService {
   deleteSite(id: number) { return this.http.delete<{ message: string }>(`${this.base}/sites/${id}`); }
 
   // Job cards
+  // Quotations
+  quotations(q: Query) { return this.http.get<QuotationPage>(`${this.base}/quotations`, { params: this.params(q) }); }
+  quotation(id: number) { return this.http.get<Quotation>(`${this.base}/quotations/${id}`); }
+  createQuotation(body: Record<string, unknown>) { return this.http.post<Quotation>(`${this.base}/quotations`, body); }
+  saveQuotation(id: number, body: Record<string, unknown>) { return this.http.put<Quotation>(`${this.base}/quotations/${id}`, body); }
+  quotationStatus(id: number, status: string, note = '') { return this.http.post<Quotation>(`${this.base}/quotations/${id}/status`, { status, note }); }
+  reviseQuotation(id: number) { return this.http.post<Quotation>(`${this.base}/quotations/${id}/revise`, {}); }
+  duplicateQuotation(id: number) { return this.http.post<Quotation>(`${this.base}/quotations/${id}/duplicate`, {}); }
+  deleteQuotation(id: number) { return this.http.delete<{ message: string }>(`${this.base}/quotations/${id}`); }
+  quotationSettings() { return this.http.get<QuotationSettings>(`${this.base}/settings/quotations`); }
+  saveQuotationSettings(body: Record<string, unknown>) { return this.http.put<QuotationSettings>(`${this.base}/settings/quotations`, body); }
+  uploadQuotationImage(kind: 'signature' | 'stamp', file: Blob) {
+    const fd = new FormData(); fd.append('photo', file, kind + '.png');
+    return this.http.post<QuotationSettings>(`${this.base}/settings/quotations/${kind}`, fd);
+  }
+  deleteQuotationImage(kind: 'signature' | 'stamp') { return this.http.delete<QuotationSettings>(`${this.base}/settings/quotations/${kind}`); }
+  quotationImageUrl(kind: 'signature' | 'stamp', token: string | null, v = '') { return `${this.base}/settings/quotations/${kind}?token=${token ?? ''}${v ? '&v=' + v : ''}`; }
+
   // Delivery notes
   deliveryNotes(q: Query) { return this.http.get<DeliveryNotePage>(`${this.base}/delivery-notes`, { params: this.params(q) }); }
   deliveryNote(id: number) { return this.http.get<DeliveryNote>(`${this.base}/delivery-notes/${id}`); }

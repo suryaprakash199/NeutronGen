@@ -1,0 +1,106 @@
+<div class="toolbar no-print">
+  <b>Quotation print preview</b>
+  <span>Use <b>Print → Save as PDF</b> to email it to the customer.</span>
+  <button (click)="print()">🖨 Print / Save as PDF</button>
+  <button class="ghost" (click)="close()">Close</button>
+</div>
+
+@if (error()) { <p class="err no-print">{{ error() }}</p> }
+
+@if (q(); as d) {
+  <section class="sheet flow">
+    <ng-container *ngTemplateOutlet="letterhead" />
+    <div class="body">
+      <div class="top">
+        <div class="to">
+          @for (l of lines(d.to_block); track $index) { <div>{{ l }}</div> }
+        </div>
+        <div class="title">QUOTATION</div>
+        <div class="ref"><b>{{ d.quote_no }}</b><span>{{ longDate(d.quote_date) }}</span></div>
+      </div>
+      @if (d.attn_name || d.attn_email || d.attn_phone) {
+        <div class="attn">
+          @if (d.attn_name) { <div><b class="u">Kind Attn:</b>&nbsp;<b>{{ d.attn_name }}</b></div> }
+          @if (d.attn_email) { <div><b>Email</b> : <a [href]="'mailto:' + d.attn_email">{{ d.attn_email }}</a></div> }
+          @if (d.attn_phone) { <div><b>Contact</b> : {{ d.attn_phone }}</div> }
+        </div>
+      }
+      <p class="dear">{{ d.salutation }},</p>
+      <p class="subject"><b>Subject: {{ d.subject }}</b></p>
+
+      <table class="items">
+        <thead><tr><th class="n">No.</th><th>Description</th><th class="q">Qty</th><th class="p">Unit Price</th><th class="t">Total</th></tr></thead>
+        <tbody>
+          @for (it of d.items ?? []; track it.item_id) {
+            <tr><td class="n">{{ $index + 1 }}</td><td>{{ it.description }}</td><td class="q">{{ qty(it.quantity, it.unit) }}</td>
+              <td class="p">{{ money(it.unit_price) }}</td><td class="t">{{ money(it.line_total) }}</td></tr>
+          }
+        </tbody>
+        <tbody class="sum">
+          @if (d.vat_mode === 'Added') {
+            <tr><td colspan="4" class="lbl">Subtotal</td><td class="t">{{ money(d.subtotal) }}</td></tr>
+            <tr><td colspan="4" class="lbl">VAT {{ +d.vat_rate }}%</td><td class="t">{{ money(d.vat_amount) }}</td></tr>
+            <tr class="grand"><td colspan="4" class="lbl">Total in {{ cur(d) }}</td><td class="t">{{ money(d.total) }}</td></tr>
+          } @else {
+            <tr class="grand"><td colspan="4" class="lbl">Total in {{ cur(d) }}</td><td class="t">{{ money(d.total) }}<br />+VAT</td></tr>
+          }
+        </tbody>
+      </table>
+
+      @if (d.notes) {
+        <h4>{{ d.notes_title }}:</h4>
+        <ul class="ticks">@for (l of lines(d.notes); track $index) { <li>{{ l }}</li> }</ul>
+      }
+      @for (sec of sections(d); track sec.title) {
+        <h4 class="u">{{ sec.title }}</h4>
+        <ul>@for (l of sec.lines; track $index) { <li>{{ l }}</li> }</ul>
+      }
+      @if (d.closing) { <p class="closing">{{ d.closing }}</p> }
+
+      <div class="sign">
+        <p>Yours faithfully,<br />For: Neutron Energy Kenya Ltd</p>
+        <div class="sigline">
+          @if (showSeal(d) && d.has_signature) { <img class="sig" [src]="img('signature')" alt="Signature" /> }
+          @if (showSeal(d) && d.has_stamp) { <img class="stamp" [src]="img('stamp')" alt="Company stamp" /> }
+        </div>
+        <p><b>{{ d.signatory_name }}</b><br /><b class="u">{{ d.signatory_title }}</b></p>
+      </div>
+      @if (d.status === 'Draft') { <p class="draft">DRAFT · not yet sent</p> }
+      @if (d.status === 'Superseded') { <p class="draft">SUPERSEDED · replaced by a newer revision</p> }
+    </div>
+    <ng-container *ngTemplateOutlet="footer" />
+  </section>
+} @else if (!error()) {
+  <p class="no-print loading">Loading quotation…</p>
+}
+
+<!-- ======================= Letterhead (header / footer) ======================= -->
+<ng-template #letterhead>
+  <header class="lh">
+    <svg class="corner tl" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 0 H300 C200 10 80 70 0 200 Z" fill="#b5251c" />
+      <path d="M300 0 C200 10 80 70 0 200" fill="none" stroke="#f2b8a8" stroke-width="5" />
+    </svg>
+    <div class="lh-right">
+      <div class="lh-name"><img src="nek-logo.svg" alt="" class="lh-logo" /><span><b>N</b>eutron <b>E</b>nergy <b>K</b>enya Ltd.</span></div>
+      <div class="lh-addr">
+        Gdn 20, Omega Business Park, Babadogo<br />
+        P.O. Box 205 - 00623 Nairobi, Kenya<br />
+        Contact No.: +254 722 402 550 / +254 797 300 003<br />
+        Email: kumar&#64;nek.co.ke / p.kumar&#64;nek.co.ke<br />
+        accounts&#64;nek.co.ke
+      </div>
+    </div>
+  </header>
+</ng-template>
+<ng-template #footer>
+  <footer class="lf">
+    <svg class="corner bl" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 0 C70 80 170 110 300 120 H0 Z" fill="#b5251c" /><path d="M0 0 C70 80 170 110 300 120" fill="none" stroke="#f2b8a8" stroke-width="5" />
+    </svg>
+    <svg class="corner br" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M300 0 C230 80 130 110 0 120 H300 Z" fill="#b5251c" /><path d="M300 0 C230 80 130 110 0 120" fill="none" stroke="#f2b8a8" stroke-width="5" />
+    </svg>
+    <div class="lf-text"><b>Generator Sales, Services and Spares</b><a href="https://www.nek.co.ke" target="_blank" rel="noopener">www.nek.co.ke</a></div>
+  </footer>
+</ng-template>

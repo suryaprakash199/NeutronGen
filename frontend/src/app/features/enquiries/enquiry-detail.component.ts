@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, si
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
+import { money } from '../../core/money';
 import { AuthService } from '../../core/auth.service';
 import { toLocalInput } from '../../core/download';
 import { CATEGORIES, EDITABLE_STATUSES, Employee, Enquiry, PRIORITIES, Task } from '../../core/models';
@@ -21,6 +22,7 @@ type ModalKind = 'edit' | 'task' | 'progress' | 'complete' | 'close' | 'reopen' 
   styleUrl: './enquiry-detail.component.scss',
 })
 export class EnquiryDetailComponent implements OnInit {
+  protected money = money;
   /** Route param bound via withComponentInputBinding() */
   readonly id = input.required<string>();
 

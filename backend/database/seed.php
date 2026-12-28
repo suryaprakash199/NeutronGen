@@ -20,7 +20,7 @@ if (\App\Core\Env::get('APP_ENV', 'development') === 'production' && !in_array('
 }
 
 $pdo = Database::pdo();
-foreach (['delivery_note_items', 'delivery_notes', 'daily_update_replies', 'daily_updates', 'job_card_photos', 'job_cards', 'customer_generators', 'customer_sites', 'notifications', 'reminders', 'enquiry_history', 'tasks', 'enquiries', 'customers', 'auth_tokens', 'employees'] as $t) {
+foreach (['quotation_items', 'quotations', 'delivery_note_items', 'delivery_notes', 'daily_update_replies', 'daily_updates', 'job_card_photos', 'job_cards', 'customer_generators', 'customer_sites', 'notifications', 'reminders', 'enquiry_history', 'tasks', 'enquiries', 'customers', 'auth_tokens', 'employees'] as $t) {
     $pdo->exec("DELETE FROM $t");
     $pdo->exec("ALTER TABLE $t AUTO_INCREMENT = 1");
 }
@@ -302,4 +302,40 @@ if ($enqForDn) {
     };
     $mk($enqForDn, 'Delivered', 5, [['Oil filter', '2654407', 1, 'pcs'], ['Engine oil 15W-40', null, 18, 'litres'], ['Fuel filter', '26560201', 2, 'pcs']], 'Site supervisor');
     $mk($enqForDn, 'Draft', 5, [['Battery 12V 100Ah', null, 1, 'pcs']], null);
+}
+
+// Reset quotation settings to their defaults
+Database::exec("DELETE FROM app_settings WHERE setting_key IN ('quote_signature_path','quote_stamp_path')");
+Database::exec("UPDATE app_settings SET setting_value = '1' WHERE setting_key = 'quote_start_seq'");
+Database::exec("UPDATE app_settings SET setting_value = '' WHERE setting_key IN ('quote_delivery','quote_exclusions')");
+
+// ---- Quotations: a sent overhaul quotation with one revision in draft, and an accepted one ----
+$qe = Database::one("SELECT e.enquiry_id, e.customer_id, e.site_id, e.generator_id FROM enquiries e WHERE e.category IN ('Repair','Maintenance') ORDER BY e.enquiry_id LIMIT 1");
+if ($qe) {
+    $mkq = function (array $e, int $seq, int $rev, string $status, string $subject, array $lines, ?int $parent = null) {
+        $id = Database::insert('quotations', [
+            'quote_year' => (int) date('Y'), 'quote_seq' => $seq, 'revision' => $rev, 'quote_no' => App\Controllers\QuotationController::formatNo((int) date('Y'), $seq, $rev),
+            'parent_id' => $parent, 'enquiry_id' => $e['enquiry_id'], 'customer_id' => $e['customer_id'], 'site_id' => $e['site_id'], 'generator_id' => $e['generator_id'],
+            'quote_date' => date('Y-m-d', strtotime('-' . (3 - $rev) . ' days')), 'status' => $status, 'currency' => 'KES', 'vat_mode' => 'Excluded',
+            'to_block' => "Lakeview Hotel\nOginga Odinga St\nKisumu, Kenya", 'attn_name' => 'Peter Omondi', 'attn_email' => 'accounts@lakeviewhotel.co.ke',
+            'salutation' => 'Dear Sir', 'subject' => $subject,
+            'payment_terms' => "80% along with order\n20% immediately on completion of work",
+            'validity' => 'Our offer is valid for 30 days from the date of our offer and thereafter subject to our written confirmation',
+            'closing' => 'Thanking you in advance and assuring of our best services always.', 'signatory_name' => 'M. Kumar', 'signatory_title' => 'Managing Director',
+            'sent_at' => $status !== 'Draft' ? date('Y-m-d H:i:s') : null, 'created_by' => 2,
+        ]);
+        $sub = 0;
+        foreach ($lines as $i => [$d, $q, $u, $p]) {
+            $t = ($q ?? 1) * $p; $sub += $t;
+            Database::insert('quotation_items', ['quotation_id' => $id, 'line_no' => $i + 1, 'description' => $d, 'quantity' => $q, 'unit' => $u, 'unit_price' => $p, 'line_total' => $t]);
+        }
+        Database::exec('UPDATE quotations SET subtotal = ?, total = ? WHERE quotation_id = ?', [$sub, $sub, $id]);
+        return $id;
+    };
+    $overhaul = [['Top overhaul gasket kit complete', 1, null, 24000], ['Bottom overhaul gasket kit complete', 1, null, 25500], ['Piston rings complete set std', 1, 'set', 42500],
+        ['Fan belt and alternator belt', 1, 'set', 3250], ['Air filter', 1, 'pc', 5650], ['Oil filter', 1, 'pc', 1950], ['Fuel filter', 1, 'pc', 2150],
+        ['Engine oil', 10, 'Lts', 700], ['Engine coolant', 10, 'Lts', 400], ['Labour for the above', null, null, 45000]];
+    $q1 = $mkq($qe, 1, 0, 'Sent', 'Overhaul of 60KVA Perkins Generator', $overhaul);
+    $mkq($qe, 1, 1, 'Draft', 'Overhaul of 60KVA Perkins Generator', array_slice($overhaul, 3), $q1);
+    $mkq($qe, 2, 0, 'Accepted', 'Service of 60KVA Perkins Generator', [['Oil filter', 1, 'pc', 1950], ['Engine oil', 10, 'Lts', 700], ['Labour', null, null, 8000]]);
 }

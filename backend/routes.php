@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use App\Controllers\{DeliveryNoteController, AuthController, CustomerController, DailyUpdateController, DashboardController, EmployeeController, EnquiryController,
+use App\Controllers\{QuotationController, SettingsController, DeliveryNoteController, AuthController, CustomerController, DailyUpdateController, DashboardController, EmployeeController, EnquiryController,
     GeneratorController, JobCardController, SiteController,
     NotificationController, ReminderController, ReportController, TaskController};
 use App\Core\Router;
@@ -42,6 +42,23 @@ $r->put('/api/sites/{id}',     [SiteController::class, 'update']);
 $r->delete('/api/sites/{id}',  [SiteController::class, 'destroy'], $super);
 
 // Job cards
+// Quotations (Managers, Admin, Super Admin). Several per enquiry; revisions R1, R2 ...
+$r->get('/api/quotations',                    [QuotationController::class, 'index'], $managers);
+$r->get('/api/quotations/{id}',               [QuotationController::class, 'show'], $managers);
+$r->post('/api/quotations',                   [QuotationController::class, 'store'], $managers);
+$r->put('/api/quotations/{id}',               [QuotationController::class, 'update'], $managers);
+$r->post('/api/quotations/{id}/status',       [QuotationController::class, 'setStatus'], $managers);
+$r->post('/api/quotations/{id}/revise',       [QuotationController::class, 'revise'], $managers);
+$r->post('/api/quotations/{id}/duplicate',    [QuotationController::class, 'duplicate'], $managers);
+$r->delete('/api/quotations/{id}',            [QuotationController::class, 'destroy'], $super);
+$r->get('/api/settings/quotations',           [SettingsController::class, 'quotations'], $managers);
+$r->put('/api/settings/quotations',           [SettingsController::class, 'saveQuotations'], $super);
+foreach (['signature', 'stamp'] as $kind) {
+    $r->get("/api/settings/quotations/$kind",    [SettingsController::class, 'image'], $managers);
+    $r->post("/api/settings/quotations/$kind",   [SettingsController::class, 'uploadImage'], $super);
+    $r->delete("/api/settings/quotations/$kind", [SettingsController::class, 'deleteImage'], $super);
+}
+
 // Delivery notes (parts handed to the customer; Draft -> Delivered after both signatures)
 $r->get('/api/delivery-notes/enquiry-options',     [DeliveryNoteController::class, 'enquiryOptions']);
 $r->get('/api/delivery-notes',                     [DeliveryNoteController::class, 'index']);

@@ -11,6 +11,7 @@
     </div>
     <div class="actions">
       <button class="btn" (click)="print()"><app-icon name="printer" [size]="16" /> Print / PDF</button>
+      @if (j.enquiry_id && auth.isManager()) { <a class="btn" routerLink="/quotations/new" [queryParams]="{ enquiry: j.enquiry_id, job_card: j.job_card_id }"><app-icon name="quote" [size]="16" /> Quotation</a> }
       @if (j.enquiry_id) { <a class="btn" routerLink="/delivery-notes/new" [queryParams]="{ enquiry: j.enquiry_id, job_card: j.job_card_id }"><app-icon name="truck" [size]="16" /> Delivery note</a> }
       @if (auth.isManager() && j.status === 'Completed') {
         <button class="btn" (click)="review('return')"><app-icon name="refresh" [size]="16" /> Return for correction</button>

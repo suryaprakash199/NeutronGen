@@ -4,6 +4,7 @@ import { inject } from '@angular/core';
 
 /** Stroke icons (24x24 grid). Usage: <app-icon name="phone" [size]="18" /> */
 const ICONS: Record<string, string> = {
+  quote: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h4"/><path d="M17.5 13.5v5M15.5 15h3a1 1 0 0 1 0 2h-2a1 1 0 0 0 0 2h3" stroke-width="1.4"/>',
   truck: '<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
   clipboard: '<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 11h6M9 15h6M9 19h3"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',

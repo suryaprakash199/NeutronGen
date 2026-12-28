@@ -87,6 +87,9 @@ final class Database
     public static function transaction(callable $fn): mixed
     {
         $pdo = self::pdo();
+        if ($pdo->inTransaction()) {
+            return $fn(); // nested call: run inside the outer transaction
+        }
         $pdo->beginTransaction();
         try {
             $result = $fn();
