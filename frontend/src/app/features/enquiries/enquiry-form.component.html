@@ -52,11 +52,35 @@
           }
         }
       } @else {
+        <div class="type-pick" role="radiogroup" aria-label="Customer type">
+          @for (t of customerTypes; track t.value) {
+            <button type="button" role="radio" [attr.aria-checked]="customer.customer_type === t.value" [class.on]="customer.customer_type === t.value"
+              (click)="customer.customer_type = t.value; clearError('customer_name'); clearError('company_name')">
+              <app-icon [name]="t.value === 'Company' ? 'generator' : 'user'" [size]="17" />
+              <span><b>{{ t.label }}</b><small>{{ t.hint }}</small></span>
+            </button>
+          }
+        </div>
         <div class="form-grid">
+          @if (customer.customer_type === 'Company') {
+            <div class="field">
+              <label>Company name <span class="req">*</span></label>
+              <input class="input" name="co" [(ngModel)]="customer.company_name" (input)="clearError('company_name')" [class.invalid]="errors()['company_name']" />
+              @if (errors()['company_name']) { <span class="error">{{ errors()['company_name'] }}</span> }
+            </div>
+            <div class="field"><label>Contact person</label><input class="input" name="cn" [(ngModel)]="customer.customer_name" placeholder="Optional" /></div>
+          } @else {
+            <div class="field">
+              <label>Name of client <span class="req">*</span></label>
+              <input class="input" name="cn" [(ngModel)]="customer.customer_name" (input)="clearError('customer_name')" [class.invalid]="errors()['customer_name']" />
+              @if (errors()['customer_name']) { <span class="error">{{ errors()['customer_name'] }}</span> }
+            </div>
+          }
           <div class="field">
-            <label>Customer name <span class="req">*</span></label>
-            <input class="input" name="cn" [(ngModel)]="customer.customer_name" (input)="clearError('customer_name')" [class.invalid]="errors()['customer_name']" />
-            @if (errors()['customer_name']) { <span class="error">{{ errors()['customer_name'] }}</span> }
+            <label>{{ customer.customer_type === 'Company' ? 'KRA PIN' : 'KRA / iTax PIN' }} <span class="req">*</span></label>
+            <input class="input mono" name="kra" [(ngModel)]="customer.kra_pin" maxlength="20" (input)="clearError('kra_pin')" (blur)="customer.kra_pin = kra(customer.kra_pin)"
+              [class.invalid]="errors()['kra_pin']" [placeholder]="customer.customer_type === 'Company' ? 'P051234567X' : 'A012345678Z'" />
+            @if (errors()['kra_pin']) { <span class="error">{{ errors()['kra_pin'] }}</span> }
           </div>
           <div class="field">
             <label>Phone number <span class="req">*</span></label>
@@ -69,7 +93,6 @@
               <span><b>{{ m.customer_name }}</b> is already registered with this number.
                 <a href="" (click)="$event.preventDefault(); useMatch()">Use the existing customer</a> to avoid a duplicate.</span></div>
           }
-          <div class="field"><label>Company name</label><input class="input" name="co" [(ngModel)]="customer.company_name" /></div>
           <div class="field">
             <label>Email</label>
             <input class="input" type="email" name="em" [(ngModel)]="customer.email" (input)="clearError('email')" [class.invalid]="errors()['email']" />
@@ -77,6 +100,13 @@
           </div>
           <div class="field"><label>Location</label><input class="input" name="lo" [(ngModel)]="customer.location" placeholder="Town / area" /></div>
           <div class="field"><label>Address</label><input class="input" name="ad" [(ngModel)]="customer.address" /></div>
+          <div class="field"><label>Contact person for payment</label><input class="input" name="pcn" [(ngModel)]="customer.payment_contact_name" /></div>
+          <div class="field">
+            <label>Payment contact phone</label>
+            <input class="input" name="pcp" [(ngModel)]="customer.payment_contact_phone" (input)="clearError('payment_contact_phone')" [class.invalid]="errors()['payment_contact_phone']" placeholder="+254 7xx xxx xxx" />
+            @if (errors()['payment_contact_phone']) { <span class="error">{{ errors()['payment_contact_phone'] }}</span> }
+          </div>
+          <div class="field full"><label>Location to collect payment</label><input class="input" name="pl" [(ngModel)]="customer.payment_location" placeholder="e.g. Head office accounts, Mombasa Rd" /></div>
         </div>
       }
     </section>

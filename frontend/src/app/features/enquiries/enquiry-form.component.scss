@@ -26,3 +26,11 @@
   input { display: none; }
   &.on { opacity: 1; border-color: currentColor; } }
 .submit { display: flex; justify-content: flex-end; gap: 8px; }
+
+.type-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;
+  button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 14px; border-radius: 12px; border: 1.5px solid var(--border-strong);
+    background: #fff; cursor: pointer; font: inherit; color: var(--text);
+    span { display: flex; flex-direction: column; line-height: 1.25; } small { color: var(--muted); font-size: 12px; } }
+  button.on { border-color: var(--primary); background: var(--green-50); color: var(--green-800); }
+  @media (max-width: 560px) { grid-template-columns: 1fr; } }
+.mono { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: .04em; text-transform: uppercase; }

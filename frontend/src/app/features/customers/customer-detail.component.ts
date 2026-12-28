@@ -22,8 +22,10 @@ import { AuthService } from '../../core/auth.service';
       <div class="page-head">
         <div>
           <a routerLink="/customers" class="back"><app-icon name="chevronLeft" [size]="14" /> Customers</a>
-          <h1>{{ c.customer_name }}</h1>
-          <p>{{ c.company_name || 'Individual customer' }} · customer since {{ c.created_at | dt:'date' }}</p>
+          <h1>{{ c.customer_type === 'Company' ? (c.company_name || c.customer_name) : c.customer_name }}
+            <span class="ctype" [class.co]="c.customer_type === 'Company'">{{ c.customer_type === 'Company' ? 'Type B · Company' : 'Type A · Private' }}</span></h1>
+          <p>@if (c.customer_type === 'Company' && c.customer_name !== c.company_name) { Contact: {{ c.customer_name }} · }
+            KRA PIN <b class="mono">{{ c.kra_pin || 'not set' }}</b> · customer since {{ c.created_at | dt:'date' }}</p>
         </div>
         <div class="actions">
           @if (auth.canEdit(c.created_by)) { <button class="btn" (click)="editing.set(true)"><app-icon name="edit" [size]="16" /> Edit</button> }
@@ -40,6 +42,15 @@ import { AuthService } from '../../core/auth.service';
             <dt>Email</dt><dd>@if (c.email) { <a [href]="'mailto:' + c.email">{{ c.email }}</a> } @else { — }</dd>
             <dt>Location</dt><dd>{{ c.location || '—' }}</dd>
             <dt>Address</dt><dd>{{ c.address || '—' }}</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Payment</h2></div>
+          <dl class="dl">
+            <dt>KRA PIN</dt><dd class="mono">{{ c.kra_pin || '—' }}</dd>
+            <dt>Contact person</dt><dd>{{ c.payment_contact_name || '—' }}</dd>
+            <dt>Phone</dt><dd>@if (c.payment_contact_phone) { <a [href]="'tel:' + c.payment_contact_phone">{{ c.payment_contact_phone }}</a> } @else { — }</dd>
+            <dt>Collect at</dt><dd>{{ c.payment_location || '—' }}</dd>
           </dl>
         </div>
         <div class="card stats">
@@ -65,6 +76,10 @@ import { AuthService } from '../../core/auth.service';
                     <b>{{ s.site_name }}</b>
                     <div class="muted small">{{ siteAddress(s) }}
                       @if (s.contact_person || s.contact_phone) { · {{ s.contact_person }} @if (s.contact_phone) { <a [href]="'tel:' + s.contact_phone">{{ s.contact_phone }}</a> } }</div>
+                    @if (s.payment_contact_name || s.payment_contact_phone || s.payment_location) {
+                      <div class="pay small"><app-icon name="download" [size]="12" /> Payment for this site:
+                        {{ s.payment_contact_name }}@if (s.payment_contact_phone) { · <a [href]="'tel:' + s.payment_contact_phone">{{ s.payment_contact_phone }}</a> }@if (s.payment_location) { · collect at {{ s.payment_location }} }</div>
+                    }
                   </div>
                 </div>
                 <div class="site-actions">
@@ -132,7 +147,8 @@ import { AuthService } from '../../core/auth.service';
     } @else { <div class="spinner"></div> }`,
   styles: `
     .back { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; margin-bottom: 6px; color: var(--muted); }
-    .top { grid-template-columns: 1.4fr 1fr; margin-bottom: 16px; }
+    .top { grid-template-columns: 1.2fr 1.2fr 1fr; margin-bottom: 16px; }
+    @media (max-width: 1200px) { .top { grid-template-columns: 1fr 1fr; } .top .stats { grid-column: 1 / -1; } }
     @media (max-width: 860px) { .top { grid-template-columns: 1fr; } }
     .gens { margin-bottom: 16px; }
     .sites { display: flex; flex-direction: column; gap: 14px; }
@@ -149,6 +165,10 @@ import { AuthService } from '../../core/auth.service';
     .gen-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; b { font-size: 14.5px; } }
     .pns { display: flex; flex-wrap: wrap; gap: 6px; span { font-size: 11.5px; color: var(--muted); background: var(--green-50); border: 1px solid #D3EBE8; border-radius: 7px; padding: 2px 7px; }
       b { font-family: ui-monospace, Consolas, monospace; color: var(--green-900); font-weight: 600; } }
+    .ctype { font-size: 12px; font-weight: 600; vertical-align: middle; margin-left: 8px; padding: 3px 10px; border-radius: 99px; background: var(--gray-bg); color: var(--gray); }
+    .ctype.co { background: var(--green-100); color: var(--green-700); }
+    .mono { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: .03em; }
+    .pay { margin-top: 3px; color: var(--green-700); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; align-items: center;
       b { display: block; font-size: 30px; font-weight: 600; color: var(--green-800); } span { font-size: 12px; color: var(--muted); } }`,
 })

@@ -17,6 +17,10 @@ final class SiteController
         'contact_person' => 'string|max:120',
         'contact_phone'  => 'phone|max:30',
         'notes'          => 'string',
+        // Optional: payment contact / collection place for this site (empty = same as the customer)
+        'payment_contact_name'  => 'string|max:120',
+        'payment_contact_phone' => 'phone|max:30',
+        'payment_location'      => 'string|max:255',
     ];
 
     private const SELECT = "SELECT s.*, c.customer_name, c.company_name, c.phone_number AS customer_phone,
@@ -94,8 +98,10 @@ final class SiteController
             [$data['customer_id'], $data['site_name'], $exceptId])) {
             throw new HttpException(409, 'This customer already has a site with that name', ['site_name' => 'Site name already used for this customer']);
         }
-        if (!empty($data['contact_phone'])) {
-            $data['contact_phone'] = CustomerController::normalisePhone((string) $data['contact_phone']);
+        foreach (['contact_phone', 'payment_contact_phone'] as $k) {
+            if (!empty($data[$k])) {
+                $data[$k] = CustomerController::normalisePhone((string) $data[$k]);
+            }
         }
         return $data;
     }

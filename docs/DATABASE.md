@@ -47,3 +47,6 @@ Photos are **files**, not database rows: they are saved under `backend/storage/`
 
 ### Roles and record owners (migration 005)
 `employees.role` is `Super Admin`, `Admin`, `Manager` or `Employee` (005 turns existing `Admin` into `Super Admin` and `Staff` into `Employee`). `customers.created_by` and `customer_sites.created_by` record who created the row (existing rows stay NULL, which means only the Super Admin may change them). `enquiries`, `tasks`, `customer_generators` and `job_cards` already had `created_by`. The API uses these columns for the "edit only your own records" rule.
+
+### Customer type, KRA PIN and payment (migration 006)
+`customers.customer_type` (`Private`/`Company`, existing rows: Company when `company_name` is filled), `kra_pin` (indexed), `payment_contact_name`, `payment_contact_phone`, `payment_location`. `customer_sites` gets the same three payment columns; empty means "same as the customer".

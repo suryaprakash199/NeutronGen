@@ -60,6 +60,8 @@ Roles: `Super Admin`, `Admin`, `Manager`, `Employee`.
 | PUT | `/sites/{id}` | same fields |
 | DELETE | `/sites/{id}` | **Admin/Manager**. **409** if the site still has generators |
 
+Customers: `customer_type*` (`Private`/`Company`), `customer_name` (required for Private; for Company it defaults to the company name), `company_name` (required for Company), `kra_pin*` (normalised to upper case without spaces; must match `^[A-Z][0-9]{9}[A-Z]$`), `phone_number*`, `email`, `location`, `address`, `payment_contact_name`, `payment_contact_phone`, `payment_location`. The same fields apply to a new customer sent with `POST /enquiries`. Sites also accept `payment_contact_name`, `payment_contact_phone`, `payment_location`. `GET /customers?search=` also matches the KRA PIN.
+
 Generators now need `site_id*` (the site decides the customer) and accept `year_of_manufacture`. `GET /customers/{id}` returns `sites[]`, each with its `generators[]`. Enquiries accept optional `site_id` and `generator_id`.
 
 ## Job cards

@@ -29,9 +29,14 @@ export interface Employee extends User {
 export interface Customer {
   created_by?: number | null;
   customer_id: number;
+  customer_type?: 'Private' | 'Company';
   customer_name: string;
   company_name?: string | null;
+  kra_pin?: string | null;
   phone_number: string;
+  payment_contact_name?: string | null;
+  payment_contact_phone?: string | null;
+  payment_location?: string | null;
   email?: string | null;
   location?: string | null;
   address?: string | null;
@@ -274,6 +279,9 @@ export interface Site {
   contact_person?: string | null;
   contact_phone?: string | null;
   notes?: string | null;
+  payment_contact_name?: string | null;
+  payment_contact_phone?: string | null;
+  payment_location?: string | null;
   generator_count?: number;
   generators?: Generator[];
   customer_name?: string;

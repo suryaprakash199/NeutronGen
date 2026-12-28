@@ -21,15 +21,18 @@ import { CustomerFormComponent } from './customer-form.component';
     <div class="card">
       <div class="filters">
         <div class="search"><app-icon name="search" [size]="16" />
-          <input class="input" placeholder="Search by name, phone, company or email" [(ngModel)]="search" (ngModelChange)="search$.next($event)" /></div>
+          <input class="input" placeholder="Search by name, phone, company, email or KRA PIN" [(ngModel)]="search" (ngModelChange)="search$.next($event)" /></div>
       </div>
       <div class="table-wrap">
         <table class="table">
-          <thead><tr><th>Customer</th><th>Phone</th><th>Email</th><th>Location</th><th>Enquiries</th><th>Last enquiry</th><th>Registered</th></tr></thead>
+          <thead><tr><th>Customer</th><th>Type</th><th>KRA PIN</th><th>Phone</th><th>Email</th><th>Location</th><th>Enquiries</th><th>Last enquiry</th><th>Registered</th></tr></thead>
           <tbody>
             @for (c of rows(); track c.customer_id) {
               <tr class="clickable" (click)="router.navigate(['/customers', c.customer_id])">
-                <td><div class="primary-cell">{{ c.customer_name }}</div><div class="sub">{{ c.company_name || '—' }}</div></td>
+                <td><div class="primary-cell">{{ c.customer_type === 'Company' ? (c.company_name || c.customer_name) : c.customer_name }}</div>
+                  <div class="sub">{{ c.customer_type === 'Company' ? (c.customer_name !== c.company_name ? c.customer_name : 'Company') : 'Private client' }}</div></td>
+                <td><span class="badge plain" [class.s-assigned]="c.customer_type === 'Company'" [class.s-closed]="c.customer_type !== 'Company'">{{ c.customer_type === 'Company' ? 'B · Company' : 'A · Private' }}</span></td>
+                <td class="nowrap mono">{{ c.kra_pin || '—' }}</td>
                 <td class="nowrap mono">{{ c.phone_number }}</td>
                 <td>{{ c.email || '—' }}</td>
                 <td>{{ c.location || '—' }}</td>
@@ -38,7 +41,7 @@ import { CustomerFormComponent } from './customer-form.component';
                 <td class="nowrap">{{ c.created_at | dt:'date' }}</td>
               </tr>
             } @empty {
-              <tr><td colspan="7"><div class="empty"><app-icon name="users" [size]="32" />{{ loading() ? 'Loading…' : 'No customers found.' }}</div></td></tr>
+              <tr><td colspan="9"><div class="empty"><app-icon name="users" [size]="32" />{{ loading() ? 'Loading…' : 'No customers found.' }}</div></td></tr>
             }
           </tbody>
         </table>
@@ -56,6 +59,7 @@ import { CustomerFormComponent } from './customer-form.component';
       <app-customer-form (saved)="onSaved($event)" (cancelled)="showForm.set(false)"
         (useExisting)="router.navigate(['/customers', $event.customer_id])" />
     }`,
+  styles: `.mono { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 12.5px; letter-spacing: .03em; }`,
 })
 export class CustomerListComponent implements OnInit {
   private api = inject(ApiService);
