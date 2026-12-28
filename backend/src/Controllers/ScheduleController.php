@@ -28,11 +28,12 @@ final class ScheduleController
         if (in_array('visit', $types, true)) {
             $rows = Database::all(
                 "SELECT v.visit_id, v.visit_no, v.planned_date, v.done_date, v.status, v.enquiry_id, c.contract_id, c.contract_no, c.end_date,
-                        COALESCE(cu.company_name, cu.customer_name) AS customer,
+                        COALESCE(cu.company_name, cu.customer_name) AS customer, g.generator_name,
                         (SELECT COUNT(*) FROM contract_visits x WHERE x.contract_id = c.contract_id) AS visit_count,
                         (SELECT GROUP_CONCAT(DISTINCT e.full_name SEPARATOR ', ') FROM job_cards j JOIN employees e ON e.employee_id = j.assigned_employee_id
                           WHERE j.contract_visit_id = v.visit_id) AS engineers
                    FROM contract_visits v JOIN contracts c ON c.contract_id = v.contract_id JOIN customers cu ON cu.customer_id = c.customer_id
+                   LEFT JOIN customer_generators g ON g.generator_id = c.generator_id
                   WHERE v.status <> 'Skipped' AND c.status <> 'Cancelled'
                     AND COALESCE(IF(v.status = 'Done', v.done_date, NULL), v.planned_date) BETWEEN :f AND :t",
                 ['f' => $from, 't' => $to]);
@@ -43,7 +44,7 @@ final class ScheduleController
                 $events[] = [
                     'type' => 'visit', 'id' => (int) $r['visit_id'],
                     'date' => $done && $r['done_date'] ? $r['done_date'] : $r['planned_date'], 'time' => null,
-                    'title' => $r['customer'] . ' · ' . $r['visit_no'] . '/' . $r['visit_count'],
+                    'title' => $r['customer'] . ' · ' . ($r['generator_name'] ?? 'generator') . ' · ' . $r['visit_no'] . '/' . $r['visit_count'],
                     'sub' => $r['contract_no'] . ($done ? ' · done' : ' · planned ' . date('d M', strtotime($r['planned_date'])))
                         . ($r['engineers'] ? ' · ' . $r['engineers'] : '')
                         . (!$done && $r['planned_date'] > $r['end_date'] ? ' · after contract end' : ''),

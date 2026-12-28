@@ -597,7 +597,14 @@ export interface ContractSummary {
   default_employee_name?: string | null;
   notes?: string | null;
   document_name?: string | null;
-  generator_count: number | string;
+  generator_id: number;
+  generator_name: string;
+  generator_status?: string;
+  brand?: string | null;
+  model?: string | null;
+  kva_rating?: number | string | null;
+  serial_number?: string | null;
+  site_name?: string | null;
   visit_count: number | string;
   visits_done: number | string;
   next_visit?: string | null;
@@ -608,10 +615,6 @@ export interface ContractSummary {
   renewed_to_no?: string | null;
   created_by_name?: string | null;
   created_at: string;
-}
-export interface ContractGenerator {
-  generator_id: number; generator_name: string; brand?: string | null; model?: string | null; kva_rating?: number | string | null;
-  serial_number?: string | null; status: string; site_name?: string | null; covered: number | string | boolean;
 }
 export interface ContractVisitJob { job_card_id: number; job_no: string; status: string; job_date: string; generator_name: string; engineer?: string | null; }
 export interface ContractVisit {
@@ -625,7 +628,6 @@ export interface ContractBilling {
   invoice_ref?: string | null; invoiced_at?: string | null; paid_at?: string | null;
 }
 export interface Contract extends ContractSummary {
-  generators: ContractGenerator[];
   visits: ContractVisit[];
   billings: ContractBilling[];
   has_document: boolean;
@@ -633,7 +635,7 @@ export interface Contract extends ContractSummary {
 export interface ContractPage extends Paged<ContractSummary> { counts: { label: string; value: number | string }[]; }
 export interface UpcomingVisit {
   visit_id: number; visit_no: number; planned_date: string; status: string; enquiry_id?: number | null;
-  contract_id: number; contract_no: string; customer: string; visit_count: number | string; overdue: number | string;
+  contract_id: number; contract_no: string; customer: string; generator_name?: string | null; visit_count: number | string; overdue: number | string;
 }
 
 // ---- Schedule calendar ----

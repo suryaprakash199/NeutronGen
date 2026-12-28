@@ -20,7 +20,7 @@ if (\App\Core\Env::get('APP_ENV', 'development') === 'production' && !in_array('
 }
 
 $pdo = Database::pdo();
-foreach (['contract_billings', 'contract_visits', 'contract_generators', 'contracts', 'document_emails', 'quotation_items', 'quotations', 'delivery_note_items', 'delivery_notes', 'daily_update_replies', 'daily_updates', 'job_card_photos', 'job_cards', 'customer_generators', 'customer_sites', 'notifications', 'reminders', 'enquiry_history', 'tasks', 'enquiries', 'customers', 'auth_tokens', 'employees'] as $t) {
+foreach (['contract_billings', 'contract_visits', 'contracts', 'document_emails', 'quotation_items', 'quotations', 'delivery_note_items', 'delivery_notes', 'daily_update_replies', 'daily_updates', 'job_card_photos', 'job_cards', 'customer_generators', 'customer_sites', 'notifications', 'reminders', 'enquiry_history', 'tasks', 'enquiries', 'customers', 'auth_tokens', 'employees'] as $t) {
     $pdo->exec("DELETE FROM $t");
     $pdo->exec("ALTER TABLE $t AUTO_INCREMENT = 1");
 }
@@ -341,21 +341,18 @@ if ($qe) {
 }
 
 // ---- Annual service contracts: one ending soon (quarterly, last visit overdue), one half-yearly ----
-$mkc = function (int $customer, array $gens, string $start, int $interval, float $value, string $cycle, string $title, ?int $engineer) {
+$mkc = function (int $customer, int $gen, string $start, int $interval, float $value, string $cycle, string $title, ?int $engineer) {
     $seq = (int) Database::scalar('SELECT COALESCE(MAX(contract_seq), 0) + 1 FROM contracts');
     $year = (int) substr($start, 0, 4);
     $id = Database::insert('contracts', ['contract_no' => App\Controllers\ContractController::number($seq, $year), 'contract_seq' => $seq, 'contract_year' => $year,
-        'customer_id' => $customer, 'title' => $title, 'start_date' => $start, 'end_date' => App\Services\ContractService::defaultEnd($start),
+        'customer_id' => $customer, 'generator_id' => $gen, 'title' => $title, 'start_date' => $start, 'end_date' => App\Services\ContractService::defaultEnd($start),
         'interval_months' => $interval, 'contract_value' => $value, 'billing_cycle' => $cycle, 'default_employee_id' => $engineer, 'created_by' => 2,
         'created_at' => $start . ' 09:00:00']);
-    foreach ($gens as $g) {
-        Database::exec('INSERT INTO contract_generators (contract_id, generator_id) VALUES (?, ?)', [$id, $g]);
-    }
     App\Services\ContractService::planVisits($id);
     App\Services\ContractService::planBillings($id);
     return $id;
 };
-$c1 = $mkc(2, [2, 3], date('Y-m-01', strtotime('first day of -11 months')), 3, 480000, 'Quarterly', 'Annual maintenance contract – standby generators', 5);
+$c1 = $mkc(2, 2, date('Y-m-01', strtotime('first day of -11 months')), 3, 300000, 'Quarterly', 'Annual maintenance contract', 5);
 Database::exec("UPDATE contract_visits SET status = 'Planned', notes = NULL WHERE contract_id IN (?, ?)", [$c1, $c1]);
 $visits = Database::all('SELECT * FROM contract_visits WHERE contract_id = ? ORDER BY visit_no', [$c1]);
 foreach ($visits as $i => $v) {
@@ -368,9 +365,15 @@ foreach ($visits as $i => $v) {
 }
 Database::exec("UPDATE contract_billings SET status = 'Paid', invoice_ref = CONCAT('INV-', 1040 + bill_no), invoiced_at = due_date, paid_at = DATE_ADD(due_date, INTERVAL 12 DAY)
                  WHERE contract_id = ? AND bill_no < 4", [$c1]);
-$c2 = $mkc(1, [1, 9], date('Y-m-01', strtotime('first day of -5 months')), 6, 150000, 'Yearly', 'Annual maintenance contract', 4);
+$c2 = $mkc(1, 1, date('Y-m-01', strtotime('first day of -5 months')), 6, 150000, 'Yearly', 'Annual maintenance contract', 4);
 Database::exec("UPDATE contract_visits SET status = 'Planned', notes = NULL WHERE contract_id = ?", [$c2]);
 Database::exec("UPDATE contract_visits SET status = 'Done', notes = NULL, done_date = DATE_ADD(planned_date, INTERVAL 1 DAY) WHERE contract_id = ? AND visit_no = 1", [$c2]);
 App\Services\ContractService::shiftAfterDone((int) Database::scalar('SELECT visit_id FROM contract_visits WHERE contract_id = ? AND visit_no = 1', [$c2]));
 Database::exec("UPDATE contract_billings SET status = 'Paid', invoice_ref = 'INV-1061', invoiced_at = due_date, paid_at = DATE_ADD(due_date, INTERVAL 20 DAY) WHERE contract_id = ?", [$c2]);
+// Sunrise Hospital's second generator: its own contract, serviced every 6 months
+$c3 = $mkc(2, 3, date('Y-m-01', strtotime('first day of -8 months')), 6, 180000, 'Half-yearly', 'Annual maintenance contract', 3);
+Database::exec("UPDATE contract_visits SET status = 'Planned', notes = NULL WHERE contract_id = ?", [$c3]);
+Database::exec("UPDATE contract_visits SET status = 'Done', done_date = DATE_ADD(planned_date, INTERVAL 5 DAY) WHERE contract_id = ? AND visit_no = 1", [$c3]);
+App\Services\ContractService::shiftAfterDone((int) Database::scalar('SELECT visit_id FROM contract_visits WHERE contract_id = ? AND visit_no = 1', [$c3]));
+Database::exec("UPDATE contract_billings SET status = 'Paid', invoice_ref = 'INV-1050', invoiced_at = due_date, paid_at = DATE_ADD(due_date, INTERVAL 9 DAY) WHERE contract_id = ? AND bill_no = 1", [$c3]);
 echo "Contracts: " . Database::scalar('SELECT GROUP_CONCAT(contract_no) FROM contracts') . PHP_EOL;

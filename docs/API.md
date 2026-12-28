@@ -101,16 +101,16 @@ Generators now need `site_id*` (the site decides the customer) and accept `year_
 ## Annual service contracts (Admin/Manager/Super Admin)
 | Method | Path | Notes |
 |--------|------|-------|
-| GET | `/contracts` | `state` (Current, Upcoming, Active, Expiring, Expired, Renewed, Cancelled), `search`, `customer_id`, `page`. Returns `{ data, total, counts }` |
+| GET | `/contracts` | `state` (Current, Upcoming, Active, Expiring, Expired, Renewed, Cancelled), `search`, `customer_id`, `generator_id`, `page`. Returns `{ data, total, counts }` |
 | GET | `/contracts/visits` | `days` (default 30): overdue and upcoming visits, for the dashboard |
-| GET | `/contracts/{id}` | contract with `generators` (all of the customer's, `covered` flag), `visits` (with `job_cards`), `billings`, `has_document` |
-| POST | `/contracts` | `customer_id`*, `start_date`*, `end_date` (default one year), `interval_months`* (1–12), `lead_days` (default 7), `contract_value`*, `currency`, `vat_mode` (Excluded/Included), `billing_cycle` (Yearly/Half-yearly/Quarterly/Monthly), `default_employee_id`, `title`, `notes`, `generator_ids`* |
+| GET | `/contracts/{id}` | contract with its generator (`generator_id`, `generator_name`, `site_name` …), `visits` (with `job_cards`), `billings`, `has_document` |
+| POST | `/contracts` | `customer_id`*, `start_date`*, `end_date` (default one year), `interval_months`* (1–12), `lead_days` (default 7), `contract_value`*, `currency`, `vat_mode` (Excluded/Included), `billing_cycle` (Yearly/Half-yearly/Quarterly/Monthly), `default_employee_id`, `title`, `notes`, `generator_id`* (one generator per contract; 422 if it already has a contract overlapping the period) |
 | PUT | `/contracts/{id}` | same body; re-plans visits without job cards and instalments not invoiced |
 | POST | `/contracts/{id}/renew` | same body; new contract with the same number and the new year (`NEK/AMC/001/2028`); the old one becomes Renewed |
 | POST | `/contracts/{id}/cancel` | `reason`; planned visits are skipped |
 | DELETE | `/contracts/{id}` | Super Admin only |
 | GET / POST / DELETE | `/contracts/{id}/document` | signed contract (multipart `file`: PDF/JPG/PNG/WebP, max 10 MB; GET accepts `?token=`) |
-| POST | `/contract-visits/{id}/create-jobs` | create the Maintenance enquiry and one Service job card per covered generator now |
+| POST | `/contract-visits/{id}/create-jobs` | create the Maintenance enquiry and the Service job card for the contract's generator now |
 | POST | `/contract-visits/{id}/status` | `status` Done (`done_date`) / Skipped (`notes` required) / Planned (undo) |
 | PUT | `/contract-billings/{id}` | `status` Due/Invoiced/Paid, `invoice_ref`, `invoiced_at`, `paid_at` |
 

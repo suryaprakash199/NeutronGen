@@ -7,7 +7,8 @@ use App\Core\{Database, HttpException, Request, Response, Validator};
 use App\Services\{ContractService, FileStorage};
 
 /**
- * Annual service contracts (Managers, Admin and Super Admin; only the Super Admin deletes).
+ * Annual service contracts, one per generator (Managers, Admin and Super Admin; only the Super Admin deletes).
+ * A generator can't have two contracts for overlapping periods.
  * Numbered NEK/AMC/001/2027; a renewal keeps the number with the new year (NEK/AMC/001/2028).
  * Shown state: Upcoming / Active / Expiring (ends within 30 days) / Expired / Renewed / Cancelled.
  */
@@ -22,6 +23,7 @@ final class ContractController
             ELSE 'Active' END";
 
     private const RULES = [
+        'generator_id'        => 'required|int',
         'title'               => 'string|max:150',
         'start_date'          => 'required|date|dateonly',
         'end_date'            => 'date|dateonly',
@@ -40,7 +42,7 @@ final class ContractController
         return "SELECT c.*, " . self::STATE . " AS state,
                 COALESCE(cu.company_name, cu.customer_name) AS customer, cu.customer_name, cu.company_name, cu.phone_number AS customer_phone,
                 e.full_name AS default_employee_name, cr.full_name AS created_by_name,
-                (SELECT COUNT(*) FROM contract_generators g WHERE g.contract_id = c.contract_id) AS generator_count,
+                g.generator_name, g.brand, g.model, g.kva_rating, g.serial_number, g.status AS generator_status, s.site_name,
                 (SELECT COUNT(*) FROM contract_visits v WHERE v.contract_id = c.contract_id) AS visit_count,
                 (SELECT COUNT(*) FROM contract_visits v WHERE v.contract_id = c.contract_id AND v.status = 'Done') AS visits_done,
                 (SELECT MIN(v.planned_date) FROM contract_visits v WHERE v.contract_id = c.contract_id AND v.status IN ('Planned','Scheduled')) AS next_visit,
@@ -50,6 +52,8 @@ final class ContractController
                 (SELECT p.contract_no FROM contracts p WHERE p.contract_id = c.renewed_from_id) AS renewed_from_no
            FROM contracts c
            JOIN customers cu ON cu.customer_id = c.customer_id
+           LEFT JOIN customer_generators g ON g.generator_id = c.generator_id
+           LEFT JOIN customer_sites s ON s.site_id = g.site_id
            LEFT JOIN employees e ON e.employee_id = c.default_employee_id
            LEFT JOIN employees cr ON cr.employee_id = c.created_by";
     }
@@ -63,14 +67,18 @@ final class ContractController
             $w[] = 'c.customer_id = :cid';
             $p['cid'] = $v;
         }
+        if ($v = (int) $req->query('generator_id')) {
+            $w[] = 'c.generator_id = :gid';
+            $p['gid'] = $v;
+        }
         if ($s = trim((string) $req->query('search'))) {
-            $w[] = '(c.contract_no LIKE :s1 OR cu.customer_name LIKE :s2 OR cu.company_name LIKE :s3 OR c.title LIKE :s4)';
-            for ($i = 1; $i <= 4; $i++) {
+            $w[] = '(c.contract_no LIKE :s1 OR cu.customer_name LIKE :s2 OR cu.company_name LIKE :s3 OR c.title LIKE :s4 OR g.generator_name LIKE :s5)';
+            for ($i = 1; $i <= 5; $i++) {
                 $p["s$i"] = "%$s%";
             }
         }
         $base = $w ? 'WHERE ' . implode(' AND ', $w) : '';
-        $from = 'FROM contracts c JOIN customers cu ON cu.customer_id = c.customer_id';
+        $from = 'FROM contracts c JOIN customers cu ON cu.customer_id = c.customer_id LEFT JOIN customer_generators g ON g.generator_id = c.generator_id';
         $counts = Database::all('SELECT ' . self::STATE . " AS label, COUNT(*) AS value $from $base GROUP BY label", $p);
         if (in_array($st = $req->query('state'), self::STATES, true)) {
             $w[] = self::STATE . ' = :st';
@@ -99,10 +107,11 @@ final class ContractController
         $days = min(120, max(1, (int) $req->query('days', 30)));
         $rows = Database::all(
             "SELECT v.visit_id, v.visit_no, v.planned_date, v.status, v.enquiry_id, c.contract_id, c.contract_no,
-                    COALESCE(cu.company_name, cu.customer_name) AS customer,
+                    COALESCE(cu.company_name, cu.customer_name) AS customer, g.generator_name,
                     (SELECT COUNT(*) FROM contract_visits x WHERE x.contract_id = c.contract_id) AS visit_count,
                     (v.planned_date < CURDATE()) AS overdue
                FROM contract_visits v JOIN contracts c ON c.contract_id = v.contract_id JOIN customers cu ON cu.customer_id = c.customer_id
+               LEFT JOIN customer_generators g ON g.generator_id = c.generator_id
               WHERE v.status IN ('Planned','Scheduled') AND c.status IN ('Active','Renewed')
                 AND v.planned_date <= DATE_ADD(CURDATE(), INTERVAL $days DAY)
               ORDER BY v.planned_date LIMIT 50");
@@ -116,10 +125,10 @@ final class ContractController
         if (!$customerId || !Database::scalar('SELECT COUNT(*) FROM customers WHERE customer_id = ?', [$customerId])) {
             throw new HttpException(422, 'Please correct the highlighted fields', ['customer_id' => 'Select a customer']);
         }
-        [$data, $gens] = $this->validated($req, $customerId);
-        $id = Database::transaction(function () use ($data, $gens, $customerId, $req) {
+        $data = $this->validated($req, $customerId);
+        $id = Database::transaction(function () use ($data, $customerId, $req) {
             $seq = (int) Database::scalar('SELECT COALESCE(MAX(contract_seq), 0) + 1 FROM contracts');
-            return $this->insert($data + ['customer_id' => $customerId, 'created_by' => $req->userId()], $seq, $gens);
+            return $this->insert($data + ['customer_id' => $customerId, 'created_by' => $req->userId()], $seq);
         });
         Response::created($this->full($id));
     }
@@ -131,20 +140,22 @@ final class ContractController
         if ($c['status'] === 'Cancelled') {
             throw new HttpException(409, 'A cancelled contract cannot be changed');
         }
-        [$data, $gens] = $this->validated($req, (int) $c['customer_id']);
+        $data = $this->validated($req, (int) $c['customer_id'], (int) $c['contract_id']);
+        if ((int) $data['generator_id'] !== (int) $c['generator_id'] && Database::scalar("SELECT COUNT(*) FROM contract_visits WHERE contract_id = ? AND status IN ('Scheduled','Done')", [$c['contract_id']])) {
+            throw new HttpException(422, 'Please correct the highlighted fields', ['generator_id' => 'Job cards were already made for this generator; the generator cannot be changed']);
+        }
         $year = (int) substr($data['start_date'], 0, 4);
         if ($year !== (int) $c['contract_year']
             && Database::scalar('SELECT COUNT(*) FROM contracts WHERE contract_seq = ? AND contract_year = ? AND contract_id <> ?', [$c['contract_seq'], $year, $c['contract_id']])) {
             throw new HttpException(422, 'Please correct the highlighted fields', ['start_date' => "Contract no. {$c['contract_seq']} already has a $year contract"]);
         }
-        Database::transaction(function () use ($c, $data, $gens, $year) {
+        Database::transaction(function () use ($c, $data, $year) {
             $data['contract_year'] = $year;
             $data['contract_no'] = self::number((int) $c['contract_seq'], $year);
             if ($data['end_date'] !== $c['end_date']) {
                 $data['renewal_notified_at'] = null;
             }
             Database::update('contracts', $data, 'contract_id', (int) $c['contract_id']);
-            $this->saveGenerators((int) $c['contract_id'], $gens);
             if ($data['start_date'] !== $c['start_date'] || $data['end_date'] !== $c['end_date'] || (int) $data['interval_months'] !== (int) $c['interval_months']) {
                 ContractService::planVisits((int) $c['contract_id']);
             }
@@ -166,7 +177,7 @@ final class ContractController
         if ($old['status'] === 'Renewed' || Database::scalar('SELECT COUNT(*) FROM contracts WHERE renewed_from_id = ?', [$old['contract_id']])) {
             throw new HttpException(409, 'This contract was already renewed');
         }
-        [$data, $gens] = $this->validated($req, (int) $old['customer_id']);
+        $data = $this->validated($req, (int) $old['customer_id'], (int) $old['contract_id']);
         if ($data['start_date'] <= $old['start_date']) {
             throw new HttpException(422, 'Please correct the highlighted fields', ['start_date' => 'The renewal must start after ' . date('d M Y', strtotime($old['start_date']))]);
         }
@@ -174,9 +185,9 @@ final class ContractController
         if (Database::scalar('SELECT COUNT(*) FROM contracts WHERE contract_seq = ? AND contract_year = ?', [$old['contract_seq'], $year])) {
             throw new HttpException(422, 'Please correct the highlighted fields', ['start_date' => "Contract no. {$old['contract_seq']} already has a $year contract; start the renewal in the next year"]);
         }
-        $id = Database::transaction(function () use ($old, $data, $gens, $req) {
+        $id = Database::transaction(function () use ($old, $data, $req) {
             $id = $this->insert($data + ['customer_id' => $old['customer_id'], 'renewed_from_id' => $old['contract_id'], 'created_by' => $req->userId()],
-                (int) $old['contract_seq'], $gens);
+                (int) $old['contract_seq']);
             Database::exec("UPDATE contracts SET status = 'Renewed' WHERE contract_id = ?", [$old['contract_id']]);
             return $id;
         });
@@ -314,8 +325,8 @@ final class ContractController
         return sprintf('NEK/AMC/%03d/%d', $seq, $year);
     }
 
-    /** @return array{0: array, 1: int[]} */
-    private function validated(Request $req, int $customerId): array
+    /** $ignoreId: the contract being edited or renewed (its own period doesn't count as an overlap) */
+    private function validated(Request $req, int $customerId, int $ignoreId = 0): array
     {
         $data = Validator::validate($req->all(), self::RULES);
         $data['end_date'] ??= ContractService::defaultEnd($data['start_date']);
@@ -328,14 +339,17 @@ final class ContractController
         if (!empty($data['default_employee_id']) && !Database::scalar('SELECT COUNT(*) FROM employees WHERE employee_id = ? AND is_active = 1', [$data['default_employee_id']])) {
             $errors['default_employee_id'] = 'Select an active employee';
         }
-        $ids = array_values(array_unique(array_map('intval', (array) ($req->input('generator_ids') ?? []))));
-        if (!$ids) {
-            $errors['generator_ids'] = Database::scalar('SELECT COUNT(*) FROM customer_generators WHERE customer_id = ?', [$customerId])
-                ? 'Tick at least one generator' : "This customer has no generators yet. Add them on the customer's page first";
+        $gen = Database::one('SELECT generator_id, generator_name, customer_id FROM customer_generators WHERE generator_id = ?', [$data['generator_id']]);
+        if (!$gen || (int) $gen['customer_id'] !== $customerId) {
+            $errors['generator_id'] = Database::scalar('SELECT COUNT(*) FROM customer_generators WHERE customer_id = ?', [$customerId])
+                ? "Select one of this customer's generators" : "This customer has no generators yet. Add them on the customer's page first";
         } else {
-            $own = (int) Database::scalar('SELECT COUNT(*) FROM customer_generators WHERE customer_id = ? AND generator_id IN (' . implode(',', $ids) . ')', [$customerId]);
-            if ($own !== count($ids)) {
-                $errors['generator_ids'] = "Only this customer's generators can be covered";
+            $clash = Database::one(
+                "SELECT contract_no FROM contracts WHERE generator_id = ? AND status <> 'Cancelled' AND contract_id <> ?
+                    AND start_date <= ? AND end_date >= ? ORDER BY start_date LIMIT 1",
+                [$gen['generator_id'], $ignoreId, $data['end_date'], $data['start_date']]);
+            if ($clash) {
+                $errors['generator_id'] = "{$gen['generator_name']} already has contract {$clash['contract_no']} for this period";
             }
         }
         if ($errors) {
@@ -346,37 +360,22 @@ final class ContractController
         $data['currency'] ??= 'KES';
         $data['vat_mode'] ??= 'Excluded';
         $data['billing_cycle'] ??= 'Yearly';
-        return [$data, $ids];
+        return $data;
     }
 
-    private function insert(array $data, int $seq, array $gens): int
+    private function insert(array $data, int $seq): int
     {
         $year = (int) substr($data['start_date'], 0, 4);
         $id = Database::insert('contracts', $data + ['contract_seq' => $seq, 'contract_year' => $year, 'contract_no' => self::number($seq, $year)]);
-        $this->saveGenerators($id, $gens);
         ContractService::planVisits($id);
         ContractService::planBillings($id);
         return $id;
-    }
-
-    private function saveGenerators(int $id, array $gens): void
-    {
-        Database::exec('DELETE FROM contract_generators WHERE contract_id = ?', [$id]);
-        foreach ($gens as $g) {
-            Database::exec('INSERT INTO contract_generators (contract_id, generator_id) VALUES (?, ?)', [$id, $g]);
-        }
     }
 
     private function full(int $id): array
     {
         $c = Database::one($this->select() . ' WHERE c.contract_id = ?', [$id]) ?? throw HttpException::notFound('Contract');
         unset($c['document_path']);
-        $c['generators'] = Database::all(
-            "SELECT g.generator_id, g.generator_name, g.brand, g.model, g.kva_rating, g.serial_number, g.status, s.site_name,
-                    (cg.contract_id IS NOT NULL) AS covered
-               FROM customer_generators g LEFT JOIN customer_sites s ON s.site_id = g.site_id
-               LEFT JOIN contract_generators cg ON cg.generator_id = g.generator_id AND cg.contract_id = ?
-              WHERE g.customer_id = ? ORDER BY covered DESC, s.site_name, g.generator_name", [$id, $c['customer_id']]);
         $c['visits'] = Database::all(
             "SELECT v.*, en.enquiry_code, (v.status IN ('Planned','Scheduled') AND v.planned_date < CURDATE()) AS overdue,
                     (v.planned_date > c.end_date) AS after_end
