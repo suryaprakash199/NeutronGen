@@ -56,7 +56,7 @@ Photos are **files**, not database rows: they are saved under `backend/storage/`
 `delivery_note_items`: `dn_id` (cascade), `line_no`, `description`, `part_number`, `quantity` DECIMAL(10,2), `unit`, `remarks`. No prices.
 
 ### Generator filters (migration 012)
-`generator_filters`: FK generator (cascade), `filter_type` (Air, Oil, Bypass oil, Fuel, Fuel/water separator, Coolant, Crankcase breather, Other), `other_name`, `position`, `part_no` (indexed), `equivalents` (comma separated), `quantity`, `sort_order`. Migration 012 moved the old single `air/oil/fuel/fuel_water_separator_part_no` columns into this table (quantity 1) and removed them.
+`generator_filters`: FK generator (cascade), `filter_type` (Air, Oil, Bypass oil, Fuel, Fuel/water separator, Coolant, Crankcase breather, Other), `other_name`, `part_no` (indexed), `equivalents` (comma separated), `quantity`, `sort_order`. Migration 012 moved the old single `air/oil/fuel/fuel_water_separator_part_no` columns into this table (quantity 1) and removed them. Migration 013 removed the `position` column again.
 
 ### Annual service contracts (migration 010)
 `contracts`: `contract_no` UNIQUE (`NEK/AMC/001/2027`) from `contract_seq` + `contract_year` (UNIQUE together; a renewal keeps the seq), FK customer (restrict), `title`, `start_date`, `end_date`, `interval_months`, `lead_days`, `currency`, `contract_value`, `vat_mode`, `billing_cycle`, `status` (Active/Cancelled/Renewed; Upcoming/Expiring/Expired are worked out from the dates), `default_employee_id`, `notes`, signed `document_*` (file in storage), `renewed_from_id`, `renewal_notified_at`, `cancelled_at`, `created_by`.

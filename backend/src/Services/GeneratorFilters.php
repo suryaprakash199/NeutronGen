@@ -6,7 +6,7 @@ namespace App\Services;
 use App\Core\{Database, HttpException};
 
 /**
- * A generator's filter list: several filters per generator, each with a type (and position, e.g. Primary),
+ * A generator's filter list: several filters per generator, each with a type,
  * a main part number, interchangeable equivalent numbers and a quantity.
  */
 final class GeneratorFilters
@@ -15,14 +15,14 @@ final class GeneratorFilters
     private const MAX_ROWS = 40;
     private const MAX_EQUIVALENTS = 12;
 
-    /** "Air filter (Primary)", "Hydraulic filter" … */
+    /** "Air filter", "Hydraulic filter" … */
     public static function label(array $f): string
     {
         $name = $f['filter_type'] === 'Other' ? (trim((string) $f['other_name']) ?: 'Other') : $f['filter_type'];
         if (!preg_match('/filter|separator|breather/i', $name)) {
             $name .= ' filter';
         }
-        return $name . (!empty($f['position']) ? ' (' . $f['position'] . ')' : '');
+        return $name;
     }
 
     /** Attach `filters` (list) and `filters_summary` ("Air ×4 · Oil ×6") to each generator row. */
@@ -90,7 +90,6 @@ final class GeneratorFilters
             $type = (string) ($f['filter_type'] ?? '');
             $part = strtoupper(trim((string) ($f['part_no'] ?? '')));
             $other = trim((string) ($f['other_name'] ?? ''));
-            $pos = trim((string) ($f['position'] ?? ''));
             $qty = $f['quantity'] ?? 1;
             $eq = $f['equivalents'] ?? [];
             if (is_string($eq)) {
@@ -120,7 +119,7 @@ final class GeneratorFilters
             }
             $rows[] = [
                 'filter_type' => $type, 'other_name' => $type === 'Other' ? mb_substr($other, 0, 60) : null,
-                'position' => $pos !== '' ? mb_substr($pos, 0, 40) : null, 'part_no' => $part,
+                'part_no' => $part,
                 'equivalents' => $eq ? mb_substr(implode(', ', $eq), 0, 400) : null, 'quantity' => (int) $qty,
             ];
         }
@@ -143,7 +142,7 @@ final class GeneratorFilters
     {
         return [
             'filter_id' => (int) $f['filter_id'], 'filter_type' => $f['filter_type'], 'other_name' => $f['other_name'],
-            'position' => $f['position'], 'part_no' => $f['part_no'], 'quantity' => (int) $f['quantity'],
+            'part_no' => $f['part_no'], 'quantity' => (int) $f['quantity'],
             'equivalents' => $f['equivalents'] ? array_values(array_filter(array_map('trim', explode(',', $f['equivalents'])))) : [],
             'label' => self::label($f),
         ];

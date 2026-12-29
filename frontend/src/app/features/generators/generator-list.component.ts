@@ -177,9 +177,9 @@ export class GeneratorListComponent implements OnInit {
     });
   }
 
-  /** "Air", "Oil", "Fuel/water", "Hydraulic" (+ position initial) for the compact chips */
+  /** "Air", "Oil", "Fuel/water", "Hydraulic" for the compact chips */
   short(f: GeneratorFilter): string {
     const t = f.filter_type === 'Other' ? (f.other_name || 'Other') : f.filter_type === 'Fuel/water separator' ? 'Fuel/water' : f.filter_type === 'Crankcase breather' ? 'Breather' : f.filter_type;
-    return f.position ? `${t} (${f.position})` : t;
+    return t;
   }
 }

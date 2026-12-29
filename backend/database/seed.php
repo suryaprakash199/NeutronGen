@@ -214,8 +214,8 @@ foreach ($gens as [$cu, $nm, $br, $mo, $kva, $sn, $en, $af, $of, $ff, $ws, $oil,
 }
 // Big engines: several filters of a type, with equivalent part numbers
 App\Services\GeneratorFilters::save(2, [
-    ['filter_type' => 'Air', 'position' => 'Primary', 'part_no' => 'AH1135', 'equivalents' => 'P181052, AF25139M', 'quantity' => 2],
-    ['filter_type' => 'Air', 'position' => 'Secondary', 'part_no' => 'AH1141', 'equivalents' => 'P532966', 'quantity' => 2],
+    ['filter_type' => 'Air', 'part_no' => 'AH1135', 'equivalents' => 'P181052, AF25139M', 'quantity' => 2],
+    ['filter_type' => 'Air', 'part_no' => 'AH1141', 'equivalents' => 'P532966', 'quantity' => 2],
     ['filter_type' => 'Oil', 'part_no' => 'LF9009', 'equivalents' => 'B7577, P553000', 'quantity' => 6],
     ['filter_type' => 'Bypass oil', 'part_no' => 'LF777', 'equivalents' => 'BD7155', 'quantity' => 1],
     ['filter_type' => 'Fuel', 'part_no' => 'FF5052', 'equivalents' => 'BF7587, P550440', 'quantity' => 2],

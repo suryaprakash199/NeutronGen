@@ -655,11 +655,10 @@ export interface GeneratorFilter {
   filter_id?: number;
   filter_type: typeof FILTER_TYPES[number] | '';
   other_name?: string | null;
-  position?: string | null;
   part_no: string;
   equivalents: string[];
   quantity: number;
-  /** "Air filter (Primary)" */
+  /** "Air filter", "Hydraulic filter" */
   label?: string;
 }
 
