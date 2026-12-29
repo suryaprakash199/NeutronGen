@@ -78,7 +78,7 @@ NeutronGen/
 │   │   ├── Controllers/       # Auth, Employee, Customer, Enquiry, Task, Reminder, Notification, Dashboard, Report
 │   │   └── Services/          # History, Notification, Reminder engine, Mail, XlsxWriter
 │   ├── database/
-│   │   ├── schema.sql         # creates the database and all tables
+│   │   ├── schema.sql         # all tables (import into any database you choose)
 │   │   ├── seed.php           # demo data (6 months of history, ratings)
 │   │   └── migrations/        # upgrades for existing databases
 │   └── cron/
@@ -118,7 +118,9 @@ NeutronGen/
 ### 1. Database
 ```bash
 # from the project root
-mysql -u root -p < backend/database/schema.sql
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS neutrongen CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+mysql -u root -p neutrongen < backend/database/schema.sql
+# XAMPP / phpMyAdmin: create the database (utf8mb4_unicode_ci), click it, Import -> schema.sql
 
 # create an app user (recommended)
 mysql -u root -p -e "CREATE USER 'neutrongen'@'localhost' IDENTIFIED BY 'StrongPassword!'; \
@@ -223,7 +225,7 @@ The same settings also send the reminder/notification e-mails.
 | Task | Command |
 |------|---------|
 | Run API | `cd backend && php -S localhost:8000 -t public public/index.php` |
-| Reset demo data | `mysql -u root -p < backend/database/schema.sql && php backend/database/seed.php` |
+| Reset demo data | `mysql -u root -p neutrongen < backend/database/schema.sql && php backend/database/seed.php` |
 | Run reminder check now | `php backend/cron/process_reminders.php` |
 | Run frontend | `cd frontend && npm start` |
 | Production build | `cd frontend && npm run build` |

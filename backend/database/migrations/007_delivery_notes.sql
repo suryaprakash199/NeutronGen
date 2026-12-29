@@ -2,8 +2,6 @@
 -- Apply with:  php backend/database/migrate.php
 -- (phpMyAdmin: select your database -> Import -> this file, after deleting the USE line)
 
-USE neutrongen;
-
 CREATE TABLE IF NOT EXISTS delivery_notes (
   dn_id               INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   dn_no               VARCHAR(20)   NOT NULL,
@@ -36,7 +34,7 @@ CREATE TABLE IF NOT EXISTS delivery_notes (
   CONSTRAINT fk_dn_created   FOREIGN KEY (created_by)   REFERENCES employees(employee_id) ON DELETE SET NULL,
   INDEX ix_dn_enquiry (enquiry_id),
   INDEX ix_dn_status_date (status, dn_date)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS delivery_note_items (
   item_id      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -49,7 +47,7 @@ CREATE TABLE IF NOT EXISTS delivery_note_items (
   remarks      VARCHAR(200)  NULL,
   CONSTRAINT fk_dni_dn FOREIGN KEY (dn_id) REFERENCES delivery_notes(dn_id) ON DELETE CASCADE,
   INDEX ix_dni_dn (dn_id, line_no)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 ALTER TABLE notifications
   MODIFY COLUMN type ENUM('Assignment','Reminder','Due','Overdue','Follow-up','Status','System','JobCard','DailyUpdate','DeliveryNote') NOT NULL;

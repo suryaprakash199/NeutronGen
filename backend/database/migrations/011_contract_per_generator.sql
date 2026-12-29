@@ -2,8 +2,6 @@
 -- Apply with:  php backend/database/migrate.php
 -- (phpMyAdmin on shared hosting: select your database -> Import -> this file, after deleting the USE line)
 
-USE neutrongen;
-
 ALTER TABLE contracts
   ADD COLUMN generator_id INT UNSIGNED NULL AFTER customer_id,
   ADD CONSTRAINT fk_ct_generator FOREIGN KEY (generator_id) REFERENCES customer_generators(generator_id) ON DELETE RESTRICT,
@@ -14,7 +12,7 @@ CREATE TABLE IF NOT EXISTS contract_generators (
   contract_id    INT UNSIGNED NOT NULL,
   generator_id   INT UNSIGNED NOT NULL,
   PRIMARY KEY (contract_id, generator_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Existing contracts keep their first generator; the others are noted so separate contracts can be made for them
 UPDATE contracts c

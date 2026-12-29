@@ -5,8 +5,6 @@
 -- Rules: only Super Admin deletes. Everyone else edits only records they created
 -- (plus work assigned to them). Records with no known creator: Super Admin only.
 
-USE neutrongen;
-
 -- Roles: existing Admins become Super Admin, Staff becomes Employee
 ALTER TABLE employees
   MODIFY COLUMN role ENUM('Super Admin','Admin','Manager','Employee','Staff') NOT NULL DEFAULT 'Employee';

@@ -88,7 +88,7 @@ GRANT ALL PRIVILEGES ON neutrongen.* TO 'ngapp'@'localhost';
 FLUSH PRIVILEGES;
 EXIT;
 ```
-The app uses `ngapp`, never `root`. Keep the database name **`neutrongen`**, because `schema.sql` uses it.
+The app uses `ngapp`, never `root`. Any database name works (set it as `DB_NAME` in `.env`): `schema.sql` and the migrations build tables in whichever database is selected.
 
 ### A5. Get the code
 ```bash
@@ -394,7 +394,7 @@ It asks you to type `RESTORE`, takes a safety backup of the current data first, 
 This is possible but more manual:
 1. Build the frontend **on your PC** (`npm run build`) and upload the contents of `frontend/dist/frontend/browser/` to `public_html/`.
 2. Upload `backend/` **outside** `public_html` (e.g. `~/neutrongen-backend/`), and put `backend/public/` content in `public_html/api/`. Then edit `public_html/api/index.php` so it points to the backend folder: `require '/home/USER/neutrongen-backend/src/autoload.php'`, and `routes.php` the same way.
-3. Create the database in cPanel → MySQL Databases, and import `schema.sql` in phpMyAdmin.
+3. Create the database in cPanel → MySQL Databases (cPanel adds your prefix, e.g. `nekcoke_neutrongen`). In phpMyAdmin click that database, then **Import** → `schema.sql`. The file never creates or switches databases, so shared hosting accepts it.
 4. Add the reminder cron in cPanel → Cron Jobs.
 5. Use cPanel's backup tools for the database **and** the `neutrongen-backend/storage/` folder (job card and daily work photos).
 
@@ -422,7 +422,7 @@ deploy.sh       copies the files, removes old build files and seed.php, runs mig
 4. Press `Ctrl+F5`.
 
 **Updating a cPanel install by hand (without Git):**
-1. **Database:** in cPanel → Terminal run `php ~/neutrongen-backend/database/migrate.php`, or sign in as Super Admin → **System update** → **Run database updates**. Otherwise: open phpMyAdmin, select your database, then *Import* each new file from `backend/database/migrations/` (e.g. `004_sites_jobcards_daily.sql`, then `005_user_permissions.sql`, then `006_customer_type_kra_payment.sql`, then `007_delivery_notes.sql`, then `008_quotations.sql`, `009_document_emails.sql`, `010_service_contracts.sql`, `011_contract_per_generator.sql`, `012_generator_filters.sql`, `013_remove_filter_position.sql`, `014_customer_approval.sql`). Delete its `USE neutrongen;` line first.
+1. **Database:** in cPanel → Terminal run `php ~/neutrongen-backend/database/migrate.php`, or sign in as Super Admin → **System update** → **Run database updates**. Otherwise: open phpMyAdmin, select your database, then *Import* each new file from `backend/database/migrations/` (e.g. `004_sites_jobcards_daily.sql`, then `005_user_permissions.sql`, then `006_customer_type_kra_payment.sql`, then `007_delivery_notes.sql`, then `008_quotations.sql`, `009_document_emails.sql`, `010_service_contracts.sql`, `011_contract_per_generator.sql`, `012_generator_filters.sql`, `013_remove_filter_position.sql`, `014_customer_approval.sql`, `015_utf8mb4_everywhere.sql`). (Afterwards press **Run database updates** once so they are recorded.)
 2. **Backend:** upload the changed `backend/src/`, `backend/routes.php` and `backend/database/` to `~/neutrongen-backend/`. Create `~/neutrongen-backend/storage/` (permissions 755) if it doesn't exist.
 3. **Frontend:** on your PC run `npm run build`, then upload the contents of `frontend/dist/frontend/browser/` to the subdomain's folder (keep its `.htaccess` and `api/` folder).
 4. In cPanel → *Select PHP Version* → *Options*, set `upload_max_filesize` to 10M and `post_max_size` to 12M.

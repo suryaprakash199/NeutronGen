@@ -2,8 +2,6 @@
 -- Apply with:  php backend/database/migrate.php
 -- (phpMyAdmin on shared hosting: select your database -> Import -> this file, after deleting the USE line)
 
-USE neutrongen;
-
 CREATE TABLE IF NOT EXISTS contracts (
   contract_id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   contract_no          VARCHAR(40)   NOT NULL,
@@ -40,7 +38,7 @@ CREATE TABLE IF NOT EXISTS contracts (
   INDEX ix_ct_customer (customer_id),
   INDEX ix_ct_end (end_date),
   INDEX ix_ct_status (status)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Generators the contract covers (one job card per generator at each visit)
 CREATE TABLE IF NOT EXISTS contract_generators (
@@ -49,7 +47,7 @@ CREATE TABLE IF NOT EXISTS contract_generators (
   PRIMARY KEY (contract_id, generator_id),
   CONSTRAINT fk_ctg_contract FOREIGN KEY (contract_id) REFERENCES contracts(contract_id) ON DELETE CASCADE,
   CONSTRAINT fk_ctg_generator FOREIGN KEY (generator_id) REFERENCES customer_generators(generator_id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Planned service visits. Planned -> Scheduled (enquiry + job cards created) -> Done | Skipped
 CREATE TABLE IF NOT EXISTS contract_visits (
@@ -66,7 +64,7 @@ CREATE TABLE IF NOT EXISTS contract_visits (
   CONSTRAINT fk_cv_contract FOREIGN KEY (contract_id) REFERENCES contracts(contract_id) ON DELETE CASCADE,
   CONSTRAINT fk_cv_enquiry FOREIGN KEY (enquiry_id) REFERENCES enquiries(enquiry_id) ON DELETE SET NULL,
   INDEX ix_cv_planned (status, planned_date)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Billing schedule (reminders only; invoices are made in the accounts system)
 CREATE TABLE IF NOT EXISTS contract_billings (
@@ -83,7 +81,7 @@ CREATE TABLE IF NOT EXISTS contract_billings (
   CONSTRAINT uq_bill_no UNIQUE (contract_id, bill_no),
   CONSTRAINT fk_cb_contract FOREIGN KEY (contract_id) REFERENCES contracts(contract_id) ON DELETE CASCADE,
   INDEX ix_cb_due (status, due_date)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Job cards made for a contract visit
 ALTER TABLE job_cards

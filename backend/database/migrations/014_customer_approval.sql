@@ -5,8 +5,6 @@
 -- Apply with:  php backend/database/migrate.php
 -- (phpMyAdmin on shared hosting: select your database -> Import -> this file, after deleting the USE line)
 
-USE neutrongen;
-
 ALTER TABLE enquiries
   MODIFY COLUMN status ENUM('Awaiting Approval','Declined','New','Assigned','In Progress','Waiting for Customer',
                             'Pending','Completed','Closed') NOT NULL DEFAULT 'Awaiting Approval';
