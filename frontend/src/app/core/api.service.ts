@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  AppNotification, ScheduleEvent, Contract, ContractPage, UpcomingVisit, Customer, DailyUpdate, DailyUpdatePage, Dashboard, Employee, EmployeeProfile, Enquiry, Generator, GeneratorPage,
+  AppNotification, ScheduleEvent, ServiceStatus, Contract, ContractPage, UpcomingVisit, Customer, DailyUpdate, DailyUpdatePage, Dashboard, Employee, EmployeeProfile, Enquiry, Generator, GeneratorPage,
   Quotation, QuotationPage, QuotationSettings, DeliveryNote, DeliveryNotePage, DnEnquiryOption, HistoryEntry, JobCard, JobCardPage, JobCardPhoto, JobCardTemplate, Paged, Reminder, Report, Site, Task,
 } from './models';
 
@@ -67,6 +67,8 @@ export class ApiService {
   duplicateQuotation(id: number) { return this.http.post<Quotation>(`${this.base}/quotations/${id}/duplicate`, {}); }
   deleteQuotation(id: number) { return this.http.delete<{ message: string }>(`${this.base}/quotations/${id}`); }
   // Schedule calendar
+  serviceStatus() { return this.http.get<ServiceStatus>(`${this.base}/service-status`); }
+
   schedule(from: string, to: string, types = 'visit,followup,task') {
     return this.http.get<{ from: string; to: string; events: ScheduleEvent[] }>(`${this.base}/schedule`, { params: this.params({ from, to, types }) });
   }

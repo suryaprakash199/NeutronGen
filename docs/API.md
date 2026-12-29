@@ -93,6 +93,12 @@ Generators now need `site_id*` (the site decides the customer) and accept `year_
 | GET / PUT | `/settings/quotations` | defaults (signatory, payment terms, delivery, validity, exclusions, closing), `quote_start_seq`, `next_number`; PUT is Super Admin |
 | GET / POST / DELETE | `/settings/quotations/signature`, `/settings/quotations/stamp` | signature and stamp images (upload/delete: Super Admin) |
 
+## Service status (all signed-in users)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/service-status` | Open enquiries by stage. Returns `stages` (`key`, `label`, `status`, `count`, `late`), `rows` (enquiry, customer, engineer, `stage_since`, `days`, `stage`; oldest first), `late_days` (3) and `scope` (`all` for managers, `mine` for engineers: assigned to them or with a task for them; engineers do not get the two approval stages). `stage_since` is the last history entry that moved the enquiry into its current status, or when it was logged. |
+
 ## Schedule calendar (Admin/Manager/Super Admin)
 | Method | Path | Notes |
 |--------|------|-------|

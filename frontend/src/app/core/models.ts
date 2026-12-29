@@ -678,3 +678,12 @@ export interface GeneratorFilter {
 }
 
 export interface DnSuggestion { description: string; part_number: string; unit: string; quantity?: number; remarks?: string | null; }
+
+/** Service status overview (GET /service-status) */
+export interface ServiceStage { key: string; label: string; status: EnquiryStatus; count: number; late: number; }
+export interface ServiceStatusRow {
+  enquiry_id: number; enquiry_code: string; status: EnquiryStatus; stage: string; category: string; priority: string;
+  reason_for_call: string | null; follow_up_date: string | null; customer: string; phone_number: string | null;
+  engineer: string | null; stage_since: string; days: number;
+}
+export interface ServiceStatus { stages: ServiceStage[]; rows: ServiceStatusRow[]; late_days: number; scope: 'all' | 'mine'; }

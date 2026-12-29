@@ -62,6 +62,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/job-cards/job-card-new.component').then(m => m.JobCardNewComponent) },
       { path: 'job-cards/:id', title: 'Job card',
         loadComponent: () => import('./features/job-cards/job-card-detail.component').then(m => m.JobCardDetailComponent) },
+      { path: 'service-status', title: 'Service Status',
+        loadComponent: () => import('./features/service-status/service-status.component').then(m => m.ServiceStatusComponent) },
       { path: 'schedule', title: 'Schedule', canActivate: [managerGuard],
         loadComponent: () => import('./features/schedule/schedule.component').then(m => m.ScheduleComponent) },
       { path: 'contracts', title: 'Contracts', canActivate: [managerGuard],
