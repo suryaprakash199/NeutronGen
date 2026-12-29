@@ -11,7 +11,8 @@ use App\Core\Database;
  *  - Plans the visits (every N months from the start date) and the billing schedule.
  *    When a visit is done, the later planned visits move to follow the actual date
  *    (done 7 Jan, every 3 months -> next 7 Apr, 7 Jul …). The number of visits is kept,
- *    so the last one may fall after the contract end date.
+ *    so the last one may fall after the contract end date. A renewal continues the same way from
+ *    the previous contract's last service, and moves again when that service is done.
  *  - One contract per generator. LEAD days before a planned visit, creates a Maintenance enquiry and a
  *    Service job card for the generator, and tells the managers (and the default engineer) — see scheduleDueVisits().
  *  - A visit is Done when all its job cards are approved.
@@ -71,7 +72,17 @@ final class ContractService
         $interval = (int) $c['interval_months'];
         $total = count(self::visitDates($c['start_date'], $c['end_date'], $interval));
         if (!$kept) {
-            $dates = self::visitDates($c['start_date'], $c['end_date'], $interval);
+            // A renewal continues from the last service of the previous contract (done date, or its planned date while still open)
+            $anchor = self::predecessorAnchor($c);
+            $first = $anchor ? self::addMonths($anchor, $interval) : null;
+            if ($first && $first >= $c['start_date']) {
+                $dates = [];
+                for ($k = 1; $k <= $total; $k++) {
+                    $dates[] = self::addMonths($anchor, $k * $interval);
+                }
+            } else {
+                $dates = self::visitDates($c['start_date'], $c['end_date'], $interval);
+            }
         } else {
             $last = end($kept);
             $anchor = $last['status'] === 'Done' && $last['done_date'] ? $last['done_date'] : $last['planned_date'];
@@ -96,6 +107,20 @@ final class ContractService
                     . ' Mark it done if it was carried out.' : null,
             ]);
         }
+    }
+
+    /** For a renewal: the date the previous contract's last service was done (or is planned, if still open). */
+    public static function predecessorAnchor(array $c): ?string
+    {
+        if (empty($c['renewed_from_id'])) {
+            return null;
+        }
+        $last = Database::one("SELECT status, planned_date, done_date FROM contract_visits
+                                WHERE contract_id = ? AND status <> 'Skipped' ORDER BY visit_no DESC LIMIT 1", [$c['renewed_from_id']]);
+        if (!$last) {
+            return null;
+        }
+        return $last['status'] === 'Done' && $last['done_date'] ? $last['done_date'] : $last['planned_date'];
     }
 
     /** (Re)build the billing schedule. Rows already Invoiced/Paid are kept; the rest of the value is spread over the remaining periods. */
@@ -243,6 +268,16 @@ final class ContractService
             $date = self::addMonths($v['done_date'], ((int) $next['visit_no'] - (int) $v['visit_no']) * (int) $v['interval_months']);
             if ($date !== $next['planned_date']) {
                 Database::exec('UPDATE contract_visits SET planned_date = ?, overdue_notified_at = NULL WHERE visit_id = ?', [$date, $next['visit_id']]);
+                $moved++;
+            }
+        }
+        // The contract's last service: next year's contract (if renewed and not started on yet) follows it
+        $isLast = !Database::scalar("SELECT COUNT(*) FROM contract_visits WHERE contract_id = ? AND visit_no > ? AND status <> 'Skipped'",
+            [$v['contract_id'], $v['visit_no']]);
+        if ($isLast) {
+            $renewal = Database::scalar('SELECT contract_id FROM contracts WHERE renewed_from_id = ? AND status <> ? LIMIT 1', [$v['contract_id'], 'Cancelled']);
+            if ($renewal && !Database::scalar("SELECT COUNT(*) FROM contract_visits WHERE contract_id = ? AND status IN ('Scheduled','Done')", [$renewal])) {
+                self::planVisits((int) $renewal);
                 $moved++;
             }
         }
