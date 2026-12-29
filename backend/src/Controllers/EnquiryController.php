@@ -12,6 +12,9 @@ final class EnquiryController
     public const PRIORITIES = 'Low,Medium,High,Urgent';
     /** Statuses that may be set through a normal update. Completed/Closed have dedicated endpoints. */
     private const EDITABLE_STATUSES = 'New,Assigned,In Progress,Waiting for Customer,Pending';
+    /** No engineer, tasks, job cards or delivery notes until the customer approves */
+    public const WAITING = ['Awaiting Approval', 'Declined'];
+    public const APPROVAL_METHODS = ['Phone call', 'Email', 'WhatsApp', 'LPO', 'In person', 'Other'];
 
     private const RULES = [
         'customer_id'              => 'int',
@@ -85,7 +88,10 @@ final class EnquiryController
         $size = min(100, max(5, (int) $req->query('page_size', 15)));
         $total = (int) Database::scalar("SELECT COUNT(*) FROM enquiries e JOIN customers c ON c.customer_id = e.customer_id $where", $params);
         $rows = Database::all(self::SELECT . " $where ORDER BY e.call_datetime DESC LIMIT $size OFFSET " . (($page - 1) * $size), $params);
-        Response::json(['data' => $rows, 'total' => $total, 'page' => $page, 'page_size' => $size]);
+        $waiting = $req->isManager() ? Database::one(
+            "SELECT SUM(status = 'Awaiting Approval') AS awaiting, SUM(status = 'Declined') AS declined FROM enquiries") : null;
+        Response::json(['data' => $rows, 'total' => $total, 'page' => $page, 'page_size' => $size,
+            'awaiting_approval' => (int) ($waiting['awaiting'] ?? 0), 'declined' => (int) ($waiting['declined'] ?? 0)]);
     }
 
     /** GET /api/enquiries/export -> .xlsx of the filtered list */
@@ -155,6 +161,13 @@ final class EnquiryController
         if (empty($data['customer_id']) && !is_array($newCustomer)) {
             throw new HttpException(422, 'Please select an existing customer or register a new one', ['customer_id' => 'Customer is required']);
         }
+        // The customer approves before work is assigned, unless they already approved on this call
+        $approvedOnCall = filter_var($req->input('approved_on_call', false), FILTER_VALIDATE_BOOL);
+        if (!$approvedOnCall && (!empty($data['assigned_employee_id']) || (is_array($req->input('create_task')) && !empty($req->input('create_task')['title'])))) {
+            throw new HttpException(422, 'Please correct the highlighted fields',
+                ['assigned_employee_id' => 'Assign an engineer after the customer approves, or tick "Customer already approved on this call"']);
+        }
+        $approvedBy = mb_substr(trim((string) $req->input('approved_by_name', '')), 0, 120);
         $taskInput = $req->input('create_task');
         $task = null;
         if (is_array($taskInput) && !empty($taskInput['title'])) {
@@ -163,7 +176,7 @@ final class EnquiryController
             ]);
         }
 
-        $id = Database::transaction(function () use ($data, $newCustomer, $task, $req) {
+        $id = Database::transaction(function () use ($data, $newCustomer, $task, $req, $approvedOnCall, $approvedBy) {
             $customerNote = '';
             if (empty($data['customer_id'])) {
                 $c = CustomerController::validated($newCustomer);
@@ -182,8 +195,18 @@ final class EnquiryController
             $data = self::resolveLinks($data, (int) $data['customer_id']);
 
             $data['call_datetime'] ??= date('Y-m-d H:i:s');
-            $data['status'] = !empty($data['assigned_employee_id']) && in_array($data['status'] ?? 'New', ['New', null], true)
-                ? 'Assigned' : ($data['status'] ?? 'New');
+            if ($approvedOnCall) {
+                $data['status'] = !empty($data['assigned_employee_id']) && in_array($data['status'] ?? 'New', ['New', null], true)
+                    ? 'Assigned' : ($data['status'] ?? 'New');
+                $data += [
+                    'approved_by_name' => $approvedBy !== '' ? $approvedBy
+                        : (string) Database::scalar('SELECT COALESCE(company_name, customer_name) FROM customers WHERE customer_id = ?', [$data['customer_id']]),
+                    'approval_method' => 'Phone call', 'approved_on' => date('Y-m-d'),
+                    'approval_recorded_by' => $req->userId(), 'approval_recorded_at' => date('Y-m-d H:i:s'),
+                ];
+            } else {
+                $data['status'] = 'Awaiting Approval';
+            }
             $data['enquiry_code'] = 'TMP-' . bin2hex(random_bytes(4));
             $data['created_by'] = $req->userId();
 
@@ -191,6 +214,9 @@ final class EnquiryController
             $code = sprintf('ENQ-%s-%05d', date('Y'), $id);
             Database::exec('UPDATE enquiries SET enquiry_code = ? WHERE enquiry_id = ?', [$code, $id]);
             HistoryService::log($id, 'Created', "Enquiry logged from incoming call$customerNote", $req->userId(), null, $data['status']);
+            HistoryService::log($id, $approvedOnCall ? 'Approved' : 'Awaiting Approval', $approvedOnCall
+                ? "Customer approved on the call ({$data['approved_by_name']})"
+                : "Waiting for the customer's approval before an engineer is assigned", $req->userId());
 
             if (!empty($data['assigned_employee_id'])) {
                 $this->onAssigned($id, $code, (int) $data['assigned_employee_id'], $data['reason_for_call'], $req->userId());
@@ -221,6 +247,17 @@ final class EnquiryController
         $rules = self::RULES;
         unset($rules['customer_id']);
         $data = Validator::validate($req->all(), $rules, true);
+        if (in_array($old['status'], self::WAITING, true)) {
+            if (!empty($data['assigned_employee_id'])) {
+                throw new HttpException(422, 'Please correct the highlighted fields',
+                    ['assigned_employee_id' => "Record the customer's approval first, then assign an engineer"]);
+            }
+            if (isset($data['status']) && $data['status'] !== $old['status']) {
+                throw new HttpException(422, 'Please correct the highlighted fields',
+                    ['status' => "Use Record approval or Customer declined to change this enquiry's status"]);
+            }
+            unset($data['status']);
+        }
         if (array_key_exists('assigned_employee_id', $data)) {
             $this->assertEmployee($data['assigned_employee_id']);
         }
@@ -363,6 +400,111 @@ final class EnquiryController
     }
 
     /** GET /api/enquiries/{id}/history */
+    /** POST /api/enquiries/{id}/approve  (multipart or JSON) { approved_by_name*, approval_method*, approved_on*, lpo_number, approval_note, assigned_employee_id, file } */
+    public function approve(Request $req): void
+    {
+        $id = $req->param('id');
+        $e = $this->find($id);
+        if (!in_array($e['status'], self::WAITING, true)) {
+            throw new HttpException(409, 'This enquiry is not waiting for approval');
+        }
+        $d = Validator::validate($req->all(), [
+            'approved_by_name'     => 'required|string|max:120',
+            'approval_method'      => 'required|in:' . implode(',', self::APPROVAL_METHODS),
+            'approved_on'          => 'required|date|dateonly',
+            'lpo_number'           => 'string|max:60',
+            'approval_note'        => 'string|max:255',
+            'assigned_employee_id' => 'int',
+        ]);
+        if ($d['approved_on'] > date('Y-m-d')) {
+            throw new HttpException(422, 'Please correct the highlighted fields', ['approved_on' => 'The date cannot be in the future']);
+        }
+        if ($d['approval_method'] === 'LPO' && empty($d['lpo_number']) && empty($_FILES['file']['name'])) {
+            throw new HttpException(422, 'Please correct the highlighted fields', ['lpo_number' => 'Enter the LPO number or attach the LPO']);
+        }
+        $emp = !empty($d['assigned_employee_id']) ? (int) $d['assigned_employee_id'] : null;
+        $this->assertEmployee($emp);
+        $file = !empty($_FILES['file']['name']) ? \App\Services\FileStorage::saveDocument('file', 'approvals') : null;
+        Database::transaction(function () use ($id, $e, $d, $emp, $file, $req) {
+            $status = $emp ? 'Assigned' : ($e['assigned_employee_id'] ? 'Assigned' : 'New');
+            $row = [
+                'status' => $status, 'approved_by_name' => $d['approved_by_name'], 'approval_method' => $d['approval_method'],
+                'approved_on' => $d['approved_on'], 'lpo_number' => $d['lpo_number'] ?? null, 'approval_note' => $d['approval_note'] ?? null,
+                'approval_recorded_by' => $req->userId(), 'approval_recorded_at' => date('Y-m-d H:i:s'),
+            ];
+            if ($emp) {
+                $row['assigned_employee_id'] = $emp;
+            }
+            if ($e['status'] === 'Declined') {
+                $row['follow_up_date'] = null;   // the "call again" date is done with
+            }
+            if ($file) {
+                $row += ['approval_file_path' => $file['file_path'], 'approval_file_mime' => $file['mime'], 'approval_file_name' => $file['name']];
+            }
+            Database::update('enquiries', $row, 'enquiry_id', $id);
+            // the "call the customer again" reminder from a decline is no longer needed
+            Database::exec("UPDATE reminders SET status = 'Dismissed' WHERE enquiry_id = ? AND reminder_type = 'Follow-up' AND status = 'Scheduled'", [$id]);
+            HistoryService::log($id, 'Approved', "Customer approved: {$d['approved_by_name']} by " . strtolower($d['approval_method'])
+                . ' on ' . date('d M Y', strtotime($d['approved_on'])) . (!empty($d['lpo_number']) ? ", LPO {$d['lpo_number']}" : '')
+                . (!empty($d['approval_note']) ? ". {$d['approval_note']}" : ''), $req->userId(), $e['status'], $status);
+            if ($emp) {
+                $this->onAssigned($id, $e['enquiry_code'], $emp, $e['reason_for_call'], $req->userId());
+            }
+        });
+        if ($file && $e['approval_file_path']) {
+            \App\Services\FileStorage::delete($e['approval_file_path']);
+        }
+        Response::json($this->find($id));
+    }
+
+    /** POST /api/enquiries/{id}/decline { reason*, follow_up_date* } — stays open with a follow-up call */
+    public function decline(Request $req): void
+    {
+        $id = $req->param('id');
+        $e = $this->find($id);
+        if ($e['status'] !== 'Awaiting Approval' && $e['status'] !== 'Declined') {
+            throw new HttpException(409, 'Only an enquiry waiting for approval can be marked declined');
+        }
+        $d = Validator::validate($req->all(), ['reason' => 'required|string|max:255', 'follow_up_date' => 'required|date']);
+        $when = strlen($d['follow_up_date']) <= 10 ? $d['follow_up_date'] . ' 09:00:00' : $d['follow_up_date'];
+        if ($when < date('Y-m-d H:i:s')) {
+            throw new HttpException(422, 'Please correct the highlighted fields', ['follow_up_date' => 'Choose a date from today on']);
+        }
+        Database::transaction(function () use ($id, $e, $d, $when, $req) {
+            Database::update('enquiries', ['status' => 'Declined', 'declined_reason' => $d['reason'], 'declined_at' => date('Y-m-d H:i:s'),
+                'follow_up_date' => $when], 'enquiry_id', $id);
+            $this->scheduleFollowUp($id, $e['enquiry_code'], $when, $req->userId(), "Customer declined ({$d['reason']}). Call again.");
+            HistoryService::log($id, 'Declined', "Customer declined: {$d['reason']}. Follow-up call on " . date('d M Y', strtotime($when)),
+                $req->userId(), $e['status'], 'Declined');
+        });
+        Response::json($this->find($id));
+    }
+
+    /** GET /api/enquiries/{id}/approval-file  (?token= allowed) */
+    public function approvalFile(Request $req): void
+    {
+        $e = Database::one('SELECT approval_file_path, approval_file_mime, approval_file_name FROM enquiries WHERE enquiry_id = ?', [$req->param('id')])
+            ?? throw HttpException::notFound('Enquiry');
+        if (!$e['approval_file_path']) {
+            throw HttpException::notFound('Approval file');
+        }
+        \App\Services\FileStorage::serve($e['approval_file_path'], $e['approval_file_mime'] ?: 'application/pdf', $e['approval_file_name'] ?: 'approval');
+    }
+
+    /** Throws 409 while the enquiry still waits for the customer's approval (used by tasks, job cards, delivery notes). */
+    public static function assertApproved(?int $enquiryId, string $what): void
+    {
+        if (!$enquiryId) {
+            return;
+        }
+        $st = Database::scalar('SELECT status FROM enquiries WHERE enquiry_id = ?', [$enquiryId]);
+        if (in_array($st, self::WAITING, true)) {
+            throw new HttpException(409, $st === 'Declined'
+                ? "The customer declined this enquiry. Record their approval before adding $what"
+                : "This enquiry is waiting for the customer's approval. Record the approval before adding $what");
+        }
+    }
+
     public function history(Request $req): void
     {
         $this->find($req->param('id'));
@@ -431,6 +573,9 @@ final class EnquiryController
 
     private function find(int $id): array
     {
-        return Database::one(self::SELECT . ' WHERE e.enquiry_id = ?', [$id]) ?? throw HttpException::notFound('Enquiry');
+        $e = Database::one(self::SELECT . ' WHERE e.enquiry_id = ?', [$id]) ?? throw HttpException::notFound('Enquiry');
+        $e['has_approval_file'] = !empty($e['approval_file_path']);
+        $e['approval_recorded_by_name'] = $e['approval_recorded_by'] ? Database::scalar('SELECT full_name FROM employees WHERE employee_id = ?', [$e['approval_recorded_by']]) : null;
+        return $e;
     }
 }

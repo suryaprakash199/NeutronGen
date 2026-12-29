@@ -21,7 +21,9 @@ import { IconComponent } from '../../shared/icon.component';
       <div class="card">
         <div class="card-head"><h3>Enquiry statuses</h3></div>
         <ul class="kv">
-          <li><span class="badge s-new">New</span> Logged, nobody assigned yet</li>
+          <li><span class="badge s-awaiting-approval">Awaiting Approval</span> Just logged; waiting for the customer to approve the work. A manager presses <b>Record approval</b> (who, how, date, LPO) and then assigns the engineer. Tick <b>Customer already approved on this call</b> on the new enquiry form to skip this.</li>
+          <li><span class="badge s-declined">Declined</span> The customer said no for now; stays open with a follow-up call reminder. Record the approval later if they agree.</li>
+          <li><span class="badge s-new">New</span> Approved, nobody assigned yet</li>
           <li><span class="badge s-assigned">Assigned</span> An employee owns it</li>
           <li><span class="badge s-in-progress">In Progress</span> Tasks are being worked on</li>
           <li><span class="badge s-waiting-for-customer">Waiting for Customer</span> Waiting on a reply, payment or access</li>

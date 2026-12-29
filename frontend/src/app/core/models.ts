@@ -1,15 +1,18 @@
 export type Role = 'Super Admin' | 'Admin' | 'Manager' | 'Employee';
 export const ROLES: Role[] = ['Super Admin', 'Admin', 'Manager', 'Employee'];
 export type Priority = 'Low' | 'Medium' | 'High' | 'Urgent';
-export type EnquiryStatus = 'New' | 'Assigned' | 'In Progress' | 'Waiting for Customer' | 'Pending' | 'Completed' | 'Closed';
+export type EnquiryStatus = 'Awaiting Approval' | 'Declined' | 'New' | 'Assigned' | 'In Progress' | 'Waiting for Customer' | 'Pending' | 'Completed' | 'Closed';
 export type TaskStatus = 'Pending' | 'In Progress' | 'Completed' | 'Overdue' | 'Cancelled';
 
 export const CATEGORIES = [
   'Generator Sales', 'Maintenance', 'Repair', 'Spare Parts', 'Installation', 'Technical Support', 'Other',
 ] as const;
 export const PRIORITIES: Priority[] = ['Low', 'Medium', 'High', 'Urgent'];
-export const ENQUIRY_STATUSES: EnquiryStatus[] = ['New', 'Assigned', 'In Progress', 'Waiting for Customer', 'Pending', 'Completed', 'Closed'];
+export const ENQUIRY_STATUSES: EnquiryStatus[] = ['Awaiting Approval', 'Declined', 'New', 'Assigned', 'In Progress', 'Waiting for Customer', 'Pending', 'Completed', 'Closed'];
 export const EDITABLE_STATUSES: EnquiryStatus[] = ['New', 'Assigned', 'In Progress', 'Waiting for Customer', 'Pending'];
+/** No engineer, tasks, job cards or delivery notes until the customer approves */
+export const WAITING_STATUSES: EnquiryStatus[] = ['Awaiting Approval', 'Declined'];
+export const APPROVAL_METHODS = ['Phone call', 'Email', 'WhatsApp', 'LPO', 'In person', 'Other'] as const;
 
 export interface User {
   employee_id: number;
@@ -49,6 +52,17 @@ export interface Customer {
 }
 
 export interface Enquiry {
+  approved_by_name?: string | null;
+  approval_method?: string | null;
+  approved_on?: string | null;
+  lpo_number?: string | null;
+  approval_note?: string | null;
+  approval_file_name?: string | null;
+  has_approval_file?: boolean;
+  approval_recorded_by_name?: string | null;
+  approval_recorded_at?: string | null;
+  declined_reason?: string | null;
+  declined_at?: string | null;
   created_by?: number | null;
   enquiry_id: number;
   enquiry_code: string;
@@ -163,6 +177,7 @@ export interface Dashboard {
     total_enquiries: number; today_new: number; pending: number; in_progress_enquiries: number;
     completed: number; today_followups: number; in_progress_tasks: number; overdue_tasks: number;
     upcoming_reminders: number; total_customers: number;
+    awaiting_approval?: number; declined?: number;
   };
   by_category: LabelValue[];
   by_status: LabelValue[];

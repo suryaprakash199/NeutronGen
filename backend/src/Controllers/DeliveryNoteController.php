@@ -132,6 +132,7 @@ final class DeliveryNoteController
         ]);
         $enq = Database::one('SELECT enquiry_id, enquiry_code, customer_id, site_id, generator_id FROM enquiries WHERE enquiry_id = ?', [$data['enquiry_id']])
             ?? throw new HttpException(422, 'Please correct the highlighted fields', ['enquiry_id' => 'Select an enquiry']);
+        EnquiryController::assertApproved((int) $enq['enquiry_id'], 'delivery notes');
 
         $jobCard = null;
         if (!empty($data['job_card_id'])) {

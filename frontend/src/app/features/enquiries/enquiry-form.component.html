@@ -183,16 +183,27 @@
   <div class="col side">
     <!-- STEP 3: Assignment -->
     <section class="card">
-      <div class="card-head"><h2><span class="step">3</span> Assign &amp; follow up</h2></div>
+      <div class="card-head"><h2><span class="step">3</span> Approval, assign &amp; follow up</h2></div>
       <div class="stack">
+        <div class="approval" [class.on]="approvedOnCall()">
+          <label class="check"><input type="checkbox" name="aoc" [checked]="approvedOnCall()" (change)="toggleApproved()" /> <b>Customer already approved on this call</b></label>
+          @if (approvedOnCall()) {
+            <div class="field"><label for="apb">Approved by</label>
+              <input id="apb" class="input" name="apb" [(ngModel)]="approvedBy" placeholder="Name of the person who approved (default: the customer)" maxlength="120" /></div>
+          } @else {
+            <p class="hint">The enquiry will wait for the customer's approval. You record it on the enquiry page (or mark it declined), then assign an engineer.</p>
+          }
+        </div>
         <div class="field">
           <label>Assign to</label>
-          <select class="input" name="emp" [(ngModel)]="e.assigned_employee_id">
+          <select class="input" name="emp" [(ngModel)]="e.assigned_employee_id" [disabled]="!approvedOnCall()" [class.invalid]="errors()['assigned_employee_id']">
             <option value="">— Unassigned —</option>
             @for (emp of employees(); track emp.employee_id) {
               <option [value]="emp.employee_id">{{ emp.full_name }} · {{ emp.department }} ({{ emp.open_tasks }} open)</option>
             }
           </select>
+          @if (errors()['assigned_employee_id']) { <span class="error">{{ errors()['assigned_employee_id'] }}</span> }
+          @else if (!approvedOnCall()) { <span class="hint">Available after the customer approves.</span> }
         </div>
         <div class="field">
           <label>Expected completion date</label>
@@ -210,9 +221,11 @@
     <section class="card">
       <div class="card-head">
         <h2><span class="step">4</span> First task</h2>
-        <label class="check small"><input type="checkbox" [checked]="addTask()" (change)="addTask.set(!addTask())" /> Create task</label>
+        <label class="check small"><input type="checkbox" [checked]="addTask() && approvedOnCall()" [disabled]="!approvedOnCall()" (change)="addTask.set(!addTask())" /> Create task</label>
       </div>
-      @if (addTask()) {
+      @if (!approvedOnCall()) {
+        <p class="muted small">Tasks can be added after the customer approves.</p>
+      } @else if (addTask()) {
         <div class="stack">
           <div class="field"><label>Task title</label>
             <input class="input" name="tt" [(ngModel)]="task.title" placeholder="e.g. Site visit to diagnose fault" /></div>

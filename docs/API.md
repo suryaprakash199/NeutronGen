@@ -149,7 +149,12 @@ The reminder engine (`cron/process_reminders.php`, `POST /notifications/process`
 ## Enquiries
 | Method | Path | Notes |
 |--------|------|-------|
-| GET | `/enquiries` | filters: `search, category, status, priority, employee_id, customer_id, from, to, open=1, page, page_size` |
+| GET | `/enquiries` | filters: `search, category, status, priority, employee_id, customer_id, from, to, open=1, page, page_size`. Managers also get `awaiting_approval` and `declined` counts |
+| POST | `/enquiries/{id}/approve` | managers; JSON or multipart: `approved_by_name`*, `approval_method`* (Phone call/Email/WhatsApp/LPO/In person/Other), `approved_on`* (not future), `lpo_number` (required for LPO unless a file is sent), `approval_note`, `assigned_employee_id`, `file` (PDF/JPG/PNG/WebP ≤10 MB). From Awaiting Approval or Declined → New / Assigned |
+| POST | `/enquiries/{id}/decline` | managers; `reason`*, `follow_up_date`* (from now on) → Declined, follow-up reminder scheduled |
+| GET | `/enquiries/{id}/approval-file` | managers; `?token=` allowed |
+
+New enquiries (POST `/enquiries`) start **Awaiting Approval**; send `approved_on_call: true` (+ optional `approved_by_name`) to record the approval at once, which is also required to send `assigned_employee_id` or `create_task`. While Awaiting Approval or Declined: assigning (PUT) and status changes are refused (422), and POST `/tasks`, `/job-cards` and `/delivery-notes` for the enquiry return 409. Quotations are allowed.
 | GET | `/enquiries/export` | same filters → `.xlsx` |
 | GET | `/enquiries/{id}` | enquiry + `tasks[]`, `reminders[]`, `history[]` |
 | GET | `/enquiries/{id}/history` | audit trail |

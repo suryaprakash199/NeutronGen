@@ -28,7 +28,9 @@ final class DashboardController
                     SUM(status IN ('New','Assigned','Pending','Waiting for Customer'))          AS pending,
                     SUM(status = 'In Progress')                                                 AS in_progress_enquiries,
                     SUM(status IN ('Completed','Closed'))                                       AS completed,
-                    SUM(DATE(follow_up_date) = CURDATE() AND status NOT IN ('Completed','Closed')) AS today_followups
+                    SUM(DATE(follow_up_date) = CURDATE() AND status NOT IN ('Completed','Closed')) AS today_followups,
+                    SUM(status = 'Awaiting Approval')                                           AS awaiting_approval,
+                    SUM(status = 'Declined')                                                    AS declined
                FROM enquiries"
         );
         $t = Database::one(

@@ -15,7 +15,7 @@
       @if (!isLocked()) {
         @if (auth.canEdit(e.created_by, e.assigned_employee_id)) { <button class="btn" (click)="openModal('edit')"><app-icon name="edit" [size]="16" /> Edit</button> }
         <button class="btn" (click)="openModal('reminder')"><app-icon name="alarm" [size]="16" /> Reminder</button>
-        <button class="btn primary" (click)="openModal('complete')" [disabled]="openTasks() > 0"
+        <button class="btn primary" (click)="openModal('complete')" [disabled]="openTasks() > 0 || waiting()"
           [title]="openTasks() > 0 ? 'Complete or cancel all open tasks first' : 'Record completion'">
           <app-icon name="checkCircle" [size]="16" /> Mark Completed</button>
       }
@@ -30,6 +30,28 @@
       }
     </div>
   </div>
+
+  @if (waiting()) {
+    <div class="approval-banner" [class.declined]="e.status === 'Declined'">
+      <app-icon [name]="e.status === 'Declined' ? 'close' : 'clock'" [size]="18" />
+      <div class="grow">
+        @if (e.status === 'Declined') {
+          <b>The customer declined.</b> {{ e.declined_reason }}@if (e.follow_up_date) { · follow-up call {{ e.follow_up_date | dt }} }
+          <div class="small">Record their approval if they change their mind. Engineers, tasks, job cards and delivery notes are added after approval.</div>
+        } @else {
+          <b>Waiting for the customer's approval.</b>
+          <div class="small">Engineers, tasks, job cards and delivery notes can be added after the approval is recorded. You can make a quotation now.</div>
+        }
+      </div>
+      @if (auth.isManager()) {
+        <div class="ab-actions">
+          <button class="btn primary" (click)="openModal('approve')"><app-icon name="check" [size]="16" /> Record approval</button>
+          @if (e.status === 'Awaiting Approval') { <button class="btn danger-outline" (click)="openModal('decline')">Customer declined</button> }
+          @else { <button class="btn" (click)="openModal('decline')">Change follow-up</button> }
+        </div>
+      }
+    </div>
+  }
 
   @if (+(e.tasks_overdue ?? 0) > 0) {
     <div class="alert danger mb"><app-icon name="alert" [size]="16" />
@@ -49,7 +71,7 @@
       <section class="card">
         <div class="card-head">
           <h2><app-icon name="tasks" [size]="18" /> Tasks <span class="muted small">({{ e.tasks_completed }}/{{ e.task_count }} done)</span></h2>
-          @if (!isLocked()) { <button class="btn sm" (click)="openModal('task')"><app-icon name="plus" [size]="14" /> Add task</button> }
+          @if (!isLocked() && !waiting()) { <button class="btn sm" (click)="openModal('task')"><app-icon name="plus" [size]="14" /> Add task</button> }
         </div>
         @if (e.tasks?.length) {
           <div class="overall"><span>Overall progress</span><div class="progress"><span [style.width.%]="progressPct()"></span></div><b>{{ progressPct() }}%</b></div>
@@ -93,7 +115,7 @@
       <section class="card">
         <div class="card-head">
           <h2><app-icon name="doc" [size]="18" /> Job cards <span class="muted small">({{ e.job_cards?.length ?? 0 }})</span></h2>
-          @if (!isLocked()) {
+          @if (!isLocked() && !waiting()) {
             <a class="btn sm" routerLink="/job-cards/new" [queryParams]="{ enquiry: e.enquiry_id, generator: e.generator_id || null }">
               <app-icon name="plus" [size]="14" /> Create job card</a>
           }
@@ -132,7 +154,7 @@
       <section class="card">
         <div class="card-head">
           <h2><app-icon name="truck" [size]="18" /> Delivery notes <span class="muted small">({{ e.delivery_notes?.length ?? 0 }})</span></h2>
-          <a class="btn sm" routerLink="/delivery-notes/new" [queryParams]="{ enquiry: e.enquiry_id }"><app-icon name="plus" [size]="14" /> Create delivery note</a>
+          @if (!waiting()) { <a class="btn sm" routerLink="/delivery-notes/new" [queryParams]="{ enquiry: e.enquiry_id }"><app-icon name="plus" [size]="14" /> Create delivery note</a> }
         </div>
         <ul class="jcs">
           @for (d of e.delivery_notes; track d.dn_id) {
@@ -199,7 +221,19 @@
         <dl class="dl compact">
           <dt>Call received</dt><dd>{{ e.call_datetime | dt }}</dd>
           <dt>Category</dt><dd>{{ e.category }}</dd>
-          <dt>Assigned to</dt><dd>{{ e.assigned_employee ?? 'Unassigned' }}</dd>
+          <dt>Assigned to</dt><dd>{{ e.assigned_employee ?? (waiting() ? 'After approval' : 'Unassigned') }}</dd>
+          <dt>Customer approval</dt>
+          <dd>
+            @if (e.approval_method) {
+              <span class="ok-text">Approved</span> by {{ e.approved_by_name }} · {{ e.approval_method }}{{ e.approved_on ? ', ' + (e.approved_on | dt:'date') : '' }}
+              @if (e.lpo_number) { <div class="small">LPO {{ e.lpo_number }}</div> }
+              @if (e.has_approval_file && auth.isManager()) { <div class="small"><a [href]="approvalFileUrl()" target="_blank" rel="noopener">{{ e.approval_file_name || 'Approval file' }}</a></div> }
+              @if (e.approval_note) { <div class="small muted">{{ e.approval_note }}</div> }
+              @if (e.approval_recorded_by_name) { <div class="small muted">Recorded by {{ e.approval_recorded_by_name }}</div> }
+            } @else if (e.status === 'Declined') { <span class="red">Declined</span> · {{ e.declined_reason }}
+            } @else if (e.status === 'Awaiting Approval') { <span class="amber-text">Waiting</span>
+            } @else { <span class="muted">Not recorded (before approvals)</span> }
+          </dd>
           <dt>Site</dt><dd>{{ e.site_name || '—' }}</dd>
           <dt>Generator</dt><dd>{{ e.generator_name || '—' }}{{ e.generator_kva ? ' · ' + (+e.generator_kva) + ' kVA' : '' }}</dd>
           <dt>Expected by</dt><dd>{{ e.expected_completion_date | dt:'date' }}</dd>
@@ -238,16 +272,17 @@
               <div class="form-grid">
                 <div class="field"><label>Category</label><select class="input" [(ngModel)]="edit['category']">
                   @for (c of categories; track c) { <option>{{ c }}</option> }</select></div>
-                <div class="field"><label>Status</label><select class="input" [(ngModel)]="edit['status']">
-                  @for (s of statuses; track s) { <option>{{ s }}</option> }</select></div>
+                <div class="field"><label>Status</label>
+                  @if (waiting()) { <input class="input" [value]="enq()!.status" disabled /><span class="hint">Changes with Record approval / Customer declined</span> }
+                  @else { <select class="input" [(ngModel)]="edit['status']">@for (s of statuses; track s) { <option>{{ s }}</option> }</select> }</div>
                 <div class="field full"><label>Reason for call <span class="req">*</span></label>
                   <input class="input" [(ngModel)]="edit['reason_for_call']" [class.invalid]="errors()['reason_for_call']" />
                   @if (errors()['reason_for_call']) { <span class="error">{{ errors()['reason_for_call'] }}</span> }</div>
                 <div class="field full"><label>Description</label><textarea class="input" [(ngModel)]="edit['description']"></textarea></div>
                 <div class="field"><label>Priority</label><select class="input" [(ngModel)]="edit['priority']">
                   @for (p of priorities; track p) { <option>{{ p }}</option> }</select></div>
-                <div class="field"><label>Assigned to</label><select class="input" [(ngModel)]="edit['assigned_employee_id']">
-                  <option value="">— Unassigned —</option>
+                <div class="field"><label>Assigned to</label><select class="input" [(ngModel)]="edit['assigned_employee_id']" [disabled]="waiting()">
+                  <option value="">{{ waiting() ? '— After the customer approves —' : '— Unassigned —' }}</option>
                   @for (emp of employees(); track emp.employee_id) { <option [value]="emp.employee_id">{{ emp.full_name }}</option> }</select></div>
                 <div class="field"><label>Expected completion</label><input class="input" type="date" [(ngModel)]="edit['expected_completion_date']" /></div>
                 <div class="field"><label>Follow-up</label><input class="input" type="datetime-local" [(ngModel)]="edit['follow_up_date']" /></div>
@@ -336,6 +371,50 @@
             </div>
             <div class="modal-foot"><button class="btn" (click)="close()">Cancel</button>
               <button class="btn primary" [disabled]="busy() || !closeForm.confirm" (click)="saveClose()"><app-icon name="lock" [size]="15" /> Close enquiry</button></div>
+          }
+          @case ('approve') {
+            <div class="modal-head"><h3>Record the customer's approval</h3><button class="btn ghost icon" (click)="close()"><app-icon name="close" /></button></div>
+            <div class="modal-body">
+              <div class="form-grid">
+                <div class="field"><label for="ap-by">Approved by (customer) <span class="req">*</span></label>
+                  <input id="ap-by" class="input" [(ngModel)]="approveForm.approved_by_name" (input)="clearErr('approved_by_name')" maxlength="120" [class.invalid]="errors()['approved_by_name']" />
+                  @if (errors()['approved_by_name']) { <span class="error">{{ errors()['approved_by_name'] }}</span> }</div>
+                <div class="field"><label for="ap-how">How <span class="req">*</span></label>
+                  <select id="ap-how" class="input" [(ngModel)]="approveForm.approval_method">@for (m of approvalMethods; track m) { <option>{{ m }}</option> }</select></div>
+                <div class="field"><label for="ap-date">Date <span class="req">*</span></label>
+                  <input id="ap-date" class="input" type="date" [(ngModel)]="approveForm.approved_on" [max]="today" [class.invalid]="errors()['approved_on']" />
+                  @if (errors()['approved_on']) { <span class="error">{{ errors()['approved_on'] }}</span> }</div>
+                <div class="field"><label for="ap-lpo">LPO / PO number @if (approveForm.approval_method === 'LPO') { <span class="req">*</span> }</label>
+                  <input id="ap-lpo" class="input" [(ngModel)]="approveForm.lpo_number" (input)="clearErr('lpo_number')" maxlength="60" [class.invalid]="errors()['lpo_number']" />
+                  @if (errors()['lpo_number']) { <span class="error">{{ errors()['lpo_number'] }}</span> }</div>
+                <div class="field full"><label>LPO or approval file (optional)</label>
+                  <label class="filepick"><app-icon name="download" [size]="16" /> {{ approveFile ? approveFile.name : 'Choose PDF or photo' }}
+                    <input type="file" hidden accept="application/pdf,image/jpeg,image/png,image/webp" (change)="pickApproveFile($event)" /></label>
+                  @if (errors()['file']) { <span class="error">{{ errors()['file'] }}</span> }</div>
+                <div class="field full"><label for="ap-note">Note</label><input id="ap-note" class="input" [(ngModel)]="approveForm.approval_note" maxlength="255" placeholder="e.g. Approved the quotation NEK/Q004/2026" /></div>
+                <div class="field full"><label for="ap-emp">Assign engineer now (optional)</label>
+                  <select id="ap-emp" class="input" [(ngModel)]="approveForm.assigned_employee_id">
+                    <option value="">— Assign later —</option>
+                    @for (emp of employees(); track emp.employee_id) { <option [value]="emp.employee_id">{{ emp.full_name }} · {{ emp.department }} ({{ emp.open_tasks }} open)</option> }
+                  </select></div>
+              </div>
+            </div>
+            <div class="modal-foot"><button class="btn" (click)="close()">Cancel</button>
+              <button class="btn primary" [disabled]="busy()" (click)="saveApprove()"><app-icon name="check" [size]="15" /> Save approval</button></div>
+          }
+          @case ('decline') {
+            <div class="modal-head"><h3>{{ enq()!.status === 'Declined' ? 'Change the follow-up' : 'Customer declined' }}</h3><button class="btn ghost icon" (click)="close()"><app-icon name="close" /></button></div>
+            <div class="modal-body">
+              <p class="small muted">The enquiry stays open as Declined. You get a reminder to call the customer again on the follow-up date.</p>
+              <div class="field"><label for="dc-r">Reason <span class="req">*</span></label>
+                <input id="dc-r" class="input" [(ngModel)]="declineForm.reason" (input)="clearErr('reason')" maxlength="255" placeholder="e.g. Price too high, comparing other quotes" [class.invalid]="errors()['reason']" />
+                @if (errors()['reason']) { <span class="error">{{ errors()['reason'] }}</span> }</div>
+              <div class="field"><label for="dc-f">Follow-up call <span class="req">*</span></label>
+                <input id="dc-f" class="input" type="datetime-local" [(ngModel)]="declineForm.follow_up_date" [class.invalid]="errors()['follow_up_date']" />
+                @if (errors()['follow_up_date']) { <span class="error">{{ errors()['follow_up_date'] }}</span> }</div>
+            </div>
+            <div class="modal-foot"><button class="btn" (click)="close()">Cancel</button>
+              <button class="btn primary" [disabled]="busy()" (click)="saveDecline()">Save</button></div>
           }
           @case ('reopen') {
             <div class="modal-head"><h3>Reopen enquiry</h3><button class="btn ghost icon" (click)="close()"><app-icon name="close" /></button></div>

@@ -4,15 +4,15 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { money } from '../../core/money';
 import { AuthService } from '../../core/auth.service';
-import { toLocalInput } from '../../core/download';
-import { CATEGORIES, EDITABLE_STATUSES, Employee, Enquiry, PRIORITIES, Task } from '../../core/models';
+import { toLocalInput, todayISO } from '../../core/download';
+import { CATEGORIES, EDITABLE_STATUSES, Employee, Enquiry, PRIORITIES, Task, WAITING_STATUSES, APPROVAL_METHODS, EnquiryStatus } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { BadgeComponent } from '../../shared/badge.component';
 import { DeleteEnquiryDialogComponent } from './delete-enquiry-dialog.component';
 import { IconComponent } from '../../shared/icon.component';
 import { AgoPipe, DtPipe } from '../../shared/pipes';
 
-type ModalKind = 'edit' | 'task' | 'progress' | 'complete' | 'close' | 'reopen' | 'reminder' | null;
+type ModalKind = 'edit' | 'task' | 'progress' | 'complete' | 'close' | 'reopen' | 'reminder' | 'approve' | 'decline' | null;
 
 @Component({
   selector: 'app-enquiry-detail',
@@ -43,6 +43,13 @@ export class EnquiryDetailComponent implements OnInit {
   protected errors = signal<Record<string, string>>({});
 
   protected isLocked = computed(() => ['Completed', 'Closed'].includes(this.enq()?.status ?? ''));
+  /** Waiting for the customer's approval (or declined): no engineer, tasks, job cards or delivery notes yet */
+  protected waiting = computed(() => WAITING_STATUSES.includes(this.enq()?.status as EnquiryStatus));
+  protected approvalMethods = APPROVAL_METHODS;
+  protected today = todayISO(0);
+  protected approveForm = { approved_by_name: '', approval_method: 'Phone call', approved_on: '', lpo_number: '', approval_note: '', assigned_employee_id: '' as string | number };
+  protected approveFile: File | null = null;
+  protected declineForm = { reason: '', follow_up_date: '' };
   protected openTasks = computed(() => (this.enq()?.tasks ?? []).filter(t => ['Pending', 'In Progress', 'Overdue'].includes(t.status)).length);
   protected progressPct = computed(() => {
     const t = this.enq()?.tasks ?? [];
@@ -95,11 +102,56 @@ export class EnquiryDetailComponent implements OnInit {
     if (kind === 'complete') this.completeForm = { work_performed: '', completion_notes: '', actual_completion_date: '' };
     if (kind === 'close') this.closeForm = { confirm: false, notes: '', rating: 0, feedback: '' };
     if (kind === 'reopen') this.reopenReason = '';
+    if (kind === 'approve') {
+      this.approveFile = null;
+      this.approveForm = { approved_by_name: e.customer_name ?? '', approval_method: 'Phone call', approved_on: this.today, lpo_number: '', approval_note: '', assigned_employee_id: '' };
+    }
+    if (kind === 'decline') {
+      const n = new Date(Date.now() + 7 * 86400000);
+      const at10 = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}T10:00`;
+      this.declineForm = { reason: e.declined_reason ?? '', follow_up_date: e.status === 'Declined' && e.follow_up_date ? toLocalInput(e.follow_up_date) : at10 };
+    }
     if (kind === 'reminder') this.reminderForm = { remind_at: '', message: `Follow up with ${e.customer_name} (${e.enquiry_code})`, employee_id: e.assigned_employee_id ?? '' };
     this.modal.set(kind);
   }
 
   close() { this.modal.set(null); }
+
+  clearErr(k: string) { if (this.errors()[k]) { const e = { ...this.errors() }; delete e[k]; this.errors.set(e); } }
+
+  approvalFileUrl() { return this.api.approvalFileUrl(this.enq()!.enquiry_id, this.auth.token); }
+
+  pickApproveFile(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const f = input.files?.[0] ?? null;
+    if (f && f.size > 10 * 1024 * 1024) { this.errors.set({ file: 'The file must be 10 MB or smaller' }); input.value = ''; return; }
+    this.approveFile = f;
+  }
+
+  saveApprove() {
+    const f = this.approveForm;
+    const err: Record<string, string> = {};
+    if (!f.approved_by_name.trim()) err['approved_by_name'] = 'Who approved?';
+    if (!f.approved_on) err['approved_on'] = 'Choose the date';
+    else if (f.approved_on > this.today) err['approved_on'] = 'The date cannot be in the future';
+    if (f.approval_method === 'LPO' && !f.lpo_number.trim() && !this.approveFile) err['lpo_number'] = 'Enter the LPO number or attach the LPO';
+    if (Object.keys(err).length) { this.errors.set(err); return; }
+    this.busy.set(true);
+    this.api.approveEnquiry(this.enq()!.enquiry_id, { ...f, assigned_employee_id: f.assigned_employee_id ? Number(f.assigned_employee_id) : '' }, this.approveFile)
+      .subscribe({ next: () => this.done(f.assigned_employee_id ? 'Approval recorded and engineer assigned' : 'Approval recorded. You can assign an engineer now'), error: e => this.fail(e) });
+  }
+
+  saveDecline() {
+    const f = this.declineForm;
+    const err: Record<string, string> = {};
+    if (!f.reason.trim()) err['reason'] = 'Give the reason';
+    if (!f.follow_up_date) err['follow_up_date'] = 'Choose when to call again';
+    else if (new Date(f.follow_up_date) < new Date()) err['follow_up_date'] = 'Choose a time from now on';
+    if (Object.keys(err).length) { this.errors.set(err); return; }
+    this.busy.set(true);
+    this.api.declineEnquiry(this.enq()!.enquiry_id, f.reason.trim(), f.follow_up_date.replace('T', ' ') + (f.follow_up_date.length === 16 ? ':00' : ''))
+      .subscribe({ next: () => this.done('Saved. You will be reminded to call the customer'), error: e => this.fail(e) });
+  }
 
   private done(msg: string) {
     this.busy.set(false);

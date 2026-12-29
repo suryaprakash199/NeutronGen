@@ -70,6 +70,7 @@ final class TaskController
         if (in_array($enq['status'], ['Completed', 'Closed'], true)) {
             throw new HttpException(409, "Cannot add tasks to a {$enq['status']} enquiry");
         }
+        EnquiryController::assertApproved($enquiryId, 'tasks');
         $data = Validator::validate($req->all(), self::RULES);
         $id = Database::transaction(fn() => self::createTask($enquiryId, $data, $req->userId()));
         Response::created($this->find($id));

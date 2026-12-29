@@ -171,6 +171,8 @@ table.table {
   &::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   &.plain::before { display: none; }
 }
+.s-awaiting-approval { color: #8A5A00; background: #FFF1D6; }
+.s-declined    { color: var(--red);    background: var(--red-bg); }
 .s-new         { color: var(--blue);   background: var(--blue-bg); }
 .s-assigned    { color: var(--violet); background: var(--violet-bg); }
 .s-in-progress { color: var(--teal);   background: var(--teal-bg); }

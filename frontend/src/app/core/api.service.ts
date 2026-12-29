@@ -171,6 +171,14 @@ export class ApiService {
   closeEnquiry(id: number, notes = '', customer_rating: number | null = null, customer_feedback = '') {
     return this.http.post<Enquiry>(`${this.base}/enquiries/${id}/close`, { confirm: true, notes, customer_rating, customer_feedback });
   }
+  approveEnquiry(id: number, body: Record<string, unknown>, file: File | null) {
+    const f = new FormData();
+    for (const [k, v] of Object.entries(body)) if (v !== null && v !== undefined && v !== '') f.append(k, String(v));
+    if (file) f.append('file', file, file.name);
+    return this.http.post<Enquiry>(`${this.base}/enquiries/${id}/approve`, f);
+  }
+  declineEnquiry(id: number, reason: string, follow_up_date: string) { return this.http.post<Enquiry>(`${this.base}/enquiries/${id}/decline`, { reason, follow_up_date }); }
+  approvalFileUrl(id: number, token: string | null) { return `${this.base}/enquiries/${id}/approval-file?token=${token ?? ''}`; }
   reopenEnquiry(id: number, reason: string) { return this.http.post<Enquiry>(`${this.base}/enquiries/${id}/reopen`, { reason }); }
   deleteEnquiry(id: number, confirm_code: string) {
     return this.http.delete<{ message: string }>(`${this.base}/enquiries/${id}`, { body: { confirm_code } });
