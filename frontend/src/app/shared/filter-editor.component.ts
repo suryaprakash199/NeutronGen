@@ -5,14 +5,14 @@ import { IconComponent } from './icon.component';
 
 export interface FilterRow extends Omit<GeneratorFilter, 'filter_id' | 'label'> { draft: string; }
 
-/** Rows of filter type (+ position), main part number, equivalent numbers (chips) and quantity. */
+/** Rows of filter type, main part number, equivalent numbers (chips) and quantity. */
 @Component({
   selector: 'app-filter-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, IconComponent],
   template: `
     @if (rows().length) {
-      <div class="head" aria-hidden="true"><span>Type</span><span>Position</span><span>Part number</span><span>Equivalent numbers</span><span>Qty</span><span></span></div>
+      <div class="head" aria-hidden="true"><span>Type</span><span>Part number</span><span>Equivalent numbers</span><span>Qty</span><span></span></div>
     }
     @for (r of rows(); track $index; let i = $index) {
       <div class="row">
@@ -28,7 +28,6 @@ export interface FilterRow extends Omit<GeneratorFilter, 'filter_id' | 'label'> 
           }
           @if (err(i, 'filter_type') || err(i, 'other_name')) { <span class="error">{{ err(i, 'filter_type') || err(i, 'other_name') }}</span> }
         </div>
-        <div class="cell"><input class="input" [name]="'fp-' + i" [attr.name]="'fp-' + i" [ngModel]="r.position" (ngModelChange)="set(i, 'position', $event)" placeholder="e.g. Primary" aria-label="Position" maxlength="40" /></div>
         <div class="cell">
           <input class="input mono" [name]="'fn-' + i" [attr.name]="'fn-' + i" [ngModel]="r.part_no" (ngModelChange)="set(i, 'part_no', $event)" placeholder="e.g. LF9009" aria-label="Part number"
             [class.invalid]="err(i, 'part_no')" maxlength="60" />
@@ -56,7 +55,7 @@ export interface FilterRow extends Omit<GeneratorFilter, 'filter_id' | 'label'> 
     @if (!rows().length) { <span class="hint">No filters recorded yet.</span> }`,
   styles: `
     :host { display: block; }
-    .head, .row { display: grid; grid-template-columns: 1.25fr .85fr 1fr 1.9fr .55fr 34px; gap: 8px; }
+    .head, .row { display: grid; grid-template-columns: 1.3fr 1.1fr 2.1fr .6fr 34px; gap: 8px; }
     .head { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
     .row { align-items: start; margin-bottom: 8px; }
     .cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -75,7 +74,7 @@ export interface FilterRow extends Omit<GeneratorFilter, 'filter_id' | 'label'> 
     @media (max-width: 760px) {
       .head { display: none; }
       .row { grid-template-columns: 1fr 1fr; padding: 10px; border: 1px solid var(--border); border-radius: 12px; }
-      .row .cell:nth-child(4) { grid-column: 1 / -1; }
+      .row .cell:nth-child(3) { grid-column: 1 / -1; }
       .del { justify-self: end; } }`,
 })
 export class FilterEditorComponent {
@@ -85,7 +84,7 @@ export class FilterEditorComponent {
   protected types = FILTER_TYPES;
 
   static toRows(list: GeneratorFilter[] | null | undefined): FilterRow[] {
-    return (list ?? []).map(f => ({ filter_type: f.filter_type, other_name: f.other_name ?? '', position: f.position ?? '', part_no: f.part_no,
+    return (list ?? []).map(f => ({ filter_type: f.filter_type, other_name: f.other_name ?? '', part_no: f.part_no,
       equivalents: [...(f.equivalents ?? [])], quantity: f.quantity, draft: '' }));
   }
 
@@ -94,7 +93,7 @@ export class FilterEditorComponent {
     return rows
       .map(r => ({ ...r, equivalents: [...r.equivalents, ...split(r.draft)] }))
       .filter(r => r.filter_type || r.part_no.trim() || r.equivalents.length)
-      .map(r => ({ filter_type: r.filter_type, other_name: r.filter_type === 'Other' ? r.other_name : null, position: r.position || null,
+      .map(r => ({ filter_type: r.filter_type, other_name: r.filter_type === 'Other' ? r.other_name : null,
         part_no: r.part_no.trim().toUpperCase(), equivalents: r.equivalents, quantity: Number(r.quantity) }));
   }
 
@@ -120,7 +119,7 @@ export class FilterEditorComponent {
   }
 
   add() {
-    this.rows.update(list => [...list, { filter_type: '' as GeneratorFilter['filter_type'], other_name: '', position: '', part_no: '', equivalents: [], quantity: 1, draft: '' }]);
+    this.rows.update(list => [...list, { filter_type: '' as GeneratorFilter['filter_type'], other_name: '', part_no: '', equivalents: [], quantity: 1, draft: '' }]);
   }
 
   remove(i: number) { this.rows.update(list => list.filter((_, j) => j !== i)); }

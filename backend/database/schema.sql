@@ -739,7 +739,6 @@ CREATE TABLE IF NOT EXISTS generator_filters (
   generator_id   INT UNSIGNED NOT NULL,
   filter_type    ENUM('Air','Oil','Bypass oil','Fuel','Fuel/water separator','Coolant','Crankcase breather','Other') NOT NULL,
   other_name     VARCHAR(60)  NULL,           -- name when filter_type = 'Other' (e.g. Hydraulic)
-  position       VARCHAR(40)  NULL,           -- e.g. Primary, Secondary, Left bank
   part_no        VARCHAR(60)  NOT NULL,
   equivalents    VARCHAR(400) NULL,           -- interchangeable numbers, comma separated
   quantity       SMALLINT UNSIGNED NOT NULL DEFAULT 1,
@@ -769,4 +768,5 @@ INSERT INTO schema_migrations (filename) VALUES
   ('009_document_emails.sql'),
   ('010_service_contracts.sql'),
   ('011_contract_per_generator.sql'),
-  ('012_generator_filters.sql');
+  ('012_generator_filters.sql'),
+  ('013_remove_filter_position.sql');
