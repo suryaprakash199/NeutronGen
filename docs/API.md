@@ -106,7 +106,7 @@ Generators now need `site_id*` (the site decides the customer) and accept `year_
 | GET | `/contracts/{id}` | contract with its generator (`generator_id`, `generator_name`, `site_name` …), `visits` (with `job_cards`), `billings`, `has_document` |
 | POST | `/contracts` | `customer_id`*, `start_date`*, `end_date` (default one year), `interval_months`* (1–12), `lead_days` (default 7), `contract_value`*, `currency`, `vat_mode` (Excluded/Included), `billing_cycle` (Yearly/Half-yearly/Quarterly/Monthly), `default_employee_id`, `title`, `notes`, `generator_id`* (one generator per contract; 422 if it already has a contract overlapping the period) |
 | PUT | `/contracts/{id}` | same body; re-plans visits without job cards and instalments not invoiced |
-| POST | `/contracts/{id}/renew` | same body; new contract with the same number and the new year (`NEK/AMC/001/2028`); the old one becomes Renewed |
+| POST | `/contracts/{id}/renew` | same body; new contract with the same number and the new year (`NEK/AMC/001/2028`); the old one becomes Renewed. Its visits follow the old contract's last service (done date, or planned date while open; never before the new start date) and are re-planned when that service is done, as long as the renewal has no job cards yet |
 | POST | `/contracts/{id}/cancel` | `reason`; planned visits are skipped |
 | DELETE | `/contracts/{id}` | Super Admin only |
 | GET / POST / DELETE | `/contracts/{id}/document` | signed contract (multipart `file`: PDF/JPG/PNG/WebP, max 10 MB; GET accepts `?token=`) |

@@ -130,6 +130,9 @@ const CYCLE: Record<string, number> = { Yearly: 12, 'Half-yearly': 6, Quarterly:
             <div class="plan"><b>{{ plan().length }} visit{{ plan().length === 1 ? '' : 's' }}:</b>&nbsp;
               @for (d of plan(); track d; let last = $last) { <span [class.past]="d < today">{{ d | dt:'date' }}</span>@if (!last) { <i>·</i> } }
             </div>
+            @if (lastService(); as ls) {
+              <p class="hint">Visit 1 follows the last service of {{ old()?.contract_no }} ({{ ls.done ? 'done' : 'planned for' }} {{ ls.date | dt:'date' }}{{ ls.done ? '' : ', not done yet' }}){{ ls.done ? '.' : '. The dates move again when it is done.' }}</p>
+            }
             @if (pastCount() > 0 && mode !== 'edit') { <p class="hint warnline">{{ pastCount() }} visit date{{ pastCount() === 1 ? ' is' : 's are' }} already past: they are listed as skipped, and you can mark them done if they were carried out.</p> }
           }
         </section>
@@ -237,7 +240,24 @@ export class ContractFormComponent implements OnInit {
     billing_cycle: 'Yearly', notes: '',
   };
   private tick = signal(0);
-  protected plan = computed(() => { this.tick(); return datesEvery(this.f.start_date, this.f.end_date, +this.f.interval_months); });
+  /** Renewal: the previous contract's last service (done date, or planned date while still open) */
+  protected lastService = computed(() => {
+    const o = this.old();
+    if (this.mode !== 'renew' || !o) return null;
+    const v = [...o.visits].reverse().find(x => x.status !== 'Skipped');
+    if (!v) return null;
+    return v.status === 'Done' && v.done_date ? { date: v.done_date, done: true } : { date: v.planned_date, done: false };
+  });
+  protected plan = computed(() => {
+    this.tick();
+    const months = +this.f.interval_months;
+    const base = datesEvery(this.f.start_date, this.f.end_date, months);
+    const last = this.lastService();
+    if (!last || !base.length) return base;
+    const first = addMonths(last.date, months);
+    if (first < this.f.start_date) return base;
+    return base.map((_, i) => addMonths(last.date, (i + 1) * months));
+  });
   protected pastCount = computed(() => this.plan().filter(d => d < this.today).length);
   protected bills = computed(() => { this.tick(); return datesEvery(this.f.start_date, this.f.end_date, CYCLE[this.f.billing_cycle] ?? 12); });
 
