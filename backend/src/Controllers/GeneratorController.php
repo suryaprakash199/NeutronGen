@@ -4,9 +4,9 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\{Database, HttpException, Request, Response, Validator};
-use App\Services\XlsxWriter;
+use App\Services\{GeneratorFilters, XlsxWriter};
 
-/** Customer generator register: equipment details, filter part numbers, capacities, service dates. */
+/** Customer generator register: equipment details, filter list (part numbers, equivalents, quantities), capacities, service dates. */
 final class GeneratorController
 {
     public const STATUSES = 'Active,Standby,Under Repair,Decommissioned';
@@ -21,10 +21,6 @@ final class GeneratorController
         'serial_number'                => 'string|max:80',
         'engine_model'                 => 'string|max:80',
         'year_of_manufacture'          => 'int',
-        'air_filter_part_no'           => 'string|max:60',
-        'oil_filter_part_no'           => 'string|max:60',
-        'fuel_filter_part_no'          => 'string|max:60',
-        'fuel_water_separator_part_no' => 'string|max:60',
         'oil_capacity_litres'          => 'num',
         'coolant_capacity_litres'      => 'num',
         'fuel_tank_capacity_litres'    => 'num',
@@ -55,10 +51,9 @@ final class GeneratorController
         if ($s = $req->query('search')) {
             // Name, serial, brand/model, customer, or any filter part number
             $w[] = '(g.generator_name LIKE :s1 OR g.serial_number LIKE :s2 OR g.brand LIKE :s3 OR g.model LIKE :s4
-                     OR c.customer_name LIKE :s5 OR c.company_name LIKE :s6 OR g.air_filter_part_no LIKE :s7
-                     OR g.oil_filter_part_no LIKE :s8 OR g.fuel_filter_part_no LIKE :s9 OR g.fuel_water_separator_part_no LIKE :s10
-                     OR s.site_name LIKE :s11)';
-            for ($i = 1; $i <= 11; $i++) {
+                     OR c.customer_name LIKE :s5 OR c.company_name LIKE :s6 OR s.site_name LIKE :s7
+                     OR EXISTS (SELECT 1 FROM generator_filters f WHERE f.generator_id = g.generator_id AND (f.part_no LIKE :s8 OR f.equivalents LIKE :s9)))';
+            for ($i = 1; $i <= 9; $i++) {
                 $p["s$i"] = "%$s%";
             }
         }
@@ -94,6 +89,7 @@ final class GeneratorController
         $size = min(200, max(5, (int) $req->query('page_size', 20)));
         $total = (int) Database::scalar("SELECT COUNT(*) FROM customer_generators g JOIN customers c ON c.customer_id = g.customer_id LEFT JOIN customer_sites s ON s.site_id = g.site_id $where", $p);
         $rows = Database::all(self::SELECT . " $where ORDER BY c.customer_name, g.generator_name LIMIT $size OFFSET " . (($page - 1) * $size), $p);
+        GeneratorFilters::attach($rows);
         $stats = Database::one(
             "SELECT COUNT(*) AS total, SUM(status = 'Active') AS active, SUM(status = 'Under Repair') AS under_repair,
                     SUM(next_service_date < CURDATE() AND status <> 'Decommissioned') AS service_overdue,
@@ -117,9 +113,14 @@ final class GeneratorController
     public function store(Request $req): void
     {
         $data = $this->validated($req->all());
+        $filters = GeneratorFilters::validate($req->input('filters'));
         $data['created_by'] = $req->userId();
         $data['status'] ??= 'Active';
-        $id = Database::insert('customer_generators', $data);
+        $id = Database::transaction(function () use ($data, $filters) {
+            $id = Database::insert('customer_generators', $data);
+            GeneratorFilters::save($id, $filters);
+            return $id;
+        });
         Response::created($this->find($id));
     }
 
@@ -130,8 +131,14 @@ final class GeneratorController
         $old = $this->find($id);
         $req->requireOwner('generators', $old['created_by']);
         $data = $this->validated($req->all(), $id);
+        $filters = array_key_exists('filters', $req->all()) ? GeneratorFilters::validate($req->input('filters')) : null;
         $data['status'] ??= 'Active';
-        Database::update('customer_generators', $data, 'generator_id', $id);
+        Database::transaction(function () use ($data, $filters, $id) {
+            Database::update('customer_generators', $data, 'generator_id', $id);
+            if ($filters !== null) {   // a request without "filters" leaves the list as it is
+                GeneratorFilters::save($id, $filters);
+            }
+        });
         Response::json($this->find($id));
     }
 
@@ -152,14 +159,15 @@ final class GeneratorController
     {
         [$where, $p] = $this->filters($req);
         $rows = Database::all(self::SELECT . " $where ORDER BY c.customer_name, g.generator_name", $p);
+        GeneratorFilters::attach($rows);
         $headers = ['Customer', 'Company', 'Phone', 'Site', 'Town', 'Generator', 'Brand', 'Model', 'kVA', 'Serial No.', 'Engine', 'YOM',
-            'Air Filter P/N', 'Oil Filter P/N', 'Fuel Filter P/N', 'Fuel/Water Sep. P/N', 'Oil (L)', 'Coolant (L)', 'Fuel Tank (L)',
+            'Filters (part no., equivalents, quantity)', 'Oil (L)', 'Coolant (L)', 'Fuel Tank (L)',
             'Battery', 'Installed', 'Running Hrs', 'Last Service', 'Next Service', 'Warranty Expiry', 'Status', 'Notes'];
         $out = array_map(fn($g) => [
             $g['customer_name'], $g['company_name'] ?? '', $g['phone_number'], $g['site_name'] ?? '', $g['site_town'] ?? '',
             $g['generator_name'], $g['brand'] ?? '', $g['model'] ?? '',
-            $g['kva_rating'] ?? '', $g['serial_number'] ?? '', $g['engine_model'] ?? '', $g['year_of_manufacture'] ?? '', $g['air_filter_part_no'] ?? '',
-            $g['oil_filter_part_no'] ?? '', $g['fuel_filter_part_no'] ?? '', $g['fuel_water_separator_part_no'] ?? '',
+            $g['kva_rating'] ?? '', $g['serial_number'] ?? '', $g['engine_model'] ?? '', $g['year_of_manufacture'] ?? '',
+            GeneratorFilters::text($g['filters']),
             $g['oil_capacity_litres'] ?? '', $g['coolant_capacity_litres'] ?? '', $g['fuel_tank_capacity_litres'] ?? '',
             $g['battery_spec'] ?? '', $g['installation_date'] ?? '', $g['running_hours'] ?? '',
             $g['last_service_date'] ?? '', $g['next_service_date'] ?? '', $g['warranty_expiry'] ?? '', $g['status'], $g['notes'] ?? '',
@@ -193,11 +201,6 @@ final class GeneratorController
                     ['serial_number' => "Serial number already registered to {$dup['customer_name']}"]);
             }
         }
-        foreach (['air_filter_part_no', 'oil_filter_part_no', 'fuel_filter_part_no', 'fuel_water_separator_part_no'] as $k) {
-            if (!empty($data[$k])) {
-                $data[$k] = strtoupper(trim((string) $data[$k]));
-            }
-        }
         if (!empty($data['last_service_date']) && !empty($data['next_service_date']) && $data['next_service_date'] < $data['last_service_date']) {
             throw new HttpException(422, 'Please correct the highlighted fields', ['next_service_date' => 'Next service must be after the last service']);
         }
@@ -206,6 +209,9 @@ final class GeneratorController
 
     private function find(int $id): array
     {
-        return Database::one(self::SELECT . ' WHERE g.generator_id = ?', [$id]) ?? throw HttpException::notFound('Generator');
+        $g = Database::one(self::SELECT . ' WHERE g.generator_id = ?', [$id]) ?? throw HttpException::notFound('Generator');
+        $one = [$g];
+        GeneratorFilters::attach($one);
+        return $one[0];
     }
 }

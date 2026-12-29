@@ -9,7 +9,7 @@
 
 @if (jc(); as j) {
   <!-- ======================= PAGE 1: FIELD SERVICE REPORT ======================= -->
-  <section class="sheet">
+  <section class="sheet" data-one-page>
     <ng-container *ngTemplateOutlet="letterhead" />
     <div class="body">
       <div class="title-row"><h1>FIELD SERVICE REPORT</h1><span class="no">{{ j.job_no }}</span></div>
@@ -60,7 +60,7 @@
   </section>
 
   <!-- ======================= PAGE 2: TECHNICAL SERVICE CHECKLIST ======================= -->
-  <section class="sheet">
+  <section class="sheet" data-one-page>
     <ng-container *ngTemplateOutlet="letterhead" />
     <div class="body">
       <div class="title-row"><h1>TECHNICAL SERVICE CHECKLIST</h1><span class="no">{{ j.job_no }}</span></div>
@@ -70,6 +70,16 @@
         <tr><th>MACHINE MODEL, S/NO:</th><td colspan="3">{{ j.brand }} {{ j.model }} · {{ j.serial_number }}</td></tr>
         <tr><th>ENGINE MAKE, MODEL &amp; S/NO:</th><td colspan="3">{{ j.engine_model }}</td></tr>
       </table>
+      @if (j.filters?.length) {
+        <div class="filters">
+          <div class="fh">FILTERS (part no. = equivalents) × qty</div>
+          <div class="fg">
+            @for (f of j.filters; track $index) {
+              <div class="fi"><span class="fl">{{ f.label }}</span> <b>{{ f.part_no }}</b>@if (f.equivalents.length) { <span class="fe"> = {{ f.equivalents.join(', ') }}</span> }<em>× {{ f.quantity }}</em></div>
+            }
+          </div>
+        </div>
+      }
 
       <div class="chk-cols">
         @for (col of [leftSections(), rightSections()]; track $index) {
@@ -126,7 +136,7 @@
 
   <!-- ======================= PAGE 3: PHOTOS ======================= -->
   @if (workPhotos().length) {
-    <section class="sheet">
+    <section class="sheet" data-one-page>
       <ng-container *ngTemplateOutlet="letterhead" />
       <div class="body">
         <div class="title-row"><h1>SITE PHOTOS</h1><span class="no">{{ j.job_no }}</span></div>

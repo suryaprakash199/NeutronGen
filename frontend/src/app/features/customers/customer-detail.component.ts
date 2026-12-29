@@ -95,11 +95,7 @@ import { AuthService } from '../../core/auth.service';
                   <button class="gen" (click)="viewGen.set(withCustomer(g, c))">
                     <div class="gen-top"><b>{{ g.generator_name }}</b><span class="badge" [class]="'badge g-' + g.status.toLowerCase().replace(' ', '-')">{{ g.status }}</span></div>
                     <span class="muted small">{{ g.brand }} {{ g.model }}{{ g.kva_rating ? ' · ' + (+g.kva_rating) + ' kVA' : '' }}{{ g.year_of_manufacture ? ' · YOM ' + g.year_of_manufacture : '' }}</span>
-                    <div class="pns">
-                      <span>Air <b>{{ g.air_filter_part_no || '—' }}</b></span>
-                      <span>Oil <b>{{ g.oil_filter_part_no || '—' }}</b></span>
-                      <span>Fuel <b>{{ g.fuel_filter_part_no || '—' }}</b></span>
-                    </div>
+                    <div class="pns"><span>Filters <b>{{ g.filters_summary || '—' }}</b></span></div>
                     <span class="small muted">Oil {{ g.oil_capacity_litres ? +g.oil_capacity_litres + ' L' : '—' }} · Coolant {{ g.coolant_capacity_litres ? +g.coolant_capacity_litres + ' L' : '—' }} · Next service {{ g.next_service_date | dt:'date' }}</span>
                   </button>
                 }

@@ -83,7 +83,7 @@ import { SiteFormComponent } from '../customers/site-form.component';
             <div><span>Model / S/No</span><b>{{ g.brand }} {{ g.model }} · {{ g.serial_number || '—' }}</b></div>
             <div><span>kVA · YOM</span><b>{{ g.kva_rating ? +g.kva_rating : '—' }} · {{ g.year_of_manufacture || '—' }}</b></div>
             <div><span>Engine</span><b>{{ g.engine_model || '—' }}</b></div>
-            <div><span>Filters (air / oil / fuel)</span><b>{{ g.air_filter_part_no || '—' }} / {{ g.oil_filter_part_no || '—' }} / {{ g.fuel_filter_part_no || '—' }}</b></div>
+            <div><span>Filters</span><b>{{ g.filters_summary || '—' }}</b></div>
           </div>
         }
       }

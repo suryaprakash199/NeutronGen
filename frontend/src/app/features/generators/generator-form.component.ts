@@ -5,6 +5,7 @@ import { ApiService } from '../../core/api.service';
 import { Customer, GENERATOR_STATUSES, Generator, Site } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
+import { FilterEditorComponent, FilterRow } from '../../shared/filter-editor.component';
 
 type Field = { key: keyof Generator; label: string; type?: 'text' | 'number' | 'date'; placeholder?: string; step?: string; unit?: string; required?: boolean };
 
@@ -12,7 +13,7 @@ type Field = { key: keyof Generator; label: string; type?: 'text' | 'number' | '
 @Component({
   selector: 'app-generator-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, IconComponent],
+  imports: [FormsModule, IconComponent, FilterEditorComponent],
   template: `
     <div class="modal-backdrop" (click)="cancelled.emit()">
       <form class="modal wide" (click)="$event.stopPropagation()" (ngSubmit)="save()" novalidate role="dialog" aria-modal="true">
@@ -95,6 +96,13 @@ type Field = { key: keyof Generator; label: string; type?: 'text' | 'number' | '
                 }
               </div>
             </section>
+            @if (sec.title === 'Generator') {
+              <section id="g-filters">
+                <h4>Filters</h4>
+                <p class="hint fhint">Add a row for each filter, with how many the generator takes. Add interchangeable numbers (other brands) as equivalents.</p>
+                <app-filter-editor [(rows)]="filterRows" [errors]="errors()" />
+              </section>
+            }
           }
           <section>
             <h4>Other details</h4>
@@ -113,6 +121,7 @@ type Field = { key: keyof Generator; label: string; type?: 'text' | 'number' | '
     section + section { border-top: 1px solid var(--border); padding-top: 14px; }
     h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--green-700); margin: 0 0 10px; }
     .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .fhint { margin: -4px 0 10px; }
     @media (max-width: 760px) { .three { grid-template-columns: 1fr 1fr; } }
     @media (max-width: 480px) { .three { grid-template-columns: 1fr; } }
     .site-row { display: flex; gap: 8px; align-items: center; select, input { flex: 1; } }
@@ -144,6 +153,7 @@ export class GeneratorFormComponent implements OnInit {
   protected customerSearch = '';
   protected search$ = new Subject<string>();
   protected model: Record<string, any> = { status: 'Active' };
+  protected filterRows = signal<FilterRow[]>([]);
   protected sites = signal<Site[]>([]);
   protected siteId: number | null = null;
   protected lockSite = signal(false);
@@ -161,12 +171,6 @@ export class GeneratorFormComponent implements OnInit {
       { key: 'serial_number', label: 'Serial number' },
       { key: 'engine_model', label: 'Engine model' },
       { key: 'year_of_manufacture', label: 'Year of manufacture (YOM)', type: 'number', step: '1', placeholder: 'e.g. 2012' },
-    ] },
-    { title: 'Filter part numbers', fields: [
-      { key: 'air_filter_part_no', label: 'Air filter P/N', placeholder: 'e.g. CH11217' },
-      { key: 'oil_filter_part_no', label: 'Oil filter P/N', placeholder: 'e.g. 2654407' },
-      { key: 'fuel_filter_part_no', label: 'Fuel filter P/N', placeholder: 'e.g. 26560201' },
-      { key: 'fuel_water_separator_part_no', label: 'Fuel/water separator P/N' },
     ] },
     { title: 'Capacities', fields: [
       { key: 'oil_capacity_litres', label: 'Oil capacity', type: 'number', step: '0.1', unit: 'litres' },
@@ -187,6 +191,7 @@ export class GeneratorFormComponent implements OnInit {
     const g = this.generator();
     if (g) {
       this.model = { ...g };
+      this.filterRows.set(FilterEditorComponent.toRows(g.filters));
       this.selected.set({ customer_id: g.customer_id, customer_name: g.customer_name ?? '', phone_number: g.phone_number ?? '',
         company_name: g.company_name, created_at: '' });
       this.siteId = g.site_id ?? null;
@@ -237,13 +242,19 @@ export class GeneratorFormComponent implements OnInit {
     if (this.model['last_service_date'] && this.model['next_service_date'] && this.model['next_service_date'] < this.model['last_service_date']) {
       err['next_service_date'] = 'Must be after the last service';
     }
+    Object.assign(err, FilterEditorComponent.check(this.filterRows()));
     this.errors.set(err);
-    if (Object.keys(err).length) { this.toast.error('Please correct the highlighted fields'); return; }
+    if (Object.keys(err).length) {
+      this.toast.error('Please correct the highlighted fields');
+      if (Object.keys(err).every(k => k.startsWith('filters.'))) document.getElementById('g-filters')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
 
     const body: Record<string, any> = { customer_id: this.selected()!.customer_id, site_id: this.siteId };
     for (const sec of this.sections) for (const f of sec.fields) body[f.key] = this.model[f.key] === '' ? null : this.model[f.key] ?? null;
     body['status'] = this.model['status'] ?? 'Active';
     body['notes'] = this.model['notes'] ?? null;
+    body['filters'] = FilterEditorComponent.toPayload(this.filterRows());
 
     this.busy.set(true);
     const g = this.generator();

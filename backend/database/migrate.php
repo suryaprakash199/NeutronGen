@@ -61,7 +61,7 @@ if ($mode === '--baseline') {
 }
 
 // MySQL error codes meaning "this change is already in the database"
-const ALREADY_DONE = [1050, 1060, 1061, 1826, 3822];
+const ALREADY_DONE = [1050, 1060, 1061, 1091, 1826, 3822];  // 1091: column/index already removed
 
 $pending = array_values(array_filter($files, fn($f) => !in_array(basename($f), $applied, true)));
 if (!$pending) {

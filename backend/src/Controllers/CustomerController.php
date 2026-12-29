@@ -70,6 +70,7 @@ final class CustomerController
         $c['generators'] = Database::all(
             'SELECT g.*, s.site_name FROM customer_generators g LEFT JOIN customer_sites s ON s.site_id = g.site_id
               WHERE g.customer_id = ? ORDER BY s.site_name, g.generator_name', [$c['customer_id']]);
+        \App\Services\GeneratorFilters::attach($c['generators']);
         $c['sites'] = Database::all(
             'SELECT s.*, (SELECT COUNT(*) FROM customer_generators g WHERE g.site_id = s.site_id) AS generator_count
                FROM customer_sites s WHERE s.customer_id = ? ORDER BY s.site_name', [$c['customer_id']]);

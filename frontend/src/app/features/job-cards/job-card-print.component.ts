@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { ApiService } from '../../core/api.service';
-import { exposePdfForEmbed } from '../../core/pdf';
+import { exposePdfForEmbed, fitSheetsForPrint } from '../../core/pdf';
 import { AuthService } from '../../core/auth.service';
 import { JobCard, JobCardTemplate } from '../../core/models';
 import { NgTemplateOutlet } from '@angular/common';
@@ -34,7 +34,7 @@ export class JobCardPrintComponent implements OnInit {
 
   ngOnInit() {
     forkJoin({ jc: this.api.jobCard(Number(this.id())), tpl: this.api.jobCardTemplate() }).subscribe({
-      next: ({ jc, tpl }) => { this.jc.set(jc); this.tpl.set(tpl); document.title = `${jc.job_no} · ${jc.customer_name}`; exposePdfForEmbed(); },
+      next: ({ jc, tpl }) => { this.jc.set(jc); this.tpl.set(tpl); document.title = `${jc.job_no} · ${jc.customer_name}`; exposePdfForEmbed(); fitSheetsForPrint(); },
       error: e => this.error.set(e?.error?.message ?? 'Could not load the job card'),
     });
   }

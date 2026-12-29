@@ -20,7 +20,7 @@ if (\App\Core\Env::get('APP_ENV', 'development') === 'production' && !in_array('
 }
 
 $pdo = Database::pdo();
-foreach (['contract_billings', 'contract_visits', 'contracts', 'document_emails', 'quotation_items', 'quotations', 'delivery_note_items', 'delivery_notes', 'daily_update_replies', 'daily_updates', 'job_card_photos', 'job_cards', 'customer_generators', 'customer_sites', 'notifications', 'reminders', 'enquiry_history', 'tasks', 'enquiries', 'customers', 'auth_tokens', 'employees'] as $t) {
+foreach (['generator_filters', 'contract_billings', 'contract_visits', 'contracts', 'document_emails', 'quotation_items', 'quotations', 'delivery_note_items', 'delivery_notes', 'daily_update_replies', 'daily_updates', 'job_card_photos', 'job_cards', 'customer_generators', 'customer_sites', 'notifications', 'reminders', 'enquiry_history', 'tasks', 'enquiries', 'customers', 'auth_tokens', 'employees'] as $t) {
     $pdo->exec("DELETE FROM $t");
     $pdo->exec("ALTER TABLE $t AUTO_INCREMENT = 1");
 }
@@ -197,15 +197,32 @@ $gens = [
     [7, 'Site power unit', 'Atlas Copco', 'QAS 60', 60, 'AC60-21-8820', 'Kubota V3800DI-T', 'R7-1206', 'HH164-32430', '1G311-43560', null, 13.2, 14, 165, '12V 100Ah', 'Mlolongo site yard', '-3 years', 9040, '-3 months', '+10 days', '-1 year', 'Active'],
 ];
 foreach ($gens as [$cu, $nm, $br, $mo, $kva, $sn, $en, $af, $of, $ff, $ws, $oil, $cool, $tank, $bat, $site, $inst, $hrs, $last, $next, $war, $st]) {
-    Database::insert('customer_generators', [
+    $gid = Database::insert('customer_generators', [
         'customer_id' => $cu, 'generator_name' => $nm, 'brand' => $br, 'model' => $mo, 'kva_rating' => $kva, 'serial_number' => $sn,
-        'engine_model' => $en, 'air_filter_part_no' => $af, 'oil_filter_part_no' => $of, 'fuel_filter_part_no' => $ff,
-        'fuel_water_separator_part_no' => $ws, 'oil_capacity_litres' => $oil, 'coolant_capacity_litres' => $cool,
+        'engine_model' => $en, 'oil_capacity_litres' => $oil, 'coolant_capacity_litres' => $cool,
         'fuel_tank_capacity_litres' => $tank, 'battery_spec' => $bat, 'site_location' => $site, 'installation_date' => $d($inst),
         'running_hours' => $hrs, 'last_service_date' => $last ? $d($last) : null, 'next_service_date' => $d($next),
         'warranty_expiry' => $d($war), 'status' => $st, 'created_by' => 1,
     ]);
+    $rows = [];
+    foreach (['Air' => $af, 'Oil' => $of, 'Fuel' => $ff, 'Fuel/water separator' => $ws] as $type => $pn) {
+        if ($pn) {
+            $rows[] = ['filter_type' => $type, 'part_no' => $pn, 'quantity' => 1];
+        }
+    }
+    App\Services\GeneratorFilters::save($gid, $rows);
 }
+// Big engines: several filters of a type, with equivalent part numbers
+App\Services\GeneratorFilters::save(2, [
+    ['filter_type' => 'Air', 'position' => 'Primary', 'part_no' => 'AH1135', 'equivalents' => 'P181052, AF25139M', 'quantity' => 2],
+    ['filter_type' => 'Air', 'position' => 'Secondary', 'part_no' => 'AH1141', 'equivalents' => 'P532966', 'quantity' => 2],
+    ['filter_type' => 'Oil', 'part_no' => 'LF9009', 'equivalents' => 'B7577, P553000', 'quantity' => 6],
+    ['filter_type' => 'Bypass oil', 'part_no' => 'LF777', 'equivalents' => 'BD7155', 'quantity' => 1],
+    ['filter_type' => 'Fuel', 'part_no' => 'FF5052', 'equivalents' => 'BF7587, P550440', 'quantity' => 2],
+    ['filter_type' => 'Fuel/water separator', 'part_no' => 'FS1280', 'equivalents' => 'BF1259', 'quantity' => 1],
+    ['filter_type' => 'Coolant', 'part_no' => 'WF2071', 'equivalents' => 'BW5074, P552071', 'quantity' => 1],
+    ['filter_type' => 'Crankcase breather', 'part_no' => 'CV50633', 'quantity' => 1],
+]);
 
 // ---- Sites: one per distinct generator location, then link generators -------
 Database::exec("INSERT IGNORE INTO customer_sites (customer_id, site_name)
@@ -231,8 +248,11 @@ $ruiru = Database::insert('customer_sites', ['customer_id' => 1, 'site_name' => 
     'contact_person' => 'Branch manager', 'contact_phone' => '+254711000208', 'maps_url' => 'https://maps.google.com/?q=Ruiru']);
 Database::insert('customer_generators', ['customer_id' => 1, 'site_id' => $ruiru, 'generator_name' => 'Branch backup', 'brand' => 'Perkins',
     'model' => 'P33-3', 'kva_rating' => 33, 'serial_number' => 'PK33-22-1188', 'engine_model' => 'Perkins 1103A-33TG1', 'year_of_manufacture' => 2022,
-    'air_filter_part_no' => 'CV20946', 'oil_filter_part_no' => '2654403', 'fuel_filter_part_no' => '26560201', 'oil_capacity_litres' => 8.3,
+    'oil_capacity_litres' => 8.3,
     'coolant_capacity_litres' => 10.5, 'site_location' => 'Ruiru branch', 'running_hours' => 1420, 'next_service_date' => $d('+45 days'), 'status' => 'Active', 'created_by' => 1]);
+App\Services\GeneratorFilters::save((int) Database::scalar("SELECT generator_id FROM customer_generators WHERE serial_number = 'PK33-22-1188'"), [
+    ['filter_type' => 'Air', 'part_no' => 'CV20946', 'quantity' => 1], ['filter_type' => 'Oil', 'part_no' => '2654403', 'quantity' => 1],
+    ['filter_type' => 'Fuel', 'part_no' => '26560201', 'quantity' => 1]]);
 Database::exec("UPDATE customer_generators SET year_of_manufacture = 2012 WHERE generator_id = 4");
 
 // ---- Record creators (for edit permissions): customer = whoever logged its first enquiry ----

@@ -361,12 +361,10 @@ final class DeliveryNoteController
         unset($dn['stamp_path']);
         $dn['suggestions'] = [];
         if ($dn['generator_id']) {
-            $g = Database::one('SELECT air_filter_part_no, oil_filter_part_no, fuel_filter_part_no, fuel_water_separator_part_no FROM customer_generators WHERE generator_id = ?', [$dn['generator_id']]);
-            foreach (['oil_filter_part_no' => 'Oil filter', 'fuel_filter_part_no' => 'Fuel filter', 'air_filter_part_no' => 'Air filter',
-                      'fuel_water_separator_part_no' => 'Fuel water separator'] as $col => $label) {
-                if (!empty($g[$col])) {
-                    $dn['suggestions'][] = ['description' => $label, 'part_number' => $g[$col], 'unit' => 'pcs'];
-                }
+            // The generator's filters, with their quantities (equivalent numbers in the remarks)
+            foreach (\App\Services\GeneratorFilters::of((int) $dn['generator_id']) as $f) {
+                $dn['suggestions'][] = ['description' => $f['label'], 'part_number' => $f['part_no'], 'quantity' => $f['quantity'], 'unit' => 'pcs',
+                    'remarks' => $f['equivalents'] ? 'Equivalent: ' . implode(', ', $f['equivalents']) : null];
             }
         }
         return $dn;
