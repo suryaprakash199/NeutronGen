@@ -65,7 +65,7 @@ import { DtPipe } from '../../shared/pipes';
           <span class="spacer"></span>
           @if (!auth.isEmployee()) { <a class="btn" routerLink="/enquiries/new" [queryParams]="{ customer: g.customer_id }" (click)="closed.emit()"><app-icon name="phone" [size]="15" /> New enquiry</a> }
           <a class="btn" routerLink="/job-cards/new" [queryParams]="{ generator: g.generator_id }" (click)="closed.emit()"><app-icon name="doc" [size]="15" /> New job card</a>
-          @if (!auth.isEmployee() && auth.canEdit(generator().created_by)) { <button class="btn primary" (click)="editClicked.emit()"><app-icon name="edit" [size]="15" /> Edit</button> }
+          @if (auth.canEdit(generator().created_by)) { <button class="btn primary" (click)="editClicked.emit()"><app-icon name="edit" [size]="15" /> Edit</button> }
         </div>
       </div>
     </div>`,

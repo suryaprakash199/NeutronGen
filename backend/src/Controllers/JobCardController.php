@@ -223,6 +223,13 @@ final class JobCardController
             Database::exec('UPDATE job_cards SET job_no = ? WHERE job_card_id = ?', [$no, $id]);
             if (!empty($data['enquiry_id'])) {
                 HistoryService::log((int) $data['enquiry_id'], 'Job Card Created', "Job card $no for {$gen['generator_name']}", $req->userId());
+                // An enquiry taken before the generator was known: link it to this generator (and its site)
+                $linked = Database::exec(
+                    'UPDATE enquiries SET generator_id = ?, site_id = COALESCE(site_id, ?) WHERE enquiry_id = ? AND generator_id IS NULL AND customer_id = ?',
+                    [$gen['generator_id'], $gen['site_id'], $data['enquiry_id'], $gen['customer_id']]);
+                if ($linked) {
+                    HistoryService::log((int) $data['enquiry_id'], 'Updated', "Generator {$gen['generator_name']} linked to the enquiry", $req->userId());
+                }
             }
             if ($assignee !== $req->userId()) {
                 NotificationService::notify($assignee, 'JobCard', "New job card · $no",

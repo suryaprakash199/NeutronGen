@@ -8,12 +8,14 @@ import { todayISO } from '../../core/download';
 import { Customer, Employee, Generator, Site } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
+import { GeneratorFormComponent } from '../generators/generator-form.component';
+import { SiteFormComponent } from '../customers/site-form.component';
 
 /** Step 1 of a job card: choose customer → site → generator, visit type, technician. */
 @Component({
   selector: 'app-job-card-new',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, IconComponent],
+  imports: [FormsModule, RouterLink, IconComponent, GeneratorFormComponent, SiteFormComponent],
   template: `
     <div class="page-head">
       <div>
@@ -48,14 +50,21 @@ import { IconComponent } from '../../shared/icon.component';
       @if (customer()) {
         <div class="form-grid">
           <div class="field">
-            <label for="jc-site">Site</label>
-            <select id="jc-site" class="input" name="site" [(ngModel)]="siteId" (ngModelChange)="siteF.set($event); generatorId = null; genF.set(null)">
-              <option [ngValue]="null">All sites</option>
-              @for (s of sites(); track s.site_id) { <option [ngValue]="s.site_id">{{ s.site_name }}{{ s.town ? ' · ' + s.town : '' }}</option> }
-            </select>
+            <div class="lbl-row"><label for="jc-site">Site{{ enquirySite() ? ' (from the enquiry)' : '' }}</label>
+              @if (!enquirySite() && !fromGenerator()) { <button type="button" class="linkbtn" (click)="addingSite.set(true)"><app-icon name="plus" [size]="13" /> Add site</button> }</div>
+            @if (enquirySite(); as es) {
+              <div class="locked-site"><app-icon name="mapPin" [size]="16" /><span><b>{{ es.site_name }}</b>{{ es.town ? ' · ' + es.town : '' }}</span>
+                @if (es.maps_url) { <a [href]="es.maps_url" target="_blank" rel="noopener">Map</a> }</div>
+            } @else {
+              <select id="jc-site" class="input" name="site" [(ngModel)]="siteId" (ngModelChange)="siteF.set($event); generatorId = null; genF.set(null)">
+                <option [ngValue]="null">All sites</option>
+                @for (s of sites(); track s.site_id) { <option [ngValue]="s.site_id">{{ s.site_name }}{{ s.town ? ' · ' + s.town : '' }}</option> }
+              </select>
+            }
           </div>
           <div class="field">
-            <label for="jc-gen">Generator <span class="req">*</span></label>
+            <div class="lbl-row"><label for="jc-gen">Generator <span class="req">*</span></label>
+              @if (!fromGenerator()) { <button type="button" class="linkbtn" (click)="addingGen.set(true)"><app-icon name="plus" [size]="13" /> Add generator</button> }</div>
             <select id="jc-gen" class="input" name="gen" [(ngModel)]="generatorId" (ngModelChange)="genF.set($event); clear('generator_id')" [class.invalid]="errors()['generator_id']">
               <option [ngValue]="null">— Select generator —</option>
               @for (g of siteGens(); track g.generator_id) {
@@ -63,7 +72,10 @@ import { IconComponent } from '../../shared/icon.component';
               }
             </select>
             @if (errors()['generator_id']) { <span class="error">{{ errors()['generator_id'] }}</span> }
-            @if (!generators().length) { <span class="hint">This customer has no generators yet. @if (auth.isEmployee()) { Ask your manager to add it. } @else { <a [routerLink]="['/customers', customer()!.customer_id]">Add one on the customer page</a>. }</span> }
+            @if (!siteGens().length) {
+              <span class="hint">{{ enquirySite() ? 'No generator is recorded at this site yet.' : 'This customer has no generators yet.' }}
+                <button type="button" class="linkbtn inline" (click)="addingGen.set(true)">Add it from the nameplate</button>.</span>
+            }
           </div>
         </div>
         @if (gen(); as g) {
@@ -107,8 +119,19 @@ import { IconComponent } from '../../shared/icon.component';
         <a class="btn" routerLink="/job-cards">Cancel</a>
         <button class="btn primary" type="submit" [disabled]="busy()"><app-icon name="doc" [size]="15" /> {{ busy() ? 'Creating…' : 'Create & start filling' }}</button>
       </div>
-    </form>`,
+    </form>
+    @if (addingGen() && customer()) {
+      <app-generator-form [customer]="customer()" [site]="enquirySite()" (saved)="generatorAdded($event)" (cancelled)="addingGen.set(false)" />
+    }
+    @if (addingSite() && customer()) {
+      <app-site-form [customerId]="customer()!.customer_id" [customerName]="customer()!.customer_name" (saved)="siteAdded($event)" (cancelled)="addingSite.set(false)" />
+    }`,
   styles: `
+    .lbl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; label { margin: 0; } }
+    .linkbtn { display: inline-flex; align-items: center; gap: 3px; border: 0; background: none; padding: 0; font: 600 12.5px var(--font); color: var(--green-700); cursor: pointer;
+      &:hover { text-decoration: underline; } &.inline { font-weight: 600; } }
+    .locked-site { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 11px; background: #F4F7F7; color: var(--muted);
+      span { flex: 1; color: var(--text); } a { font-weight: 600; } }
     .back { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; margin-bottom: 6px; color: var(--muted); }
     .form { max-width: 860px; display: flex; flex-direction: column; gap: 16px; }
     .picked { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #C9E5E2; background: var(--green-50); border-radius: 11px; color: var(--green-700); b { color: var(--text); } }
@@ -136,6 +159,11 @@ export class JobCardNewComponent implements OnInit {
   protected employees = signal<Employee[]>([]);
   protected results = signal<Customer[]>([]);
   protected locked = signal(false);
+  protected fromGenerator = signal(false);
+  protected enquirySite = signal<Site | null>(null);
+  protected addingGen = signal(false);
+  protected addingSite = signal(false);
+  private enquirySiteId: number | null = null;
   protected busy = signal(false);
   protected errors = signal<Record<string, string>>({});
   protected siteF = signal<number | null>(null);
@@ -167,7 +195,7 @@ export class JobCardNewComponent implements OnInit {
     const genId = Number(q.get('generator')) || null;
     if (this.taskId) this.visitType = 'Repair';
     if (genId) {
-      this.api.generator(genId).subscribe(g => { this.locked.set(true); this.pickCustomer(g.customer_id, g.generator_id); });
+      this.api.generator(genId).subscribe(g => { this.locked.set(true); this.fromGenerator.set(true); this.pickCustomer(g.customer_id, g.generator_id); });
     } else if (this.enquiryId) {
       this.api.enquiry(this.enquiryId).subscribe(e => {
         this.locked.set(true);
@@ -176,6 +204,7 @@ export class JobCardNewComponent implements OnInit {
         else if (e.category === 'Installation') this.visitType = 'Installation';
         else if (e.category === 'Repair' || e.category === 'Technical Support') this.visitType = 'Repair';
         if (e.assigned_employee_id && this.auth.isManager()) this.employeeId = e.assigned_employee_id;
+        this.enquirySiteId = e.site_id ?? null;
         this.pickCustomer(e.customer_id, e.generator_id ?? null);
       });
     }
@@ -190,17 +219,38 @@ export class JobCardNewComponent implements OnInit {
       this.customer.set(c);
       this.sites.set(c.sites ?? []);
       this.generators.set(c.generators ?? []);
+      const es = this.enquirySiteId ? (c.sites ?? []).find(x => x.site_id === this.enquirySiteId) ?? null : null;
+      this.enquirySite.set(es);
+      if (es) { this.siteId = es.site_id; this.siteF.set(es.site_id); }
       if (generatorId) {
         this.generatorId = generatorId; this.genF.set(generatorId);
         const g = (c.generators ?? []).find(x => x.generator_id === generatorId);
         this.siteId = g?.site_id ?? null; this.siteF.set(this.siteId);
-      } else if ((c.generators ?? []).length === 1) {
-        this.generatorId = c.generators![0].generator_id; this.genF.set(this.generatorId);
+      } else if (this.siteGens().length === 1) {
+        this.generatorId = this.siteGens()[0].generator_id; this.genF.set(this.generatorId);
       }
     });
   }
 
-  resetCustomer() { this.customer.set(null); this.generators.set([]); this.sites.set([]); this.generatorId = null; this.genF.set(null); }
+  /** A generator added from the nameplate: select it straight away */
+  generatorAdded(g: Generator) {
+    this.addingGen.set(false);
+    this.generators.update(list => [...list.filter(x => x.generator_id !== g.generator_id), g]);
+    if (!this.sites().some(s => s.site_id === g.site_id)) {
+      this.api.sites({ customer_id: g.customer_id }).subscribe(list => this.sites.set(list));
+    }
+    if (!this.enquirySite()) { this.siteId = g.site_id ?? null; this.siteF.set(this.siteId); }
+    this.generatorId = g.generator_id; this.genF.set(g.generator_id); this.clear('generator_id');
+  }
+
+  siteAdded(st: Site) {
+    this.addingSite.set(false);
+    this.sites.update(list => [...list, st]);
+    this.siteId = st.site_id; this.siteF.set(st.site_id); this.generatorId = null; this.genF.set(null);
+    this.toast.success(`Site "${st.site_name}" added. Now add or choose the generator.`);
+  }
+
+  resetCustomer() { this.enquirySite.set(null); this.enquirySiteId = null; this.customer.set(null); this.generators.set([]); this.sites.set([]); this.generatorId = null; this.genF.set(null); }
 
   clear(k: string) { if (this.errors()[k]) { const e = { ...this.errors() }; delete e[k]; this.errors.set(e); } }
 
