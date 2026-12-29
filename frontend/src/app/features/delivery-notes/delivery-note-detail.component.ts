@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { compressImage } from '../../core/image';
-import { DeliveryNote, DeliveryNoteItem, Employee } from '../../core/models';
+import { DeliveryNote, DeliveryNoteItem, Employee, DnSuggestion } from '../../core/models';
 import { goBack } from '../../core/back';
 import { ToastService } from '../../core/toast.service';
 import { CameraCaptureComponent } from '../../shared/camera-capture.component';
@@ -72,7 +72,7 @@ const UNITS = ['pcs', 'set', 'pair', 'litres', 'kg', 'metres', 'box', 'roll', 'c
         @if (editable() && freeSuggestions().length) {
           <div class="sugg"><span class="muted small">This generator's parts:</span>
             @for (s of freeSuggestions(); track s.part_number) {
-              <button type="button" class="chip" (click)="addSuggestion(s)"><app-icon name="plus" [size]="12" /> {{ s.description }} <b>{{ s.part_number }}</b></button>
+              <button type="button" class="chip" (click)="addSuggestion(s)"><app-icon name="plus" [size]="12" /> {{ s.description }} <b>{{ s.part_number }}</b>{{ (s.quantity ?? 1) > 1 ? ' ×' + s.quantity : '' }}</button>
             }
           </div>
         }
@@ -248,9 +248,9 @@ export class DeliveryNoteDetailComponent implements OnInit {
   private blankRow(): DeliveryNoteItem { return { description: '', part_number: '', quantity: 1, unit: 'pcs', remarks: '' }; }
   addRow() { this.items = [...this.items, this.blankRow()]; this.touch(); }
   removeRow(i: number) { this.items = this.items.filter((_, k) => k !== i); this.touch(); }
-  addSuggestion(s: { description: string; part_number: string; unit: string }) {
+  addSuggestion(s: DnSuggestion) {
     const empty = this.items.findIndex(i => !i.description.trim() && !(i.part_number ?? '').trim());
-    const row = { description: s.description, part_number: s.part_number, quantity: 1, unit: s.unit, remarks: '' };
+    const row = { description: s.description, part_number: s.part_number, quantity: s.quantity ?? 1, unit: s.unit, remarks: s.remarks ?? '' };
     this.items = empty >= 0 ? this.items.map((x, k) => (k === empty ? row : x)) : [...this.items, row];
     this.touch();
   }

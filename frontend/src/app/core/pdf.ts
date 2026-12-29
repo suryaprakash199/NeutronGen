@@ -22,7 +22,8 @@ export async function sheetsToPdf(doc: Document = document): Promise<Blob> {
     const pageH = Math.floor(A4_H_MM * pxPerMm);
     const breaks = breakPoints(sheet).map(y => Math.round(y * scale));
     // A sheet that is (almost) exactly one A4 page goes on one page, scaled to fit
-    if (canvas.height <= pageH * 1.25) {
+    // Fixed one-page forms (data-one-page) always fit their page; others up to 25% too tall are scaled, longer ones split
+    if (canvas.height <= pageH * 1.25 || sheet.hasAttribute('data-one-page')) {
       if (!first) pdf.addPage();
       first = false;
       const h = Math.min(A4_H_MM, canvas.height / pxPerMm);
@@ -113,4 +114,25 @@ export function pdfFromPrintPage(path: string): Promise<Blob> {
     }, 250);
     document.body.appendChild(f);
   });
+}
+
+/**
+ * Browser printing: a sheet taller than A4 (e.g. a long checklist) is scaled down to fit its page.
+ * Measures each .sheet on screen and stores the factor in --print-fit, used by the page's @media print rules.
+ */
+export function fitSheetsForPrint(doc: Document = document): () => void {
+  const a4 = 297 * 96 / 25.4;   // A4 height in CSS px
+  const win = doc.defaultView!;
+  const measure = () => {
+    if (win.matchMedia('print').matches) return;   // only the on-screen layout shows the natural height
+    doc.querySelectorAll<HTMLElement>('section.sheet').forEach(sh => {
+      sh.style.removeProperty('--print-fit');
+      const h = sh.getBoundingClientRect().height;
+      if (h > a4 + 2) sh.style.setProperty('--print-fit', (a4 / h).toFixed(4));
+    });
+  };
+  win.addEventListener('beforeprint', measure);
+  setTimeout(measure, 300);
+  setTimeout(measure, 1500);   // again once photos and fonts have loaded
+  return () => win.removeEventListener('beforeprint', measure);
 }

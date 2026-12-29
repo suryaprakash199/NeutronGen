@@ -34,10 +34,10 @@ Errors: `{ "message": "...", "errors": { "field": "..." } }` with status 401 / 4
 ## Generators (customer equipment register)
 | Method | Path | Notes |
 |--------|------|-------|
-| GET | `/generators` | `search` (name, customer, serial or any filter P/N), `customer_id`, `status`, `brand`, `service=overdue|due30`, `page`, `page_size`. Returns `{ data, total, stats, brands }` |
+| GET | `/generators` | `search` (name, customer, serial, any filter part number or equivalent), `customer_id`, `status`, `brand`, `service=overdue|due30`, `page`, `page_size`. Returns `{ data, total, stats, brands }` |
 | GET | `/generators/export` | same filters → `.xlsx` |
 | GET | `/generators/{id}` | one generator with customer details |
-| POST | `/generators` | `{ customer_id*, generator_name*, brand, model, kva_rating, serial_number, engine_model, air_filter_part_no, oil_filter_part_no, fuel_filter_part_no, fuel_water_separator_part_no, oil_capacity_litres, coolant_capacity_litres, fuel_tank_capacity_litres, battery_spec, site_location, installation_date, running_hours, last_service_date, next_service_date, warranty_expiry, status (Active/Standby/Under Repair/Decommissioned), notes }`. **409** if the serial number already exists. Part numbers and serials are saved in capitals |
+| POST | `/generators` | `{ customer_id*, generator_name*, brand, model, kva_rating, serial_number, engine_model, filters: [{ filter_type (Air/Oil/Bypass oil/Fuel/Fuel/water separator/Coolant/Crankcase breather/Other), other_name (for Other), position, part_no*, equivalents: [..] or "a, b", quantity (1–999) }], oil_capacity_litres, coolant_capacity_litres, fuel_tank_capacity_litres, battery_spec, site_location, installation_date, running_hours, last_service_date, next_service_date, warranty_expiry, status (Active/Standby/Under Repair/Decommissioned), notes }`. **409** if the serial number already exists. Part numbers and serials are saved in capitals. PUT without `filters` keeps the list; `filters: []` clears it. Errors are keyed `filters.N.field`. Responses include `filters[]` (with `label`, e.g. "Air filter (Primary)") and `filters_summary` ("Air ×4 · Oil ×6") |
 | PUT | `/generators/{id}` | same fields |
 | DELETE | `/generators/{id}` | **Admin/Manager** |
 
@@ -127,7 +127,7 @@ The reminder engine (`cron/process_reminders.php`, `POST /notifications/process`
 |--------|------|-------|
 | GET | `/delivery-notes` | `status` (Draft/Delivered), `search`, `enquiry_id`, `employee_id`, `customer_id`, `from`, `to`, `page`. Employees see their own. Returns `{ data, total, counts }` |
 | GET | `/delivery-notes/enquiry-options` | `search`; enquiries a note can be created for (employees: only theirs) |
-| GET | `/delivery-notes/{id}` | full note with `items[]`, `has_stamp`, and `suggestions[]` (the generator's filter part numbers) |
+| GET | `/delivery-notes/{id}` | full note with `items[]`, `has_stamp`, and `suggestions[]` (the generator's filters with `quantity` and equivalents in `remarks`) |
 | POST | `/delivery-notes` | `{ enquiry_id*, job_card_id, generator_id, dn_date, delivered_by (managers), vehicle_no }` → `DN-YYYY-#####` (Draft) |
 | PUT | `/delivery-notes/{id}` | Draft only, delivering employee/creator/Super Admin: header fields, `items[]` (replaces all lines; blank lines ignored), `received_by_name`, `received_by_phone`, `notes`, `customer_signature`, `employee_signature` |
 | POST | `/delivery-notes/{id}/deliver` | needs ≥1 part, receiver name, both signatures → Delivered (locked); notifies managers |

@@ -5,7 +5,7 @@ import { Subject, debounceTime } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { saveBlob } from '../../core/download';
-import { GENERATOR_STATUSES, Generator, GeneratorPage } from '../../core/models';
+import { GENERATOR_STATUSES, Generator, GeneratorPage, GeneratorFilter } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
 import { DtPipe } from '../../shared/pipes';
@@ -50,7 +50,7 @@ import { GeneratorViewComponent } from './generator-view.component';
       <div class="table-wrap">
         <table class="table">
           <thead><tr>
-            <th>Generator</th><th>Customer / Site</th><th>Air filter</th><th>Oil filter</th><th>Fuel filter</th>
+            <th>Generator</th><th>Customer / Site</th><th>Filters</th>
             <th>Oil / Coolant</th><th>Next service</th><th>Status</th><th></th>
           </tr></thead>
           <tbody>
@@ -59,9 +59,11 @@ import { GeneratorViewComponent } from './generator-view.component';
                 <td class="gcol"><div class="primary-cell">{{ g.generator_name }}</div><div class="sub">{{ g.brand }} {{ g.model }}{{ g.kva_rating ? ' · ' + (+g.kva_rating) + ' kVA' : '' }}</div>
                   @if (g.serial_number) { <div class="sub mono">S/N {{ g.serial_number }}</div> }</td>
                 <td class="ccol">@if (auth.isEmployee()) { <b>{{ g.customer_name }}</b> } @else { <a [routerLink]="['/customers', g.customer_id]" (click)="$event.stopPropagation()">{{ g.customer_name }}</a> }<div class="sub">📍 {{ g.site_name || g.site_location || '—' }}{{ g.site_town ? ', ' + g.site_town : '' }}</div></td>
-                <td class="pn">{{ g.air_filter_part_no || '—' }}</td>
-                <td class="pn">{{ g.oil_filter_part_no || '—' }}</td>
-                <td class="pn">{{ g.fuel_filter_part_no || '—' }}</td>
+                <td class="fcol">
+                  @for (f of g.filters ?? []; track $index) {
+                    <span class="fchip" [title]="f.label + ': ' + f.part_no + (f.equivalents.length ? ' = ' + f.equivalents.join(', ') : '') + ' × ' + f.quantity">{{ short(f) }} ×{{ f.quantity }}</span>
+                  } @empty { <span class="muted">—</span> }
+                </td>
                 <td class="mono nowrap">{{ num(g.oil_capacity_litres) }} / {{ num(g.coolant_capacity_litres) }} <span class="sub-inline">L</span></td>
                 <td class="nowrap" [class.red]="+(g.service_overdue ?? 0)" [class.amberText]="+(g.service_due_soon ?? 0)">{{ g.next_service_date | dt:'date' }}
                   @if (+(g.service_overdue ?? 0)) { <div class="sub red">Overdue</div> } @else if (+(g.service_due_soon ?? 0)) { <div class="sub amberText">Due soon</div> }</td>
@@ -98,6 +100,8 @@ import { GeneratorViewComponent } from './generator-view.component';
       <app-generator-form [generator]="editing()" (saved)="formOpen.set(false); load()" (cancelled)="formOpen.set(false)" />
     }`,
   styles: `
+    .fcol { max-width: 260px; }
+    .fchip { display: inline-block; background: var(--green-50); color: var(--green-800); border: 1px solid #D3EBE8; border-radius: 6px; padding: 1px 7px; margin: 0 4px 4px 0; font-size: 11.5px; white-space: nowrap; cursor: help; }
     .mini-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px;
       button { text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px solid #E3ECEB; background: #fff; cursor: pointer; font-family: var(--font);
         display: flex; flex-direction: column; gap: 2px; transition: border-color .15s, box-shadow .15s;
@@ -171,5 +175,11 @@ export class GeneratorListComponent implements OnInit {
       next: res => { saveBlob(res, 'generators.xlsx'); this.exporting.set(false); this.toast.success('Excel file downloaded'); },
       error: e => { this.exporting.set(false); this.toast.fromError(e, 'Export failed'); },
     });
+  }
+
+  /** "Air", "Oil", "Fuel/water", "Hydraulic" (+ position initial) for the compact chips */
+  short(f: GeneratorFilter): string {
+    const t = f.filter_type === 'Other' ? (f.other_name || 'Other') : f.filter_type === 'Fuel/water separator' ? 'Fuel/water' : f.filter_type === 'Crankcase breather' ? 'Breather' : f.filter_type;
+    return f.position ? `${t} (${f.position})` : t;
   }
 }

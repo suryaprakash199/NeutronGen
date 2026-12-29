@@ -9,6 +9,7 @@ CREATE DATABASE IF NOT EXISTS neutrongen
 USE neutrongen;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS generator_filters;
 DROP TABLE IF EXISTS contract_billings;
 DROP TABLE IF EXISTS contract_visits;
 DROP TABLE IF EXISTS contracts;
@@ -93,10 +94,6 @@ CREATE TABLE customer_generators (
   kva_rating                   DECIMAL(8,2)  NULL,
   serial_number                VARCHAR(80)   NULL,
   engine_model                 VARCHAR(80)   NULL,
-  air_filter_part_no           VARCHAR(60)   NULL,
-  oil_filter_part_no           VARCHAR(60)   NULL,
-  fuel_filter_part_no          VARCHAR(60)   NULL,
-  fuel_water_separator_part_no VARCHAR(60)   NULL,
   oil_capacity_litres          DECIMAL(6,2)  NULL,
   coolant_capacity_litres      DECIMAL(6,2)  NULL,
   fuel_tank_capacity_litres    DECIMAL(8,2)  NULL,
@@ -119,10 +116,7 @@ CREATE TABLE customer_generators (
     REFERENCES employees(employee_id) ON DELETE SET NULL,
   INDEX ix_gen_customer (customer_id),
   INDEX ix_gen_status (status),
-  INDEX ix_gen_next_service (next_service_date),
-  INDEX ix_gen_air (air_filter_part_no),
-  INDEX ix_gen_oil (oil_filter_part_no),
-  INDEX ix_gen_fuel (fuel_filter_part_no)
+  INDEX ix_gen_next_service (next_service_date)
 ) ENGINE=InnoDB;
 -- ---------------------------------------------------------------------
 -- Enquiries
@@ -738,6 +732,24 @@ ALTER TABLE notifications
   MODIFY COLUMN type ENUM('Assignment','Reminder','Due','Overdue','Follow-up','Status','System','JobCard','DailyUpdate','DeliveryNote','Quotation','Contract') NOT NULL;
 
 -- ---------------------------------------------------------------------
+-- 012: Generator filter list
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS generator_filters (
+  filter_id      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  generator_id   INT UNSIGNED NOT NULL,
+  filter_type    ENUM('Air','Oil','Bypass oil','Fuel','Fuel/water separator','Coolant','Crankcase breather','Other') NOT NULL,
+  other_name     VARCHAR(60)  NULL,           -- name when filter_type = 'Other' (e.g. Hydraulic)
+  position       VARCHAR(40)  NULL,           -- e.g. Primary, Secondary, Left bank
+  part_no        VARCHAR(60)  NOT NULL,
+  equivalents    VARCHAR(400) NULL,           -- interchangeable numbers, comma separated
+  quantity       SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+  sort_order     SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  CONSTRAINT fk_gf_generator FOREIGN KEY (generator_id) REFERENCES customer_generators(generator_id) ON DELETE CASCADE,
+  INDEX ix_gf_generator (generator_id, sort_order),
+  INDEX ix_gf_part (part_no)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
 -- Migration log (see database/migrate.php). Everything below is already
 -- part of this schema, so a fresh install has no pending migrations.
 -- When adding a migration: add the file AND its change above AND a row here.
@@ -756,4 +768,5 @@ INSERT INTO schema_migrations (filename) VALUES
   ('008_quotations.sql'),
   ('009_document_emails.sql'),
   ('010_service_contracts.sql'),
-  ('011_contract_per_generator.sql');
+  ('011_contract_per_generator.sql'),
+  ('012_generator_filters.sql');

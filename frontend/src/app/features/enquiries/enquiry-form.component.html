@@ -132,7 +132,7 @@
               }
             </select>
             @if (chosenGenerator(); as g) {
-              <span class="hint">Filters · Air {{ g.air_filter_part_no || '—' }} · Oil {{ g.oil_filter_part_no || '—' }} · Fuel {{ g.fuel_filter_part_no || '—' }}</span>
+              <span class="hint">Filters · {{ g.filters_summary || 'none recorded' }}</span>
             }
           </div>
         </div>

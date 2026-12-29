@@ -26,11 +26,13 @@ import { DtPipe } from '../../shared/pipes';
           @if (+(g.service_overdue ?? 0)) { <div class="alert danger"><app-icon name="alert" [size]="16" />Service overdue since {{ g.next_service_date | dt:'date' }}.</div> }
           @else if (+(g.service_due_soon ?? 0)) { <div class="alert warn"><app-icon name="clock" [size]="16" />Service due on {{ g.next_service_date | dt:'date' }}.</div> }
 
-          <div class="parts">
-            <div><span>Air filter</span><b>{{ g.air_filter_part_no || '—' }}</b></div>
-            <div><span>Oil filter</span><b>{{ g.oil_filter_part_no || '—' }}</b></div>
-            <div><span>Fuel filter</span><b>{{ g.fuel_filter_part_no || '—' }}</b></div>
-            <div><span>Fuel/water sep.</span><b>{{ g.fuel_water_separator_part_no || '—' }}</b></div>
+          <div class="flist">
+            <h5>Filters</h5>
+            @for (f of g.filters ?? []; track $index) {
+              <div class="frow"><span class="fl">{{ f.label }}</span>
+                <span class="fp"><b>{{ f.part_no }}</b>@if (f.equivalents.length) { <small>= {{ f.equivalents.join(', ') }}</small> }</span>
+                <b class="fq">× {{ f.quantity }}</b></div>
+            } @empty { <p class="muted small">No filters recorded.</p> }
           </div>
           <div class="caps">
             <div><app-icon name="zap" [size]="16" /><span>Oil</span><b>{{ lit(g.oil_capacity_litres) }}</b></div>
@@ -70,6 +72,9 @@ import { DtPipe } from '../../shared/pipes';
       </div>
     </div>`,
   styles: `
+    .flist { margin-bottom: 14px; h5 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--green-700); } }
+    .frow { display: grid; grid-template-columns: 1.1fr 1.6fr auto; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 13px;
+      .fl { color: var(--muted); } .fp b { font-family: var(--mono, ui-monospace, monospace); } small { display: block; color: var(--muted); font-size: 11.5px; } .fq { white-space: nowrap; } }
     .modal.wide { max-width: 760px; } h3 { display: flex; align-items: center; gap: 10px; }
     .parts, .caps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
     @media (max-width: 640px) { .parts, .caps { grid-template-columns: 1fr 1fr; } }

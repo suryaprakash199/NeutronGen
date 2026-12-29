@@ -87,7 +87,7 @@ final class JobCardController
     ];
 
     private const SELECT = "SELECT j.*, g.generator_name, g.brand, g.model, g.kva_rating, g.serial_number, g.engine_model,
-               g.year_of_manufacture, g.air_filter_part_no, g.oil_filter_part_no, g.fuel_filter_part_no, g.fuel_water_separator_part_no,
+               g.year_of_manufacture,
                g.running_hours AS generator_running_hours,
                c.customer_name, c.company_name, c.phone_number AS customer_phone, c.address AS customer_address, c.email AS customer_email,
                s.site_name, s.address AS site_address, s.town AS site_town, s.contact_person AS site_contact, s.contact_phone AS site_phone,
@@ -506,6 +506,7 @@ final class JobCardController
             'SELECT p.photo_id, p.kind, p.caption, p.width, p.height, p.size_bytes, p.created_at, e.full_name AS uploaded_by_name
                FROM job_card_photos p LEFT JOIN employees e ON e.employee_id = p.uploaded_by
               WHERE p.job_card_id = ? ORDER BY p.kind DESC, p.photo_id', [$jc['job_card_id']]);
+        $jc['filters'] = \App\Services\GeneratorFilters::of((int) $jc['generator_id']);
         $jc['contract'] = empty($jc['contract_visit_id']) ? null : Database::one(
             'SELECT c.contract_id, c.contract_no, v.visit_no, v.planned_date,
                     (SELECT COUNT(*) FROM contract_visits x WHERE x.contract_id = c.contract_id) AS visit_count

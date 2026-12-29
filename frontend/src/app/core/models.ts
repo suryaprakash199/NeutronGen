@@ -241,10 +241,9 @@ export interface Generator {
   kva_rating?: number | string | null;
   serial_number?: string | null;
   engine_model?: string | null;
-  air_filter_part_no?: string | null;
-  oil_filter_part_no?: string | null;
-  fuel_filter_part_no?: string | null;
-  fuel_water_separator_part_no?: string | null;
+  filters?: GeneratorFilter[];
+  /** "Air ×4 · Oil ×6 · Fuel ×2" */
+  filters_summary?: string;
   oil_capacity_litres?: number | string | null;
   coolant_capacity_litres?: number | string | null;
   fuel_tank_capacity_litres?: number | string | null;
@@ -348,7 +347,7 @@ export interface JobCard extends JobCardSummary {
   // denormalised details
   brand?: string | null; model?: string | null; kva_rating?: number | string | null; serial_number?: string | null;
   engine_model?: string | null; year_of_manufacture?: number | null;
-  air_filter_part_no?: string | null; oil_filter_part_no?: string | null; fuel_filter_part_no?: string | null; fuel_water_separator_part_no?: string | null;
+  filters?: GeneratorFilter[];
   generator_running_hours?: number | null;
   customer_name?: string; company_name?: string | null; customer_phone?: string; customer_address?: string | null; customer_email?: string | null;
   site_name?: string | null; site_address?: string | null; site_town?: string | null; site_contact?: string | null; site_phone?: string | null;
@@ -464,7 +463,7 @@ export interface DeliveryNote extends DeliveryNoteSummary {
   created_by_name?: string | null;
   created_at?: string;
   items?: DeliveryNoteItem[];
-  suggestions?: { description: string; part_number: string; unit: string }[];
+  suggestions?: DnSuggestion[];
 }
 
 export interface DeliveryNotePage extends Paged<DeliveryNote> { counts: LabelValue[]; }
@@ -649,3 +648,19 @@ export interface ScheduleEvent {
   state: 'planned' | 'scheduled' | 'done' | 'overdue';
   link: string;
 }
+
+// ---- Generator filters ----
+export const FILTER_TYPES = ['Air', 'Oil', 'Bypass oil', 'Fuel', 'Fuel/water separator', 'Coolant', 'Crankcase breather', 'Other'] as const;
+export interface GeneratorFilter {
+  filter_id?: number;
+  filter_type: typeof FILTER_TYPES[number] | '';
+  other_name?: string | null;
+  position?: string | null;
+  part_no: string;
+  equivalents: string[];
+  quantity: number;
+  /** "Air filter (Primary)" */
+  label?: string;
+}
+
+export interface DnSuggestion { description: string; part_number: string; unit: string; quantity?: number; remarks?: string | null; }

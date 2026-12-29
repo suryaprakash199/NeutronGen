@@ -49,6 +49,7 @@ final class SiteController
     {
         $site = $this->find($req->param('id'));
         $site['generators'] = Database::all('SELECT * FROM customer_generators WHERE site_id = ? ORDER BY generator_name', [$site['site_id']]);
+        \App\Services\GeneratorFilters::attach($site['generators']);
         Response::json($site);
     }
 

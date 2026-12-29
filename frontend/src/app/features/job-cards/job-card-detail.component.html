@@ -53,7 +53,12 @@
           <div><span>Machine model, S/No</span><b>{{ j.brand }} {{ j.model }}</b><small>S/No {{ j.serial_number || '—' }}</small></div>
           <div><span>kVA · YOM</span><b>{{ kva(j.kva_rating) }}</b><small>YOM {{ j.year_of_manufacture || '—' }}</small></div>
           <div><span>Engine make, model &amp; S/No</span><b>{{ j.engine_model || '—' }}</b></div>
-          <div><span>Filters (air / oil / fuel / sep.)</span><b class="mono pn">{{ j.air_filter_part_no || '—' }} / {{ j.oil_filter_part_no || '—' }} / {{ j.fuel_filter_part_no || '—' }} / {{ j.fuel_water_separator_part_no || '—' }}</b></div>
+        </div>
+        <div class="filters-bring">
+          <h3>Filters to bring</h3>
+          @for (f of j.filters ?? []; track $index) {
+            <div class="fb"><span>{{ f.label }}</span><span class="mono"><b>{{ f.part_no }}</b>@if (f.equivalents.length) { <small> or {{ f.equivalents.join(', ') }}</small> }</span><b>× {{ f.quantity }}</b></div>
+          } @empty { <p class="muted small">No filters recorded for this generator. Add them on the generator page.</p> }
         </div>
         <div class="form-grid mt">
           <div class="field">

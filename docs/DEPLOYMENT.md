@@ -223,6 +223,9 @@ Migration `008_quotations.sql` adds `quotations`, `quotation_items` and `app_set
 ### Update 007: delivery notes (December 2026)
 Migration `007_delivery_notes.sql` adds the `delivery_notes` and `delivery_note_items` tables. Stamp photos are saved in `backend/storage/delivery-notes/`, so keep backing up the storage folder.
 
+### Update 012: filter list per generator (December 2026)
+Run migration `012_generator_filters.sql` (`migrate.php`, or phpMyAdmin *Import* after deleting the `USE` line). The air/oil/fuel/separator part numbers already saved on each generator move into the new filter list with quantity 1; open a generator and set the real quantities, add equivalents and the other filters (coolant, bypass oil …).
+
 ### Update 011: one contract per generator (December 2026)
 Run migration `011_contract_per_generator.sql` (`migrate.php`, or phpMyAdmin *Import* after deleting the `USE` line). Each contract now covers one generator, with its own frequency and price. If a contract covered several generators, it keeps the first one and the others are written in its notes: open those customers and make a contract for each remaining generator (*Save and add another generator*).
 
@@ -390,7 +393,7 @@ This is possible but more manual:
 5. Use cPanel's backup tools for the database **and** the `neutrongen-backend/storage/` folder (job card and daily work photos).
 
 **Updating a cPanel install (e.g. crm.nek.co.ke) to a new version:**
-1. **Database:** in cPanel → Terminal run `php ~/neutrongen-backend/database/migrate.php`. If you have no Terminal: open phpMyAdmin, select your database, then *Import* each new file from `backend/database/migrations/` (e.g. `004_sites_jobcards_daily.sql`, then `005_user_permissions.sql`, then `006_customer_type_kra_payment.sql`, then `007_delivery_notes.sql`, then `008_quotations.sql`, `009_document_emails.sql`, `010_service_contracts.sql`, `011_contract_per_generator.sql`). Delete its `USE neutrongen;` line first.
+1. **Database:** in cPanel → Terminal run `php ~/neutrongen-backend/database/migrate.php`. If you have no Terminal: open phpMyAdmin, select your database, then *Import* each new file from `backend/database/migrations/` (e.g. `004_sites_jobcards_daily.sql`, then `005_user_permissions.sql`, then `006_customer_type_kra_payment.sql`, then `007_delivery_notes.sql`, then `008_quotations.sql`, `009_document_emails.sql`, `010_service_contracts.sql`, `011_contract_per_generator.sql`, `012_generator_filters.sql`). Delete its `USE neutrongen;` line first.
 2. **Backend:** upload the changed `backend/src/`, `backend/routes.php` and `backend/database/` to `~/neutrongen-backend/`. Create `~/neutrongen-backend/storage/` (permissions 755) if it doesn't exist.
 3. **Frontend:** on your PC run `npm run build`, then upload the contents of `frontend/dist/frontend/browser/` to the subdomain's folder (keep its `.htaccess` and `api/` folder).
 4. In cPanel → *Select PHP Version* → *Options*, set `upload_max_filesize` to 10M and `post_max_size` to 12M.
