@@ -15,8 +15,12 @@ use RuntimeException;
  */
 final class Migrator
 {
-    /** MySQL error codes meaning "this change is already in the database" (1091: already removed) */
-    private const ALREADY_DONE = [1050, 1060, 1061, 1091, 1826, 3822];
+    /**
+     * MySQL error codes meaning "this change is already in the database":
+     * 1050 table, 1060 column, 1061 index, 1826/3822 constraint exist; 1091 already removed;
+     * 1054 a column the step reads was already moved/removed by this same migration (re-run after a hand import)
+     */
+    private const ALREADY_DONE = [1050, 1054, 1060, 1061, 1091, 1826, 3822];
 
     public static function dir(): string
     {
@@ -28,7 +32,7 @@ final class Migrator
         Database::pdo()->exec('CREATE TABLE IF NOT EXISTS schema_migrations (
             filename   VARCHAR(190) NOT NULL PRIMARY KEY,
             applied_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB');
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
     }
 
     /** @return array{files: string[], ignored: string[]} real migration files (sorted) and copies that are skipped */

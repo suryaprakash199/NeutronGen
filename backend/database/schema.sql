@@ -1,12 +1,17 @@
 -- =====================================================================
 --  NeutronGen - Generator Customer Enquiry & Follow-up Management
 --  Database schema (MySQL 8+ / MariaDB 10.6+)
---  Run:  mysql -u root -p < backend/database/schema.sql
+--
+--  Works on any server, including shared hosting (cPanel): it does not create
+--  or choose a database, it builds the tables in the database you select.
+--    phpMyAdmin: click your database on the left -> Import -> this file
+--    Command line:
+--      mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS neutrongen CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+--      mysql -u root -p neutrongen < backend/database/schema.sql
+--  WARNING: it DROPS and recreates every GenTrack table. Fresh installs only.
 -- =====================================================================
 
-CREATE DATABASE IF NOT EXISTS neutrongen
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE neutrongen;
+SET NAMES utf8mb4;
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS generator_filters;
@@ -51,7 +56,7 @@ CREATE TABLE employees (
   created_at      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at      DATETIME      NULL ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT uq_employees_email UNIQUE (email)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE auth_tokens (
   token_id        INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -62,7 +67,7 @@ CREATE TABLE auth_tokens (
   CONSTRAINT uq_auth_token UNIQUE (token_hash),
   CONSTRAINT fk_tokens_employee FOREIGN KEY (employee_id)
     REFERENCES employees(employee_id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- Customers  (phone is unique -> prevents duplicate customer records)
@@ -80,7 +85,7 @@ CREATE TABLE customers (
   CONSTRAINT uq_customers_phone UNIQUE (phone_number),
   INDEX ix_customers_name (customer_name),
   INDEX ix_customers_email (email)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- Customer generators (equipment register: filters, capacities, service)
@@ -117,7 +122,7 @@ CREATE TABLE customer_generators (
   INDEX ix_gen_customer (customer_id),
   INDEX ix_gen_status (status),
   INDEX ix_gen_next_service (next_service_date)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 -- ---------------------------------------------------------------------
 -- Enquiries
 -- ---------------------------------------------------------------------
@@ -165,7 +170,7 @@ CREATE TABLE enquiries (
   INDEX ix_enq_assigned (assigned_employee_id),
   INDEX ix_enq_closed (closed_at),
   CONSTRAINT ck_enq_rating CHECK (customer_rating IS NULL OR customer_rating BETWEEN 1 AND 5)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- Tasks (actions required for an enquiry)
@@ -198,7 +203,7 @@ CREATE TABLE tasks (
   INDEX ix_task_status (status),
   INDEX ix_task_deadline (deadline),
   INDEX ix_task_assigned (assigned_employee_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- Reminders (follow-up / due-date reminders)
@@ -222,7 +227,7 @@ CREATE TABLE reminders (
     REFERENCES employees(employee_id) ON DELETE CASCADE,
   INDEX ix_rem_due (status, remind_at),
   INDEX ix_rem_employee (employee_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- Notifications (in-app + optional email; history kept)
@@ -250,7 +255,7 @@ CREATE TABLE notifications (
     REFERENCES reminders(reminder_id) ON DELETE SET NULL,
   INDEX ix_not_emp_read (employee_id, is_read),
   INDEX ix_not_created (created_at)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- Enquiry history (full audit trail)
@@ -269,7 +274,7 @@ CREATE TABLE enquiry_history (
   CONSTRAINT fk_hist_employee FOREIGN KEY (changed_by)
     REFERENCES employees(employee_id) ON DELETE SET NULL,
   INDEX ix_hist_enquiry (enquiry_id, changed_at)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =====================================================================
 -- Included from migrations/004_sites_jobcards_daily.sql
@@ -294,7 +299,7 @@ CREATE TABLE IF NOT EXISTS customer_sites (
   CONSTRAINT fk_site_customer FOREIGN KEY (customer_id)
     REFERENCES customers(customer_id) ON DELETE RESTRICT,
   INDEX ix_site_customer (customer_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 ALTER TABLE customer_generators
   ADD COLUMN site_id INT UNSIGNED NULL AFTER customer_id,
@@ -369,7 +374,7 @@ CREATE TABLE IF NOT EXISTS job_cards (
   INDEX ix_jc_date (job_date),
   INDEX ix_jc_assigned (assigned_employee_id),
   INDEX ix_jc_generator (generator_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS job_card_photos (
   photo_id        INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -386,7 +391,7 @@ CREATE TABLE IF NOT EXISTS job_card_photos (
   CONSTRAINT fk_jcp_card FOREIGN KEY (job_card_id) REFERENCES job_cards(job_card_id) ON DELETE CASCADE,
   CONSTRAINT fk_jcp_user FOREIGN KEY (uploaded_by) REFERENCES employees(employee_id) ON DELETE SET NULL,
   INDEX ix_jcp_card (job_card_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- Daily work updates + manager replies
@@ -405,7 +410,7 @@ CREATE TABLE IF NOT EXISTS daily_updates (
   CONSTRAINT fk_du_employee FOREIGN KEY (employee_id) REFERENCES employees(employee_id) ON DELETE CASCADE,
   INDEX ix_du_emp_date (employee_id, work_date),
   INDEX ix_du_date (work_date)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS daily_update_replies (
   reply_id        INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -416,7 +421,7 @@ CREATE TABLE IF NOT EXISTS daily_update_replies (
   CONSTRAINT fk_dur_update FOREIGN KEY (update_id) REFERENCES daily_updates(update_id) ON DELETE CASCADE,
   CONSTRAINT fk_dur_employee FOREIGN KEY (employee_id) REFERENCES employees(employee_id) ON DELETE CASCADE,
   INDEX ix_dur_update (update_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Notifications: new types + a direct link for non-enquiry items
 ALTER TABLE notifications
@@ -512,7 +517,7 @@ CREATE TABLE IF NOT EXISTS delivery_notes (
   CONSTRAINT fk_dn_created   FOREIGN KEY (created_by)   REFERENCES employees(employee_id) ON DELETE SET NULL,
   INDEX ix_dn_enquiry (enquiry_id),
   INDEX ix_dn_status_date (status, dn_date)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS delivery_note_items (
   item_id      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -525,7 +530,7 @@ CREATE TABLE IF NOT EXISTS delivery_note_items (
   remarks      VARCHAR(200)  NULL,
   CONSTRAINT fk_dni_dn FOREIGN KEY (dn_id) REFERENCES delivery_notes(dn_id) ON DELETE CASCADE,
   INDEX ix_dni_dn (dn_id, line_no)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 ALTER TABLE notifications
   MODIFY COLUMN type ENUM('Assignment','Reminder','Due','Overdue','Follow-up','Status','System','JobCard','DailyUpdate','DeliveryNote') NOT NULL;
@@ -585,7 +590,7 @@ CREATE TABLE IF NOT EXISTS quotations (
   CONSTRAINT fk_q_created   FOREIGN KEY (created_by)   REFERENCES employees(employee_id) ON DELETE SET NULL,
   INDEX ix_q_enquiry (enquiry_id),
   INDEX ix_q_status_date (status, quote_date)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS quotation_items (
   item_id       INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -598,14 +603,14 @@ CREATE TABLE IF NOT EXISTS quotation_items (
   line_total    DECIMAL(14,2) NOT NULL DEFAULT 0,
   CONSTRAINT fk_qi_q FOREIGN KEY (quotation_id) REFERENCES quotations(quotation_id) ON DELETE CASCADE,
   INDEX ix_qi_q (quotation_id, line_no)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Simple key/value settings (quotation defaults, signature and stamp image paths, numbering)
 CREATE TABLE IF NOT EXISTS app_settings (
   setting_key   VARCHAR(60)  NOT NULL PRIMARY KEY,
   setting_value MEDIUMTEXT   NULL,
   updated_at    DATETIME     NULL ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT IGNORE INTO app_settings (setting_key, setting_value) VALUES
   ('quote_signatory_name',  'M. Kumar'),
@@ -642,7 +647,7 @@ CREATE TABLE IF NOT EXISTS document_emails (
   CONSTRAINT fk_de_enquiry FOREIGN KEY (enquiry_id) REFERENCES enquiries(enquiry_id) ON DELETE SET NULL,
   CONSTRAINT fk_de_sender  FOREIGN KEY (sent_by)    REFERENCES employees(employee_id) ON DELETE SET NULL,
   INDEX ix_de_doc (doc_type, doc_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- 010: Annual service contracts
@@ -686,7 +691,7 @@ CREATE TABLE IF NOT EXISTS contracts (
   INDEX ix_ct_generator (generator_id),
   INDEX ix_ct_end (end_date),
   INDEX ix_ct_status (status)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Planned service visits. Planned -> Scheduled (enquiry + job cards created) -> Done | Skipped
 CREATE TABLE IF NOT EXISTS contract_visits (
@@ -703,7 +708,7 @@ CREATE TABLE IF NOT EXISTS contract_visits (
   CONSTRAINT fk_cv_contract FOREIGN KEY (contract_id) REFERENCES contracts(contract_id) ON DELETE CASCADE,
   CONSTRAINT fk_cv_enquiry FOREIGN KEY (enquiry_id) REFERENCES enquiries(enquiry_id) ON DELETE SET NULL,
   INDEX ix_cv_planned (status, planned_date)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Billing schedule (reminders only; invoices are made in the accounts system)
 CREATE TABLE IF NOT EXISTS contract_billings (
@@ -720,7 +725,7 @@ CREATE TABLE IF NOT EXISTS contract_billings (
   CONSTRAINT uq_bill_no UNIQUE (contract_id, bill_no),
   CONSTRAINT fk_cb_contract FOREIGN KEY (contract_id) REFERENCES contracts(contract_id) ON DELETE CASCADE,
   INDEX ix_cb_due (status, due_date)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Job cards made for a contract visit
 ALTER TABLE job_cards
@@ -746,7 +751,7 @@ CREATE TABLE IF NOT EXISTS generator_filters (
   CONSTRAINT fk_gf_generator FOREIGN KEY (generator_id) REFERENCES customer_generators(generator_id) ON DELETE CASCADE,
   INDEX ix_gf_generator (generator_id, sort_order),
   INDEX ix_gf_part (part_no)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- 014: Customer approval before work is assigned
@@ -778,7 +783,7 @@ ALTER TABLE enquiries
 CREATE TABLE schema_migrations (
   filename   VARCHAR(190) NOT NULL PRIMARY KEY,
   applied_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO schema_migrations (filename) VALUES
   ('002_customer_feedback.sql'),
   ('003_customer_generators.sql'),
@@ -792,4 +797,5 @@ INSERT INTO schema_migrations (filename) VALUES
   ('011_contract_per_generator.sql'),
   ('012_generator_filters.sql'),
   ('013_remove_filter_position.sql'),
-  ('014_customer_approval.sql');
+  ('014_customer_approval.sql'),
+  ('015_utf8mb4_everywhere.sql');

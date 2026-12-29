@@ -2,8 +2,6 @@
 -- Apply with:  php backend/database/migrate.php
 -- (phpMyAdmin: select your database -> Import -> this file, after deleting the USE line)
 
-USE neutrongen;
-
 CREATE TABLE IF NOT EXISTS document_emails (
   email_id      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   doc_type      ENUM('quotation','job_card','delivery_note') NOT NULL,
@@ -23,4 +21,4 @@ CREATE TABLE IF NOT EXISTS document_emails (
   CONSTRAINT fk_de_enquiry FOREIGN KEY (enquiry_id) REFERENCES enquiries(enquiry_id) ON DELETE SET NULL,
   CONSTRAINT fk_de_sender  FOREIGN KEY (sent_by)    REFERENCES employees(employee_id) ON DELETE SET NULL,
   INDEX ix_de_doc (doc_type, doc_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

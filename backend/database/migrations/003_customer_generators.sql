@@ -2,8 +2,6 @@
 -- Run once:  mysql -u root -p neutrongen < backend/database/migrations/003_customer_generators.sql
 -- (or phpMyAdmin -> Import -> this file)
 
-USE neutrongen;
-
 -- ---------------------------------------------------------------------
 -- Customer generators (equipment register: filters, capacities, service)
 -- ---------------------------------------------------------------------
@@ -46,4 +44,4 @@ CREATE TABLE IF NOT EXISTS customer_generators (
   INDEX ix_gen_air (air_filter_part_no),
   INDEX ix_gen_oil (oil_filter_part_no),
   INDEX ix_gen_fuel (fuel_filter_part_no)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

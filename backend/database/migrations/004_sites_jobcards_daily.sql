@@ -2,8 +2,6 @@
 -- Apply with:  php backend/database/migrate.php
 -- (phpMyAdmin on shared hosting: select your database -> Import -> this file, after deleting the USE line)
 
-USE neutrongen;
-
 -- ---------------------------------------------------------------------
 -- Customer sites: a customer has many sites, a site has many generators
 -- ---------------------------------------------------------------------
@@ -23,7 +21,7 @@ CREATE TABLE IF NOT EXISTS customer_sites (
   CONSTRAINT fk_site_customer FOREIGN KEY (customer_id)
     REFERENCES customers(customer_id) ON DELETE RESTRICT,
   INDEX ix_site_customer (customer_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 ALTER TABLE customer_generators
   ADD COLUMN site_id INT UNSIGNED NULL AFTER customer_id,
@@ -98,7 +96,7 @@ CREATE TABLE IF NOT EXISTS job_cards (
   INDEX ix_jc_date (job_date),
   INDEX ix_jc_assigned (assigned_employee_id),
   INDEX ix_jc_generator (generator_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS job_card_photos (
   photo_id        INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -115,7 +113,7 @@ CREATE TABLE IF NOT EXISTS job_card_photos (
   CONSTRAINT fk_jcp_card FOREIGN KEY (job_card_id) REFERENCES job_cards(job_card_id) ON DELETE CASCADE,
   CONSTRAINT fk_jcp_user FOREIGN KEY (uploaded_by) REFERENCES employees(employee_id) ON DELETE SET NULL,
   INDEX ix_jcp_card (job_card_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- Daily work updates + manager replies
@@ -134,7 +132,7 @@ CREATE TABLE IF NOT EXISTS daily_updates (
   CONSTRAINT fk_du_employee FOREIGN KEY (employee_id) REFERENCES employees(employee_id) ON DELETE CASCADE,
   INDEX ix_du_emp_date (employee_id, work_date),
   INDEX ix_du_date (work_date)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS daily_update_replies (
   reply_id        INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -145,7 +143,7 @@ CREATE TABLE IF NOT EXISTS daily_update_replies (
   CONSTRAINT fk_dur_update FOREIGN KEY (update_id) REFERENCES daily_updates(update_id) ON DELETE CASCADE,
   CONSTRAINT fk_dur_employee FOREIGN KEY (employee_id) REFERENCES employees(employee_id) ON DELETE CASCADE,
   INDEX ix_dur_update (update_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Notifications: new types + a direct link for non-enquiry items
 ALTER TABLE notifications

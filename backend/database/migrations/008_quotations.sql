@@ -2,8 +2,6 @@
 -- Apply with:  php backend/database/migrate.php
 -- (phpMyAdmin: select your database -> Import -> this file, after deleting the USE line)
 
-USE neutrongen;
-
 CREATE TABLE IF NOT EXISTS quotations (
   quotation_id     INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   quote_year       SMALLINT UNSIGNED NOT NULL,
@@ -56,7 +54,7 @@ CREATE TABLE IF NOT EXISTS quotations (
   CONSTRAINT fk_q_created   FOREIGN KEY (created_by)   REFERENCES employees(employee_id) ON DELETE SET NULL,
   INDEX ix_q_enquiry (enquiry_id),
   INDEX ix_q_status_date (status, quote_date)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS quotation_items (
   item_id       INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -69,14 +67,14 @@ CREATE TABLE IF NOT EXISTS quotation_items (
   line_total    DECIMAL(14,2) NOT NULL DEFAULT 0,
   CONSTRAINT fk_qi_q FOREIGN KEY (quotation_id) REFERENCES quotations(quotation_id) ON DELETE CASCADE,
   INDEX ix_qi_q (quotation_id, line_no)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Simple key/value settings (quotation defaults, signature and stamp image paths, numbering)
 CREATE TABLE IF NOT EXISTS app_settings (
   setting_key   VARCHAR(60)  NOT NULL PRIMARY KEY,
   setting_value MEDIUMTEXT   NULL,
   updated_at    DATETIME     NULL ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT IGNORE INTO app_settings (setting_key, setting_value) VALUES
   ('quote_signatory_name',  'M. Kumar'),

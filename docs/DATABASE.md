@@ -1,6 +1,6 @@
 # Database design
 
-Schema file: `backend/database/schema.sql` (MySQL 8 / MariaDB, InnoDB, utf8mb4).
+Schema file: `backend/database/schema.sql` (MySQL 8 / MariaDB, InnoDB, utf8mb4 on every table). It and the migrations never `CREATE DATABASE` or `USE` one: import them into the database you select, whatever its name (shared hosting adds a prefix such as `nekcoke_`).
 
 ```
 employees 1───* enquiries (assigned_employee_id, created_by, closed_by)
@@ -72,3 +72,9 @@ Photos are **files**, not database rows: they are saved under `backend/storage/`
 `quotations`: `quote_year`, `quote_seq`, `revision` (UNIQUE together) and `quote_no` UNIQUE (`NEK/Q291/2026`, `NEK/Q291R1/2026`), `parent_id` (original of a revision), FK enquiry (restrict), `job_card_id`, `customer_id`, `site_id`, `generator_id`, `quote_date`, `status` (Draft/Sent/Accepted/Rejected/Superseded), `currency` (KES/USD), `vat_mode` (Excluded = "+VAT" / Added) and `vat_rate`, letter fields (`to_block`, `attn_*`, `salutation`, `subject`, `notes_title`, `notes`, `delivery`, `payment_terms`, `validity`, `exclusions`, `closing`, `signatory_*`), `subtotal`, `vat_amount`, `total`, `sent_at`, `decided_at`, `decision_note`, `created_by`.
 `quotation_items`: `quotation_id` (cascade), `line_no`, `description`, `quantity` (NULL = lump sum), `unit`, `unit_price`, `line_total`.
 `app_settings`: key/value store for quotation defaults, the starting number and the signature/stamp image paths (files in storage).
+
+### Migration 015: one character set everywhere
+`015_utf8mb4_everywhere.sql` converts every table to `utf8mb4` / `utf8mb4_unicode_ci`. Older installs had `latin1_swedish_ci` or `utf8mb4_general_ci` tables, and mixing collations can break text comparisons. Data is kept, and it is safe to repeat.
+
+### Hosting-friendly SQL (rule for new files)
+No `CREATE DATABASE`, no `USE`, and `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci` on every `CREATE TABLE`. The GitHub build fails if a file breaks this. Compare text from older tables with `CONVERT(x USING utf8mb4) COLLATE utf8mb4_unicode_ci`.

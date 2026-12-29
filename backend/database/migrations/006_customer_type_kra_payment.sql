@@ -2,8 +2,6 @@
 -- Apply with:  php backend/database/migrate.php
 -- (phpMyAdmin: select your database -> Import -> this file, after deleting the USE line)
 
-USE neutrongen;
-
 ALTER TABLE customers
   ADD COLUMN customer_type ENUM('Private','Company') NOT NULL DEFAULT 'Private' AFTER customer_id;
 ALTER TABLE customers

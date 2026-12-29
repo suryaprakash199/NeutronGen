@@ -2,8 +2,6 @@
 -- Apply with:  php backend/database/migrate.php
 -- (phpMyAdmin on shared hosting: select your database -> Import -> this file, after deleting the USE line)
 
-USE neutrongen;
-
 CREATE TABLE IF NOT EXISTS generator_filters (
   filter_id      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   generator_id   INT UNSIGNED NOT NULL,
@@ -17,25 +15,25 @@ CREATE TABLE IF NOT EXISTS generator_filters (
   CONSTRAINT fk_gf_generator FOREIGN KEY (generator_id) REFERENCES customer_generators(generator_id) ON DELETE CASCADE,
   INDEX ix_gf_generator (generator_id, sort_order),
   INDEX ix_gf_part (part_no)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Move the old single part numbers into the list (quantity 1). Safe to run twice.
 INSERT INTO generator_filters (generator_id, filter_type, part_no, sort_order)
   SELECT g.generator_id, 'Air', TRIM(g.air_filter_part_no), 1 FROM customer_generators g
    WHERE TRIM(COALESCE(g.air_filter_part_no, '')) <> ''
-     AND NOT EXISTS (SELECT 1 FROM generator_filters f WHERE f.generator_id = g.generator_id AND f.filter_type = 'Air' AND f.part_no = TRIM(g.air_filter_part_no));
+     AND NOT EXISTS (SELECT 1 FROM generator_filters f WHERE f.generator_id = g.generator_id AND f.filter_type = 'Air' AND f.part_no = CONVERT(TRIM(g.air_filter_part_no) USING utf8mb4) COLLATE utf8mb4_unicode_ci);
 INSERT INTO generator_filters (generator_id, filter_type, part_no, sort_order)
   SELECT g.generator_id, 'Oil', TRIM(g.oil_filter_part_no), 2 FROM customer_generators g
    WHERE TRIM(COALESCE(g.oil_filter_part_no, '')) <> ''
-     AND NOT EXISTS (SELECT 1 FROM generator_filters f WHERE f.generator_id = g.generator_id AND f.filter_type = 'Oil' AND f.part_no = TRIM(g.oil_filter_part_no));
+     AND NOT EXISTS (SELECT 1 FROM generator_filters f WHERE f.generator_id = g.generator_id AND f.filter_type = 'Oil' AND f.part_no = CONVERT(TRIM(g.oil_filter_part_no) USING utf8mb4) COLLATE utf8mb4_unicode_ci);
 INSERT INTO generator_filters (generator_id, filter_type, part_no, sort_order)
   SELECT g.generator_id, 'Fuel', TRIM(g.fuel_filter_part_no), 3 FROM customer_generators g
    WHERE TRIM(COALESCE(g.fuel_filter_part_no, '')) <> ''
-     AND NOT EXISTS (SELECT 1 FROM generator_filters f WHERE f.generator_id = g.generator_id AND f.filter_type = 'Fuel' AND f.part_no = TRIM(g.fuel_filter_part_no));
+     AND NOT EXISTS (SELECT 1 FROM generator_filters f WHERE f.generator_id = g.generator_id AND f.filter_type = 'Fuel' AND f.part_no = CONVERT(TRIM(g.fuel_filter_part_no) USING utf8mb4) COLLATE utf8mb4_unicode_ci);
 INSERT INTO generator_filters (generator_id, filter_type, part_no, sort_order)
   SELECT g.generator_id, 'Fuel/water separator', TRIM(g.fuel_water_separator_part_no), 4 FROM customer_generators g
    WHERE TRIM(COALESCE(g.fuel_water_separator_part_no, '')) <> ''
-     AND NOT EXISTS (SELECT 1 FROM generator_filters f WHERE f.generator_id = g.generator_id AND f.filter_type = 'Fuel/water separator' AND f.part_no = TRIM(g.fuel_water_separator_part_no));
+     AND NOT EXISTS (SELECT 1 FROM generator_filters f WHERE f.generator_id = g.generator_id AND f.filter_type = 'Fuel/water separator' AND f.part_no = CONVERT(TRIM(g.fuel_water_separator_part_no) USING utf8mb4) COLLATE utf8mb4_unicode_ci);
 
 -- The old single columns are replaced by the list
 ALTER TABLE customer_generators DROP INDEX ix_gen_air;
