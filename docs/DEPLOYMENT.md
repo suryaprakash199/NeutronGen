@@ -398,8 +398,31 @@ This is possible but more manual:
 4. Add the reminder cron in cPanel → Cron Jobs.
 5. Use cPanel's backup tools for the database **and** the `neutrongen-backend/storage/` folder (job card and daily work photos).
 
-**Updating a cPanel install (e.g. crm.nek.co.ke) to a new version:**
-1. **Database:** in cPanel → Terminal run `php ~/neutrongen-backend/database/migrate.php`. If you have no Terminal: open phpMyAdmin, select your database, then *Import* each new file from `backend/database/migrations/` (e.g. `004_sites_jobcards_daily.sql`, then `005_user_permissions.sql`, then `006_customer_type_kra_payment.sql`, then `007_delivery_notes.sql`, then `008_quotations.sql`, `009_document_emails.sql`, `010_service_contracts.sql`, `011_contract_per_generator.sql`, `012_generator_filters.sql`, `013_remove_filter_position.sql`, `014_customer_approval.sql`). Delete its `USE neutrongen;` line first.
+### One-click updates on cPanel (Git Version Control)
+
+Every push to `main` runs the GitHub workflow *Build for cPanel* (`.github/workflows/build-deploy.yml`). It checks the PHP files, builds the frontend and pushes the ready-to-run files to the private repo **NeutronGen-deploy**:
+
+```
+site/           built website      → copied to ~/gentrack.nek.co.ke
+backend/        API code           → copied to ~/neutrongen/backend   (no .env, storage/, seed.php, public/.htaccess)
+.cpanel.yml     tells cPanel to run deploy.sh
+deploy.sh       copies the files, removes old build files and seed.php, runs migrate.php if PHP is found
+```
+`.env`, uploaded files (`storage/`), the website's `.htaccess` and `api/` folder are never in the build, so they stay as they are. Each deploy is logged in `~/gentrack-deploy.log`.
+
+**One-time setup**
+1. GitHub: repo **NeutronGen-deploy** (private, empty). A deploy key with write access on it, and its private key as the secret `DEPLOY_KEY` in NeutronGen (Settings → Secrets and variables → Actions).
+2. GitHub → Settings → Developer settings → Fine-grained tokens → *Generate*: repository access *Only NeutronGen-deploy*, permission *Contents: Read-only*.
+3. cPanel → Git Version Control → **Create**: turn on *Clone a Repository*, Clone URL `https://suryaprakash199:TOKEN@github.com/suryaprakash199/NeutronGen-deploy.git`, Repository Path `/home/nekcoke/repositories/NeutronGen-deploy` (not inside the website folder), name `GenTrack`.
+
+**Every update**
+1. Push to `main` and wait until the *Build for cPanel* run in GitHub → Actions is green (2–3 minutes).
+2. cPanel → Git Version Control → GenTrack → **Manage** → **Pull or Deploy** → **Update from Remote**, then **Deploy HEAD Commit**.
+3. Sign in to GenTrack as Super Admin. If a yellow bar says database updates are waiting, open **System update** and press **Run database updates** (needed when the account has no Terminal; otherwise deploy.sh already ran them).
+4. Press `Ctrl+F5`.
+
+**Updating a cPanel install by hand (without Git):**
+1. **Database:** in cPanel → Terminal run `php ~/neutrongen-backend/database/migrate.php`, or sign in as Super Admin → **System update** → **Run database updates**. Otherwise: open phpMyAdmin, select your database, then *Import* each new file from `backend/database/migrations/` (e.g. `004_sites_jobcards_daily.sql`, then `005_user_permissions.sql`, then `006_customer_type_kra_payment.sql`, then `007_delivery_notes.sql`, then `008_quotations.sql`, `009_document_emails.sql`, `010_service_contracts.sql`, `011_contract_per_generator.sql`, `012_generator_filters.sql`, `013_remove_filter_position.sql`, `014_customer_approval.sql`). Delete its `USE neutrongen;` line first.
 2. **Backend:** upload the changed `backend/src/`, `backend/routes.php` and `backend/database/` to `~/neutrongen-backend/`. Create `~/neutrongen-backend/storage/` (permissions 755) if it doesn't exist.
 3. **Frontend:** on your PC run `npm run build`, then upload the contents of `frontend/dist/frontend/browser/` to the subdomain's folder (keep its `.htaccess` and `api/` folder).
 4. In cPanel → *Select PHP Version* → *Options*, set `upload_max_filesize` to 10M and `post_max_size` to 12M.

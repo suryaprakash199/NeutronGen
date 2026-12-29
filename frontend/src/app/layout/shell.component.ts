@@ -10,7 +10,7 @@ import { AppNotification } from '../core/models';
 import { IconComponent } from '../shared/icon.component';
 import { AgoPipe, InitialsPipe } from '../shared/pipes';
 
-interface NavItem { path: string; label: string; icon: string; manager?: boolean; staff?: boolean; notEmployee?: boolean; }
+interface NavItem { path: string; label: string; icon: string; manager?: boolean; staff?: boolean; notEmployee?: boolean; superAdmin?: boolean; }
 
 @Component({
   selector: 'app-shell',
@@ -22,7 +22,7 @@ interface NavItem { path: string; label: string; icon: string; manager?: boolean
 export class ShellComponent implements OnInit, OnDestroy {
   protected auth = inject(AuthService);
   protected nc = inject(NotificationCenter);
-  private router = inject(Router);
+  protected router = inject(Router);
   private api = inject(ApiService);
   private title = inject(Title);
 
@@ -33,6 +33,8 @@ export class ShellComponent implements OnInit, OnDestroy {
   protected search = '';
   protected pageTitle = signal('Dashboard');
   protected myOpen = signal(0);
+  /** Super Admin: database updates waiting to run */
+  protected dbPending = signal(0);
 
   protected readonly nav: NavItem[] = [
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
@@ -52,12 +54,14 @@ export class ShellComponent implements OnInit, OnDestroy {
     { path: '/reports', label: 'Reports', icon: 'report', notEmployee: true },
     { path: '/employees', label: 'Employees', icon: 'settings', manager: true },
     { path: '/me', label: 'My work', icon: 'user', staff: true },
+    { path: '/system', label: 'System update', icon: 'repeat', superAdmin: true },
     { path: '/help', label: 'Help & Workflow', icon: 'help' },
   ];
 
   protected navPath(item: NavItem) { return item.path === '/me' ? '/employees/' + (this.auth.user()?.employee_id ?? '') : item.path; }
   protected showNav(item: NavItem) {
     if (item.notEmployee && this.auth.isEmployee()) return false;
+    if (item.superAdmin) return this.auth.isSuperAdmin();
     return item.manager ? this.auth.isManager() : item.staff ? !this.auth.isManager() : true;
   }
 
@@ -79,6 +83,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     // Title strategy runs just after NavigationEnd, so read it on the next tick
     setTimeout(() => this.pageTitle.set(this.title.getTitle().split(' · ').slice(1).join(' · ') || 'Dashboard'));
     this.api.tasks({ mine: 1, due: 'open' }).subscribe({ next: t => this.myOpen.set(t.length), error: () => {} });
+    if (this.auth.isSuperAdmin()) this.api.systemStatus().subscribe({ next: st => this.dbPending.set(st.pending.length), error: () => {} });
   }
 
   protected doSearch() {

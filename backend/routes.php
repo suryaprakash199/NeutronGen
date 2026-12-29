@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use App\Controllers\{ContractController, ScheduleController, ServiceStatusController, DocumentEmailController, QuotationController, SettingsController, DeliveryNoteController, AuthController, CustomerController, DailyUpdateController, DashboardController, EmployeeController, EnquiryController,
+use App\Controllers\{ContractController, ScheduleController, ServiceStatusController, SystemController, DocumentEmailController, QuotationController, SettingsController, DeliveryNoteController, AuthController, CustomerController, DailyUpdateController, DashboardController, EmployeeController, EnquiryController,
     GeneratorController, JobCardController, SiteController,
     NotificationController, ReminderController, ReportController, TaskController};
 use App\Core\Router;
@@ -76,6 +76,10 @@ $r->delete('/api/contracts/{id}/document',    [ContractController::class, 'delet
 $r->post('/api/contract-visits/{id}/create-jobs', [ContractController::class, 'createVisitJobs'], $managers);
 $r->post('/api/contract-visits/{id}/status',  [ContractController::class, 'visitStatus'], $managers);
 $r->put('/api/contract-billings/{id}',        [ContractController::class, 'billing'], $managers);
+
+// System update (Super Admin): version and database updates
+$r->get('/api/system/status',                  [SystemController::class, 'status'], $super);
+$r->post('/api/system/migrate',                [SystemController::class, 'migrate'], $super);
 
 $r->get('/api/settings/quotations',           [SettingsController::class, 'quotations'], $managers);
 $r->put('/api/settings/quotations',           [SettingsController::class, 'saveQuotations'], $super);

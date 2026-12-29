@@ -1,0 +1,57 @@
+# Builds GenTrack and pushes the ready-to-run files to NeutronGen-deploy,
+# which cPanel (gentrack.nek.co.ke) pulls and deploys with one click.
+name: Build for cPanel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+
+      - name: Check PHP syntax
+        run: find backend -name '*.php' -not -path '*/vendor/*' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Push to NeutronGen-deploy
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: |
+          if [ -z "$DEPLOY_KEY" ]; then echo "::warning::DEPLOY_KEY secret not set yet; build checked but not pushed."; exit 0; fi
+          mkdir -p ~/.ssh && echo "$DEPLOY_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes"
+          if ! git clone --depth 1 git@github.com:${{ github.repository_owner }}/NeutronGen-deploy.git out 2>/dev/null; then
+            mkdir out && git -C out init -b main && git -C out remote add origin git@github.com:${{ github.repository_owner }}/NeutronGen-deploy.git
+          fi
+          deploy/cpanel/assemble.sh out
+          cd out
+          git config user.name "GenTrack build"
+          git config user.email "build@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -q -m "Build ${GITHUB_SHA::7}: $(git -C .. log -1 --format=%s)"
+          git push origin HEAD:main

@@ -127,3 +127,8 @@ nav { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; flex-shr
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 
 .top-search.hidden-search { visibility: hidden; }
+
+.db-banner { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 10px 14px; border-radius: 10px;
+  background: #FFF1D6; color: #7A4F00; border: 1px solid #F1D29A; font-size: 13.5px; text-decoration: none;
+  b { margin-left: auto; font-weight: 600; white-space: nowrap; }
+  &:hover { border-color: #C88A12; } }

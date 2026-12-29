@@ -6,7 +6,18 @@ declare(strict_types=1);
  * Dev server:  php -S localhost:8000 -t public public/index.php
  */
 
-require dirname(__DIR__) . '/src/autoload.php';
+// Backend folder: normally the parent of public/. On cPanel the api folder may sit in the website
+// folder instead, so fall back to ~/neutrongen/backend.
+define('BACKEND_DIR', (static function (): string {
+    $home = getenv('HOME') ?: (function_exists('posix_getpwuid') ? (posix_getpwuid(posix_geteuid())['dir'] ?? '') : '');
+    foreach ([dirname(__DIR__), $home . '/neutrongen/backend'] as $d) {
+        if ($d && is_file($d . '/routes.php')) {
+            return $d;
+        }
+    }
+    return dirname(__DIR__);
+})());
+require BACKEND_DIR . '/src/autoload.php';
 
 use App\Core\{Env, HttpException, Request, Response};
 
@@ -31,7 +42,7 @@ try {
     if ($request->path === '/api' || $request->path === '/api/health') {
         Response::json(['name' => 'NeutronGen API', 'status' => 'ok', 'time' => date(DATE_ATOM)]);
     }
-    $router = require dirname(__DIR__) . '/routes.php';
+    $router = require BACKEND_DIR . '/routes.php';
     $router->dispatch($request);
 } catch (HttpException $e) {
     $body = ['message' => $e->getMessage()];
@@ -45,15 +56,9 @@ try {
     if (in_array($e->getCode(), ['42S02', '42S22'], true)) {
         $pending = [];
         try {
-            $dir = dirname(__DIR__) . '/database/migrations';
-            $done = App\Core\Database::pdo()->query('SELECT filename FROM schema_migrations')->fetchAll(PDO::FETCH_COLUMN);
-            foreach (glob($dir . '/*.sql') ?: [] as $f) {
-                if (preg_match('/^\d{3}_[A-Za-z0-9_]+\.sql$/', basename($f)) && !in_array(basename($f), $done, true)) {
-                    $pending[] = basename($f);
-                }
-            }
+            $pending = App\Services\Migrator::pending();
         } catch (Throwable) { /* migration log not readable */ }
-        Response::json(['message' => 'The database needs updating. Run backend/database/migrate.php'
+        Response::json(['message' => 'The database needs updating. Super Admin: open System update in the menu and press Run database updates'
             . ($pending ? ' (pending: ' . implode(', ', $pending) . ')' : '') . '.', 'pending_migrations' => $pending], 503);
     }
     $msg = Env::bool('APP_DEBUG') ? $e->getMessage() : 'A database error occurred';
