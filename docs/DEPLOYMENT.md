@@ -223,6 +223,9 @@ Migration `008_quotations.sql` adds `quotations`, `quotation_items` and `app_set
 ### Update 007: delivery notes (December 2026)
 Migration `007_delivery_notes.sql` adds the `delivery_notes` and `delivery_note_items` tables. Stamp photos are saved in `backend/storage/delivery-notes/`, so keep backing up the storage folder.
 
+### Update 014: customer approval before work is assigned (December 2026)
+Run migration `014_customer_approval.sql` (`migrate.php`, or phpMyAdmin *Import* after deleting the `USE` line). From now on every new enquiry starts **Awaiting Approval**; a manager records the customer's approval (or that they declined) on the enquiry page before an engineer is assigned. Enquiries that are already open keep their status and are not blocked. Approval files (LPOs) are saved in `backend/storage/approvals/`.
+
 ### Update 013: filter position removed (December 2026)
 Run migration `013_remove_filter_position.sql` (`migrate.php`, or phpMyAdmin *Import* after deleting the `USE` line). It removes the Position field from generator filters; everything else in the filter list stays.
 
@@ -396,7 +399,7 @@ This is possible but more manual:
 5. Use cPanel's backup tools for the database **and** the `neutrongen-backend/storage/` folder (job card and daily work photos).
 
 **Updating a cPanel install (e.g. crm.nek.co.ke) to a new version:**
-1. **Database:** in cPanel → Terminal run `php ~/neutrongen-backend/database/migrate.php`. If you have no Terminal: open phpMyAdmin, select your database, then *Import* each new file from `backend/database/migrations/` (e.g. `004_sites_jobcards_daily.sql`, then `005_user_permissions.sql`, then `006_customer_type_kra_payment.sql`, then `007_delivery_notes.sql`, then `008_quotations.sql`, `009_document_emails.sql`, `010_service_contracts.sql`, `011_contract_per_generator.sql`, `012_generator_filters.sql`, `013_remove_filter_position.sql`). Delete its `USE neutrongen;` line first.
+1. **Database:** in cPanel → Terminal run `php ~/neutrongen-backend/database/migrate.php`. If you have no Terminal: open phpMyAdmin, select your database, then *Import* each new file from `backend/database/migrations/` (e.g. `004_sites_jobcards_daily.sql`, then `005_user_permissions.sql`, then `006_customer_type_kra_payment.sql`, then `007_delivery_notes.sql`, then `008_quotations.sql`, `009_document_emails.sql`, `010_service_contracts.sql`, `011_contract_per_generator.sql`, `012_generator_filters.sql`, `013_remove_filter_position.sql`, `014_customer_approval.sql`). Delete its `USE neutrongen;` line first.
 2. **Backend:** upload the changed `backend/src/`, `backend/routes.php` and `backend/database/` to `~/neutrongen-backend/`. Create `~/neutrongen-backend/storage/` (permissions 755) if it doesn't exist.
 3. **Frontend:** on your PC run `npm run build`, then upload the contents of `frontend/dist/frontend/browser/` to the subdomain's folder (keep its `.htaccess` and `api/` folder).
 4. In cPanel → *Select PHP Version* → *Options*, set `upload_max_filesize` to 10M and `post_max_size` to 12M.

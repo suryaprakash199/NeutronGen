@@ -50,6 +50,9 @@ export class EnquiryFormComponent implements OnInit {
     category: '', reason_for_call: '', description: '', priority: 'Medium',
     assigned_employee_id: '' as string | number, expected_completion_date: todayISO(3), follow_up_date: '', notes: '',
   };
+  // Approval: work is assigned only after the customer approves
+  protected approvedOnCall = signal(false);
+  protected approvedBy = '';
   // Step 3 — first task
   protected addTask = signal(true);
   protected task = { title: '', description: '', deadline: '' };
@@ -138,9 +141,15 @@ export class EnquiryFormComponent implements OnInit {
     if (!this.e.category) err['category'] = 'Choose a category';
     if (!this.e.reason_for_call.trim()) err['reason_for_call'] = 'Reason for call is required';
     if (this.e.follow_up_date && new Date(this.e.follow_up_date) < new Date(Date.now() - 60000)) err['follow_up_date'] = 'Follow-up must be in the future';
-    if (this.addTask() && this.task.title.trim() && !this.task.deadline) err['task_deadline'] = 'Set a deadline for the task';
+    if (this.approvedOnCall() && this.addTask() && this.task.title.trim() && !this.task.deadline) err['task_deadline'] = 'Set a deadline for the task';
     this.errors.set(err);
     return Object.keys(err).length === 0;
+  }
+
+  toggleApproved() {
+    this.approvedOnCall.set(!this.approvedOnCall());
+    if (!this.approvedOnCall()) this.e.assigned_employee_id = '';
+    this.clearError('assigned_employee_id');
   }
 
   save() {
@@ -148,7 +157,9 @@ export class EnquiryFormComponent implements OnInit {
     this.saving.set(true);
     const body: Record<string, unknown> = {
       ...this.e,
-      assigned_employee_id: this.e.assigned_employee_id ? Number(this.e.assigned_employee_id) : null,
+      assigned_employee_id: this.approvedOnCall() && this.e.assigned_employee_id ? Number(this.e.assigned_employee_id) : null,
+      approved_on_call: this.approvedOnCall(),
+      approved_by_name: this.approvedOnCall() ? this.approvedBy.trim() : null,
       follow_up_date: this.e.follow_up_date || null,
       expected_completion_date: this.e.expected_completion_date || null,
     };
@@ -158,11 +169,11 @@ export class EnquiryFormComponent implements OnInit {
       body['generator_id'] = this.generatorId;
     }
     else body['customer'] = this.customer;
-    if (this.addTask() && this.task.title.trim()) body['create_task'] = this.task;
+    if (this.approvedOnCall() && this.addTask() && this.task.title.trim()) body['create_task'] = this.task;
 
     this.api.createEnquiry(body).subscribe({
       next: enq => {
-        this.toast.success(`Enquiry ${enq.enquiry_code} created`);
+        this.toast.success(enq.status === 'Awaiting Approval' ? `Enquiry ${enq.enquiry_code} created. It now waits for the customer's approval` : `Enquiry ${enq.enquiry_code} created`);
         this.router.navigate(['/enquiries', enq.enquiry_id], { replaceUrl: true });
       },
       error: err => {

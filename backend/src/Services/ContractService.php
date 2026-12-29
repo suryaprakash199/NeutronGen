@@ -196,6 +196,9 @@ final class ContractService
                 'priority' => 'Medium',
                 'assigned_employee_id' => $emp,
                 'status' => $emp ? 'Assigned' : 'New',
+                // already approved by the signed contract
+                'approved_by_name' => mb_substr("Contract {$v['contract_no']}", 0, 120), 'approval_method' => 'Contract', 'approved_on' => date('Y-m-d'),
+                'approval_recorded_at' => date('Y-m-d H:i:s'),
                 'expected_completion_date' => $v['planned_date'],
                 'created_by' => $byUser,
             ]);

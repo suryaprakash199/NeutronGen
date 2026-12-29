@@ -360,6 +360,32 @@ if ($qe) {
     $mkq($qe, 2, 0, 'Accepted', 'Service of 60KVA Perkins Generator', [['Oil filter', 1, 'pc', 1950], ['Engine oil', 10, 'Lts', 700], ['Labour', null, null, 8000]]);
 }
 
+// ---- Customer approval: demo enquiries were approved by phone; one waits for approval, one was declined ----
+Database::exec("UPDATE enquiries e JOIN customers c ON c.customer_id = e.customer_id
+                   SET e.approved_by_name = c.customer_name, e.approval_method = 'Phone call', e.approved_on = DATE(e.call_datetime),
+                       e.approval_recorded_by = e.created_by, e.approval_recorded_at = e.call_datetime
+                 WHERE e.approval_method IS NULL AND e.status NOT IN ('Awaiting Approval','Declined')");
+$mkWait = function (int $cust, string $when, string $cat, string $reason, string $prio, string $status, ?string $declined = null, ?string $follow = null) use ($at) {
+    $id = Database::insert('enquiries', ['enquiry_code' => 'TMPA' . mt_rand(), 'customer_id' => $cust, 'call_datetime' => $at($when), 'category' => $cat,
+        'reason_for_call' => $reason, 'description' => "Customer called regarding: $reason.", 'priority' => $prio, 'status' => $status,
+        'declined_reason' => $declined, 'declined_at' => $declined ? $at('-1 day 15:00') : null, 'follow_up_date' => $follow ? $at($follow) : null,
+        'created_by' => 2, 'created_at' => $at($when)]);
+    Database::exec('UPDATE enquiries SET enquiry_code = ? WHERE enquiry_id = ?', [sprintf('ENQ-%s-%05d', date('Y'), $id), $id]);
+    Database::insert('enquiry_history', ['enquiry_id' => $id, 'action' => 'Created', 'new_status' => 'Awaiting Approval',
+        'details' => 'Enquiry logged from incoming call', 'changed_by' => 2, 'changed_at' => $at($when)]);
+    Database::insert('enquiry_history', ['enquiry_id' => $id, 'action' => 'Awaiting Approval',
+        'details' => "Waiting for the customer's approval before an engineer is assigned", 'changed_by' => 2, 'changed_at' => $at($when)]);
+    if ($declined) {
+        Database::insert('enquiry_history', ['enquiry_id' => $id, 'action' => 'Declined', 'old_status' => 'Awaiting Approval', 'new_status' => 'Declined',
+            'details' => "Customer declined: $declined. Follow-up call on " . date('d M Y', strtotime($follow)), 'changed_by' => 2, 'changed_at' => $at('-1 day 15:00')]);
+        Database::insert('reminders', ['enquiry_id' => $id, 'employee_id' => 2, 'reminder_type' => 'Follow-up', 'remind_at' => $at($follow),
+            'message' => "Follow up with customer: customer declined ($declined). Call again."]);
+    }
+    return $id;
+};
+$mkWait(3, '-0 days 09:20', 'Repair', 'Generator trips on load, possible AVR fault', 'High', 'Awaiting Approval');
+$mkWait(5, '-3 days 11:05', 'Installation', 'New 30 kVA standby generator for the clinic', 'Medium', 'Declined', 'Price too high, comparing other quotes', '+6 days 10:00');
+
 // ---- Annual service contracts: one ending soon (quarterly, last visit overdue), one half-yearly ----
 $mkc = function (int $customer, int $gen, string $start, int $interval, float $value, string $cycle, string $title, ?int $engineer) {
     $seq = (int) Database::scalar('SELECT COALESCE(MAX(contract_seq), 0) + 1 FROM contracts');

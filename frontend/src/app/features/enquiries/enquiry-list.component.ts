@@ -24,6 +24,13 @@ import { DeleteEnquiryDialogComponent } from './delete-enquiry-dialog.component'
       </div>
     </div>
 
+    @if (auth.isManager()) {
+      <div class="qtabs">
+        <button [class.on]="f.status !== 'Awaiting Approval' && f.status !== 'Declined'" (click)="quick('')">All</button>
+        <button [class.on]="f.status === 'Awaiting Approval'" (click)="quick('Awaiting Approval')">Awaiting approval <em [class.alert]="waitingCount() > 0">{{ waitingCount() }}</em></button>
+        <button [class.on]="f.status === 'Declined'" (click)="quick('Declined')">Declined <em>{{ declinedCount() }}</em></button>
+      </div>
+    }
     <div class="card">
       <div class="filters">
         <div class="search"><app-icon name="search" [size]="16" />
@@ -83,7 +90,12 @@ import { DeleteEnquiryDialogComponent } from './delete-enquiry-dialog.component'
     @if (toDelete(); as d) {
       <app-delete-enquiry-dialog [enquiry]="d" (deleted)="toDelete.set(null); load()" (cancelled)="toDelete.set(null)" />
     }`,
-  styles: `.del { color: var(--faint); } .del:hover { color: var(--red); background: var(--red-bg); } .ellipsis { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .badge { margin-left: 6px; }`,
+  styles: `.qtabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap;
+      button { border: 1px solid var(--border); background: #fff; border-radius: 99px; padding: 7px 14px; font: 500 13px var(--font); cursor: pointer; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+      button.on { background: var(--green-800); color: #fff; border-color: var(--green-800); }
+      em { font-style: normal; background: var(--gray-bg); color: var(--text); border-radius: 99px; padding: 0 7px; font-size: 11px; font-weight: 700; }
+      em.alert { background: var(--amber); color: #fff; } }
+    .del { color: var(--faint); } .del:hover { color: var(--red); background: var(--red-bg); } .ellipsis { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .badge { margin-left: 6px; }`,
 })
 export class EnquiryListComponent implements OnInit {
   private api = inject(ApiService);
@@ -103,6 +115,8 @@ export class EnquiryListComponent implements OnInit {
   protected pages = signal(1);
   protected loading = signal(false);
   protected exporting = signal(false);
+  protected waitingCount = signal(0);
+  protected declinedCount = signal(0);
   protected f = this.blank();
 
   ngOnInit() {
@@ -127,6 +141,8 @@ export class EnquiryListComponent implements OnInit {
     this.api.enquiries({ ...this.query(), page: this.page(), page_size: 15 }).subscribe({
       next: r => {
         this.rows.set(r.data); this.total.set(r.total);
+        const x = r as unknown as { awaiting_approval?: number; declined?: number };
+        this.waitingCount.set(x.awaiting_approval ?? 0); this.declinedCount.set(x.declined ?? 0);
         this.pages.set(Math.max(1, Math.ceil(r.total / r.page_size)));
         this.loading.set(false);
       },
@@ -135,6 +151,7 @@ export class EnquiryListComponent implements OnInit {
   }
 
   apply() { this.navigate(1); }
+  quick(status: string) { this.f = { ...this.f, status, open: false }; this.navigate(1); }
   go(p: number) { this.navigate(p); }
   reset() { this.f = this.blank(); this.navigate(1); }
 

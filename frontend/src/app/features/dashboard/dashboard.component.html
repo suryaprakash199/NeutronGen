@@ -4,6 +4,14 @@
   <div class="spinner"></div>
 } @else if (data(); as d) {
   <div class="hello"><h1>{{ hello }}, {{ firstName() }}</h1><p>Here's how the team is doing.</p></div>
+  @if (+(d.summary.awaiting_approval ?? 0) > 0 || +(d.summary.declined ?? 0) > 0) {
+    <a class="approval-strip" routerLink="/enquiries" [queryParams]="{ status: 'Awaiting Approval' }">
+      <app-icon name="clock" [size]="16" />
+      <span><b>{{ d.summary.awaiting_approval ?? 0 }}</b> enquir{{ +(d.summary.awaiting_approval ?? 0) === 1 ? 'y is' : 'ies are' }} waiting for the customer's approval
+        @if (+(d.summary.declined ?? 0) > 0) { · <b>{{ d.summary.declined }}</b> declined (follow-up calls) }</span>
+      <span class="go">Open <app-icon name="chevronRight" [size]="14" /></span>
+    </a>
+  }
   <!-- ================= Summary cards ================= -->
   <section class="cards">
     @for (c of cards; track c.key) {

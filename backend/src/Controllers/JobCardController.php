@@ -196,6 +196,10 @@ final class JobCardController
         if (!Database::scalar('SELECT COUNT(*) FROM employees WHERE employee_id = ? AND is_active = 1', [$assignee])) {
             throw new HttpException(422, 'Please correct the highlighted fields', ['assigned_employee_id' => 'Select an active employee']);
         }
+        if (!empty($data['task_id']) && empty($data['enquiry_id'])) {
+            $data['enquiry_id'] = (int) Database::scalar('SELECT enquiry_id FROM tasks WHERE task_id = ?', [$data['task_id']]) ?: null;
+        }
+        EnquiryController::assertApproved(!empty($data['enquiry_id']) ? (int) $data['enquiry_id'] : null, 'job cards');
         if (!empty($data['enquiry_id'])) {
             $enqCustomer = Database::scalar('SELECT customer_id FROM enquiries WHERE enquiry_id = ?', [$data['enquiry_id']]);
             if ((int) $enqCustomer !== (int) $gen['customer_id']) {

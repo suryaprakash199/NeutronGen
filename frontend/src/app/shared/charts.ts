@@ -5,7 +5,7 @@ import { LabelValue } from '../core/models';
 /** Fixed categorical palette (status colours reuse the badge colours). */
 const PALETTE = ['#127C7A', '#3b6fd8', '#d0621f', '#7a4fd0', '#12847a', '#b7791f', '#c8372d', '#5f6b63'];
 export const STATUS_COLORS: Record<string, string> = {
-  New: '#3b6fd8', Assigned: '#7a4fd0', 'In Progress': '#12847a', 'Waiting for Customer': '#b7791f',
+  'Awaiting Approval': '#c88a12', Declined: '#c0392b', New: '#3b6fd8', Assigned: '#7a4fd0', 'In Progress': '#12847a', 'Waiting for Customer': '#b7791f',
   Pending: '#d0621f', Completed: '#127C7A', Closed: '#93a096',
 };
 

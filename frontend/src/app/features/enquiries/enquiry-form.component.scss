@@ -34,3 +34,7 @@
   button.on { border-color: var(--primary); background: var(--green-50); color: var(--green-800); }
   @media (max-width: 560px) { grid-template-columns: 1fr; } }
 .mono { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: .04em; text-transform: uppercase; }
+
+.approval { padding: 10px 12px; border: 1px solid #F3DDAE; background: #FFF8EA; border-radius: 12px;
+  &.on { border-color: #BFE3CC; background: #EFF9F2; }
+  .check { display: flex; gap: 8px; align-items: center; } .hint { margin: 6px 0 0; } .field { margin-top: 8px; } }

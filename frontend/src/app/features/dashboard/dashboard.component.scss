@@ -122,3 +122,7 @@
 .hello { margin: 0 0 14px; h1 { font-size: 22px; } p { margin: 3px 0 0; color: var(--muted); } }
 
 .list.cvs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+
+.approval-strip { display: flex; align-items: center; gap: 10px; padding: 10px 14px; margin: 0 0 14px; border-radius: 12px; border: 1px solid #F3DDAE; background: #FFF6E5;
+  color: #6B4600; text-decoration: none; font-size: 13.5px; span:first-of-type { flex: 1; } .go { display: inline-flex; align-items: center; font-weight: 600; }
+  &:hover { background: #FFEFD2; text-decoration: none; } }
