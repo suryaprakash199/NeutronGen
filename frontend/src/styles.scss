@@ -162,7 +162,8 @@ table.table {
 }
 .pager { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; border-top: 1px solid var(--border); margin: 0 -18px -18px; color: var(--muted); font-size: 13px; }
 .empty { text-align: center; padding: 36px 12px; color: var(--muted);
-  app-icon { color: var(--green-300); display: block; margin: 0 auto 8px; width: 32px; } }
+  /* icon above the text, centred (!important: the icon sets display inline on its host) */
+  app-icon { color: var(--green-300); display: flex !important; justify-content: center; width: fit-content; margin: 0 auto 8px; } }
 
 /* ---------- status / priority badges ---------- */
 .badge {
