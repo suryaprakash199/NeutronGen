@@ -411,7 +411,7 @@ deploy.sh       copies the files, removes old build files and seed.php, runs mig
 `.env`, uploaded files (`storage/`), the website's `.htaccess` and `api/` folder are never in the build, so they stay as they are. Each deploy is logged in `~/gentrack-deploy.log`.
 
 **One-time setup**
-1. GitHub: repo **NeutronGen-deploy** (private, empty). A deploy key with write access on it, and its private key as the secret `DEPLOY_KEY` in NeutronGen (Settings → Secrets and variables → Actions).
+1. GitHub: repo **NeutronGen-deploy** (private, empty). A fine-grained token *GitHub build* (only NeutronGen-deploy, *Contents: Read and write*) saved in NeutronGen → Settings → Secrets and variables → Actions → *New repository secret* as `DEPLOY_TOKEN`.
 2. GitHub → Settings → Developer settings → Fine-grained tokens → *Generate*: repository access *Only NeutronGen-deploy*, permission *Contents: Read-only*.
 3. cPanel → Git Version Control → **Create**: turn on *Clone a Repository*, Clone URL `https://suryaprakash199:TOKEN@github.com/suryaprakash199/NeutronGen-deploy.git`, Repository Path `/home/nekcoke/repositories/NeutronGen-deploy` (not inside the website folder), name `GenTrack`.
 

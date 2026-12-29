@@ -38,14 +38,13 @@ jobs:
 
       - name: Push to NeutronGen-deploy
         env:
-          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          # Fine-grained token: only NeutronGen-deploy, Contents read and write
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
         run: |
-          if [ -z "$DEPLOY_KEY" ]; then echo "::warning::DEPLOY_KEY secret not set yet; build checked but not pushed."; exit 0; fi
-          mkdir -p ~/.ssh && echo "$DEPLOY_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
-          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
-          export GIT_SSH_COMMAND="ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes"
-          if ! git clone --depth 1 git@github.com:${{ github.repository_owner }}/NeutronGen-deploy.git out 2>/dev/null; then
-            mkdir out && git -C out init -b main && git -C out remote add origin git@github.com:${{ github.repository_owner }}/NeutronGen-deploy.git
+          if [ -z "$DEPLOY_TOKEN" ]; then echo "::warning::DEPLOY_TOKEN secret not set yet; build checked but not pushed."; exit 0; fi
+          URL="https://x-access-token:${DEPLOY_TOKEN}@github.com/${{ github.repository_owner }}/NeutronGen-deploy.git"
+          if ! git clone --depth 1 "$URL" out 2>/dev/null || [ ! -d out/.git ]; then
+            rm -rf out && mkdir out && git -C out init -q -b main && git -C out remote add origin "$URL"
           fi
           deploy/cpanel/assemble.sh out
           cd out
@@ -54,4 +53,4 @@ jobs:
           git add -A
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -q -m "Build ${GITHUB_SHA::7}: $(git -C .. log -1 --format=%s)"
-          git push origin HEAD:main
+          git push -q origin HEAD:main
