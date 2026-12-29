@@ -60,11 +60,12 @@ export interface FilterRow extends Omit<GeneratorFilter, 'filter_id' | 'label'> 
     .head { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
     .row { align-items: start; margin-bottom: 8px; }
     .cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-    .mono { font-family: var(--mono, ui-monospace, monospace); }
+    .error { font-size: 12px; color: var(--red); }
+    .mono { font-family: var(--mono, ui-monospace, monospace); text-transform: uppercase; &::placeholder { text-transform: none; } }
     .chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-height: 40px; padding: 5px 7px; border: 1px solid var(--border-strong, #cfdcdc); border-radius: 11px; background: #fff;
       &:focus-within { border-color: var(--green-500); box-shadow: 0 0 0 3px rgba(18,124,122,.12); }
       &.invalid { border-color: var(--red); }
-      input { flex: 1; min-width: 90px; border: 0; outline: 0; font: inherit; padding: 4px 2px; background: transparent; text-transform: uppercase; } }
+      input { flex: 1; min-width: 90px; border: 0; outline: 0; font: inherit; padding: 4px 2px; background: transparent; text-transform: uppercase; &::placeholder { text-transform: none; } } }
     .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--green-50); color: var(--green-800); border: 1px solid #CDE7E4; border-radius: 7px; padding: 2px 4px 2px 8px;
       font: 600 12px var(--mono, ui-monospace, monospace);
       button { border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 14px; line-height: 1; padding: 0 3px; &:hover { color: var(--red); } } }
