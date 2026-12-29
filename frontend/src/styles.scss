@@ -142,7 +142,10 @@ textarea.input { height: auto; min-height: 84px; padding: 10px 12px; resize: ver
   input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--green-700); } }
 
 /* ---------- tables ---------- */
-.table-wrap { overflow-x: auto; margin: 0 -18px -18px; }
+/* The table reaches the card's side edges; only when it is the last thing in the card does it reach the bottom edge too.
+   (Before, the bottom bleed also applied when a pager followed, so the pager covered the last row.) */
+.table-wrap { overflow-x: auto; margin: 0 -18px; }
+.table-wrap:last-child { margin-bottom: -18px; }
 table.table {
   width: 100%; border-collapse: collapse;
   th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
