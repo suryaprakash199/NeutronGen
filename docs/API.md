@@ -93,6 +93,13 @@ Generators now need `site_id*` (the site decides the customer) and accept `year_
 | GET / PUT | `/settings/quotations` | defaults (signatory, payment terms, delivery, validity, exclusions, closing), `quote_start_seq`, `next_number`; PUT is Super Admin |
 | GET / POST / DELETE | `/settings/quotations/signature`, `/settings/quotations/stamp` | signature and stamp images (upload/delete: Super Admin) |
 
+## System update (Super Admin)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/system/status` | `version` (`commit`, `built_at`, `message` from `backend/VERSION.json`, written by the build; `development` locally), `pending` migration files, `ignored` copies, `applied` count, `php` |
+| POST | `/api/system/migrate` | Runs the pending migrations (same as `php database/migrate.php`). Returns `applied`, `log`, `pending`. On failure: 500 with `errors.log` |
+
 ## Service status (all signed-in users)
 
 | Method | Path | Notes |

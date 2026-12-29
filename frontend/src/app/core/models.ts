@@ -687,3 +687,9 @@ export interface ServiceStatusRow {
   engineer: string | null; stage_since: string; days: number;
 }
 export interface ServiceStatus { stages: ServiceStage[]; rows: ServiceStatusRow[]; late_days: number; scope: 'all' | 'mine'; }
+
+/** Super Admin system update (GET /system/status) */
+export interface SystemStatus {
+  version: { commit: string; built_at: string | null; message: string | null };
+  pending: string[]; ignored: string[]; applied: number; php: string;
+}

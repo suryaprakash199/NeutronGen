@@ -97,6 +97,12 @@
       </header>
 
       <main class="content">
+        @if (dbPending() > 0 && !router.url.startsWith('/system')) {
+          <a class="db-banner" routerLink="/system">
+            <app-icon name="alarm" [size]="16" />
+            {{ dbPending() }} database update{{ dbPending() === 1 ? '' : 's' }} waiting after the last code update. <b>Open System update</b>
+          </a>
+        }
         <router-outlet />
       </main>
     </div>

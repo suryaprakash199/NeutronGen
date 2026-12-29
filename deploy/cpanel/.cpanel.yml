@@ -1,0 +1,6 @@
+# cPanel → Git Version Control → Manage → Pull or Deploy → "Deploy HEAD Commit" runs these tasks.
+# Everything is done by deploy.sh (same folder) so it can be read and tested.
+---
+deployment:
+  tasks:
+    - /bin/bash ./deploy.sh

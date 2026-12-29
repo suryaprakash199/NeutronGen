@@ -27,3 +27,8 @@ export const notEmployeeGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   return auth.isEmployee() ? inject(Router).createUrlTree(['/dashboard']) : true;
 };
+
+export const superAdminGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  return auth.isSuperAdmin() ? true : inject(Router).createUrlTree(['/dashboard']);
+};
